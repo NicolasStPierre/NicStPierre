@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Wishlist</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2e2c2f}
+a{color:#fff;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position:relative;min-height:1140px;box-sizing:border-box;background:#2e2c2f;color:#fff;font-family:Outfit,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.1"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+<div style="position:relative;flex:1;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 20px">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff7a33"/><circle cx="28" cy="28" r="17" fill="none" stroke="#0c0910" stroke-opacity=".3" stroke-width="2"/><circle cx="28" cy="28" r="8" fill="#2e2c2f"/></svg>
+<div style="font-family:Anton,sans-serif;font-size:24px;letter-spacing:.03em;text-transform:uppercase;line-height:1">Gaston Club</div>
+</div>
+<h1 style="margin:12px 20px 0;font-family:Anton,sans-serif;font-weight:400;font-size:48px;line-height:1;text-transform:uppercase">Wishlist</h1>
+<div style="margin:16px 20px 0;background:#f3b61f;color:#0c0910;border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Sur ta wishlist</div>
+<div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:Anton,sans-serif;font-size:80px;line-height:1">{{count}}</span><span style="font-size:20px;font-weight:600">films</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span style="background:#0c0910;color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px">{{nGo}} oui, fonce</span><span style="background:#0c0910;color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px">{{nSee}} à voir d'abord</span></div>
+</div>
+<div style="display:flex;gap:8px;margin:14px 20px 0" role="group" aria-label="Filtrer par format">
+<sc-for list="{{filters}}" as="s" hint-placeholder-count="3"><button onClick="{{ s.pick }}" aria-pressed="{{ s.pressed }}" style="flex:1;min-height:48px;border:0;border-radius:14px;font-weight:600;font-size:15px;background:{{s.bg}};color:{{s.fg}}">{{s.label}}</button></sc-for>
+</div>
+<div style="margin:12px 20px 0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+<a href="Film.dc.html" style="display:flex;align-items:center;gap:14px;background:#3a373b;border-radius:22px;padding:14px">
+<div aria-hidden="true" style="flex:none;width:96px;aspect-ratio:16 / 9;border-radius:12px;background:{{it.bg}};color:{{it.fg}};display:flex;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:30px">{{it.letter}}</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:18px;font-weight:600;line-height:1.2">{{it.title}}</div>
+<div><span style="background:{{it.cbg}};color:#0c0910;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px">{{it.verdict}}</span></div>
+<div style="font-size:13px;line-height:1.35;color:#cfcbd0">{{it.why}}</div>
+</div>
+<div style="flex:none;text-align:right"><div style="font-family:Anton,sans-serif;font-size:38px;line-height:1">{{it.score}}</div><div style="font-size:12px;color:#cfcbd0">sur 10</div></div>
+</a>
+</sc-for>
+</div>
+<div style="padding:28px 20px 24px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#cfcbd0">Maquette · données d'exemple</div>
+</div>
+<nav aria-label="Navigation" style="position:sticky;bottom:0;z-index:5;display:flex;gap:6px;background:#232125;border-top:1px solid #4d494f;padding:8px 8px calc(8px + env(safe-area-inset-bottom))">
+<a href="Accueil.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+<a href="Liste.dc.html" style="flex:1;min-height:56px;border-radius:16px;background:#f3b61f;color:#0c0910;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Wishlist</a>
+<a href="Scan.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M15 5v14M20 5v14"/></svg>Ajouter</a>
+<a href="Stats.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V10M12 21V4M19 21v-8"/></svg>Stats</a>
+<a href="Feed.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Feed</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1140}}'>
+class Component extends DCLogic {
+  state = { f: 0 };
+  renderVals() {
+    const base = [
+      { title: 'Heat', tastes: 9, opinion: 9, replay: 8, why: 'Proche de Drive et Sicario. Tu l\'avais adoré.', letter: 'H', bg: '#3f88c5', fg: '#0c0910' },
+      { title: 'Dune', tastes: 8, opinion: 8, replay: 8, why: 'Dans la lignée d\'Arrival. Se revoit bien.', letter: 'D', bg: '#f3b61f', fg: '#0c0910' },
+      { title: 'The Thing', tastes: 6, opinion: 8, replay: 8, why: 'Culte et rejouable, un peu loin de tes goûts.', letter: 'T', bg: '#ff7a33', fg: '#0c0910' },
+      { title: 'Stalker', tastes: 7, opinion: null, replay: 5, why: 'Pas encore vu. Regarde-le avant d\'acheter.', letter: 'S', bg: '#3d393f', fg: '#ffffff' },
+      { title: 'Ran', tastes: 5, opinion: 6, replay: 4, why: 'Tu l\'avais trouvé long. Pas pressé.', letter: 'R', bg: '#3f88c5', fg: '#0c0910' }
+    ];
+    const fmt = (n) => n.toFixed(1).replace('.', ',');
+    const all = base.map((b) => {
+      const vals = [b.tastes, b.opinion, b.replay].filter((v) => v !== null);
+      const n = vals.reduce((a, v) => a + v, 0) / vals.length;
+      let key = 'wait', verdict = 'Pas pressé', cbg = '#ffffff';
+      if (b.opinion === null) { key = 'see'; verdict = 'À voir d\'abord'; cbg = '#ffffff'; }
+      else if (n >= 8) { key = 'go'; verdict = 'Oui, fonce'; cbg = '#f3b61f'; }
+      else if (n >= 6.5) { key = 'maybe'; verdict = 'Plutôt oui'; cbg = '#3f88c5'; }
+      return { ...b, n, key, verdict, cbg, score: fmt(n) };
+    });
+    all.sort((a, b) => (a.key === 'see') - (b.key === 'see') || b.n - a.n);
+    const f = this.state.f;
+    const items = all.filter((i) => f === 0 || (f === 1 ? i.key === 'go' : i.key === 'see'));
+    const labels = ['Tous', 'Oui, fonce', 'À voir d\'abord'];
+    const filters = labels.map((label, i) => {
+      const on = f === i;
+      return { label, pressed: on, bg: on ? '#ffffff' : '#3a373b', fg: on ? '#0c0910' : '#ffffff', pick: () => this.setState({ f: i }) };
+    });
+    return { items, filters, count: all.length, nGo: all.filter((i) => i.key === 'go').length, nSee: all.filter((i) => i.key === 'see').length };
+  }
+}
+</script>
+</body>
+</html>

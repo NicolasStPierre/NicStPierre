@@ -1,0 +1,57 @@
+export type Format = "4K UHD" | "Blu-ray";
+export type Accent = "O" | "Y" | "B" | "D";
+
+export interface Disc {
+  id: number;
+  title: string;
+  year: number;
+  director: string;
+  runtime: number; // minutes
+  genres: string[];
+  moods: string[]; // ex. "pluie", "adrénaline"
+  format: Format;
+  accent: Accent;
+  price: number;
+  purchased: string; // ISO
+  watched: string | null; // ISO, vient de Letterboxd
+  rating: number | null; // 0,5 à 5, vient de Letterboxd
+  ratio: string;
+  hdr: string;
+  sound: string;
+  subs: string;
+  region: string;
+  bonus: string;
+  synopsis?: string;
+  posterPath?: string | null; // TMDB
+  backdropPath?: string | null; // TMDB
+}
+
+export interface WishItem {
+  slug: string;
+  title: string;
+  year: number;
+  director: string;
+  runtime: number;
+  genre: string;
+  accent: Accent;
+  tastes: number;
+  opinion: number | null; // null = pas encore vu
+  rating: number | null;
+  replay: number;
+  why: string;
+  tastesNote: string;
+  replayNote: string;
+  posterPath?: string | null;
+}
+
+export interface FeedPost {
+  id: number;
+  name: string;
+  tag: string;
+  letter: string;
+  accent: Accent | "L";
+  time: string;
+  text: string;
+  film: { title: string; sub: string; accent: Accent; discId?: number; wishSlug?: string };
+  likes: number;
+}

@@ -1,0 +1,63 @@
+import { notFound } from "next/navigation";
+import { Footer } from "@/components/Footer";
+import { Poster } from "@/components/Poster";
+import { BackHeader, BtnGhost, Row } from "@/components/Ui";
+import { annee, dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
+import { discById, discs } from "@/lib/sample-data";
+
+export const generateStaticParams = () => discs.map((d) => ({ id: String(d.id) }));
+
+export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
+  const d = discById(Number((await params).id));
+  if (!d) notFound();
+  return (
+    <>
+      <BackHeader href="/" ariaLabel="Retour à l'accueil">
+        <h1 className="m-0 truncate px-2 text-[13px] font-semibold uppercase tracking-[.1em] text-doux">{d.title}</h1>
+      </BackHeader>
+
+      <div className="mx-5 mt-1.5 flex flex-col items-center gap-4">
+        <Poster title={d.title} accent={d.accent} posterPath={d.posterPath} priority className="w-[72%] rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
+        <div className="flex flex-col items-center gap-2 text-center">
+          <div className="text-[15px] font-semibold text-clair">{d.director} · {d.year} · {duree(d.runtime)}</div>
+          {d.rating !== null && d.watched ? (
+            <>
+              <div className="flex items-center gap-3">
+                <span className="text-[28px] leading-none tracking-[.05em]">{etoiles(d.rating)}</span>
+                <span className="font-display text-[28px] leading-none">{nombre(d.rating, 1)}</span>
+              </div>
+              <div className="text-sm text-doux">Ta note sur Letterboxd. Vu le {dateFr(d.watched)}.</div>
+            </>
+          ) : (
+            <div className="text-sm text-doux">Pas encore vu sur Letterboxd.</div>
+          )}
+        </div>
+      </div>
+
+      <div className="mx-5 mt-3.5 flex flex-col gap-2 rounded-3xl bg-carte p-5">
+        <div className="text-lg font-semibold">Synopsis</div>
+        <div className="text-base leading-normal text-clair">{d.synopsis ?? "Le synopsis arrivera avec les données TMDB."}</div>
+      </div>
+
+      <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
+        <div className="text-lg font-semibold">Sur ce disque</div>
+        <Row k="Format" v={d.format} />
+        <Row k="Ratio" v={d.ratio} />
+        <Row k="HDR" v={d.hdr} />
+        <Row k="Son" v={d.sound} />
+        <Row k="Sous-titres" v={d.subs} />
+        <Row k="Région" v={d.region} />
+        <Row k="Bonus" v={d.bonus} />
+      </div>
+
+      <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
+        <div className="text-lg font-semibold">Ta copie</div>
+        <Row k="Acheté le" v={dateFr(d.purchased)} />
+        <Row k="Prix payé" v={dollars(d.price)} />
+      </div>
+
+      <div className="mx-5 mt-5"><BtnGhost href="/">Retour à l'accueil</BtnGhost></div>
+      <Footer />
+    </>
+  );
+}

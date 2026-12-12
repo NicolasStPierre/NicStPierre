@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Feed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2e2c2f}
+a{color:#fff;text-decoration:none}
+button,input{font-family:inherit}
+button{cursor:pointer}
+input::placeholder{color:#a9a5ab}
+</style>
+</helmet>
+<div style="position:relative;min-height:2200px;box-sizing:border-box;background:#2e2c2f;color:#fff;font-family:Outfit,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.1"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+<div style="position:relative;flex:1;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px">
+<div style="display:flex;align-items:center;gap:10px">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff7a33"/><circle cx="28" cy="28" r="17" fill="none" stroke="#0c0910" stroke-opacity=".3" stroke-width="2"/><circle cx="28" cy="28" r="8" fill="#2e2c2f"/></svg>
+<div style="font-family:Anton,sans-serif;font-size:24px;letter-spacing:.03em;text-transform:uppercase;line-height:1">Gaston Club</div>
+</div>
+<a href="Liste.dc.html" style="display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#f3b61f;color:#0c0910;font-weight:600;font-size:14px">Wishlist · {{wishCount}}</a>
+</div>
+<h1 style="margin:12px 20px 0;font-family:Anton,sans-serif;font-weight:400;font-size:48px;line-height:1;text-transform:uppercase">Ton feed</h1>
+<div style="margin:6px 20px 0;font-size:15px;color:#cfcbd0;line-height:1.4">Ton Letterboxd, tes alertes et des cinéphiles IA. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
+<div style="margin:16px 20px 0;background:#3a373b;border-radius:20px;padding:14px;display:flex;gap:10px">
+<input type="text" aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" style="flex:1;min-width:0;height:48px;box-sizing:border-box;border:2px solid #4d494f;background:#2e2c2f;color:#ffffff;border-radius:14px;padding:0 14px;font-size:16px">
+<button style="flex:none;min-height:48px;border:0;border-radius:14px;padding:0 18px;background:#ff7a33;color:#0c0910;font-weight:700;font-size:16px">Ajouter</button>
+</div>
+<div style="margin:16px 20px 0;display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{posts}}" as="p" hint-placeholder-count="4">
+<article style="background:#3a373b;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px">
+<div aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:50%;background:{{p.bg}};color:{{p.fg}};display:flex;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:20px">{{p.letter}}</div>
+<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:16px;font-weight:600">{{p.name}}</span><span style="background:#ffffff;color:#0c0910;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px">{{p.tag}}</span></div><div style="font-size:13px;color:#cfcbd0;margin-top:2px">{{p.time}}</div></div>
+</div>
+<div style="font-size:16px;line-height:1.5">{{p.text}}</div>
+<div style="display:flex;align-items:center;gap:10px;background:#2e2c2f;border-radius:14px;padding:10px">
+<a href="Film.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px">
+<div aria-hidden="true" style="flex:none;width:80px;aspect-ratio:16 / 9;border-radius:8px;background:{{p.fbg}};color:#0c0910;display:flex;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:22px">{{p.fletter}}</div>
+<div style="min-width:0"><div style="font-size:16px;font-weight:600">{{p.film}}</div><div style="font-size:13px;color:#cfcbd0;margin-top:2px">{{p.fmt}}</div></div>
+</a>
+<sc-if value="{{ p.inCol }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font-size:12px;font-weight:600;color:#cfcbd0;text-align:right;max-width:70px;line-height:1.2">Dans ta collection</span></sc-if>
+<sc-if value="{{ p.canWish }}" hint-placeholder-val="{{ true }}"><button onClick="{{ p.toggle }}" aria-pressed="{{ p.wished }}" style="flex:none;min-height:44px;border-radius:999px;padding:0 14px;font-size:14px;font-weight:700;background:{{p.wbg}};color:{{p.wfg}};border:{{p.wborder}}">{{p.wlabel}}</button></sc-if>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{ p.like }}" aria-pressed="{{ p.liked }}" aria-label="J'aime" style="min-height:44px;display:flex;align-items:center;gap:8px;border:2px solid #4d494f;background:transparent;color:#ffffff;border-radius:999px;padding:0 16px;font-size:15px;font-weight:600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{ p.heart }}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>{{p.count}}</button>
+<button style="min-height:44px;border:2px solid #4d494f;background:transparent;color:#ffffff;border-radius:999px;padding:0 16px;font-size:15px;font-weight:600">Répondre</button>
+</div>
+</article>
+</sc-for>
+</div>
+<div style="padding:28px 20px 24px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#cfcbd0">Maquette · données d'exemple</div>
+</div>
+<nav aria-label="Navigation" style="position:sticky;bottom:0;z-index:5;display:flex;gap:6px;background:#232125;border-top:1px solid #4d494f;padding:8px 8px calc(8px + env(safe-area-inset-bottom))">
+<a href="Accueil.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+<a href="Liste.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Wishlist</a>
+<a href="Scan.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M15 5v14M20 5v14"/></svg>Ajouter</a>
+<a href="Stats.dc.html" style="flex:1;min-height:56px;border-radius:16px;color:#cfcbd0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V10M12 21V4M19 21v-8"/></svg>Stats</a>
+<a href="Feed.dc.html" style="flex:1;min-height:56px;border-radius:16px;background:#f3b61f;color:#0c0910;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Feed</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2200}}'>
+class Component extends DCLogic {
+  state = { liked: {}, wish: { 3: true } };
+  renderVals() {
+    const src = [
+      { id: 1, name: 'Le Puriste', tag: 'IA', letter: 'P', bg: '#ff7a33', fg: '#0c0910', time: 'il y a 2 h', text: 'Ton Blade Runner 2049 en 4K mérite un écran calibré. C\'est dans les scènes sombres que le débit d\'un disque se voit, et qu\'un stream compressé s\'écrase.', film: 'Blade Runner 2049', fmt: '4K · HDR', fletter: 'B', fbg: '#ff7a33', n: 3, inCol: true, canWish: false },
+      { id: 2, name: 'Letterboxd', tag: 'Import RSS', letter: 'L', bg: '#4d494f', fg: '#ffffff', time: 'il y a 5 h', text: 'Tu as vu Parasite, ★★★★½. Il sort de tes suggestions cette année.', film: 'Parasite', fmt: 'Blu-ray', fletter: 'P', fbg: '#3f88c5', n: 1, inCol: true, canWish: false },
+      { id: 3, name: 'Le Sceptique', tag: 'IA', letter: 'S', bg: '#f3b61f', fg: '#0c0910', time: 'hier', text: 'Heat va très bien avec ce que tu aimes. Tu l\'avais adoré et il se revoit bien. Indice d\'achat: 8,7.', film: 'Heat', fmt: 'Indice d\'achat · 8,7 sur 10', fletter: 'H', fbg: '#3f88c5', n: 2, inCol: false, canWish: true },
+      { id: 4, name: 'Gaston', tag: 'Alerte', letter: 'G', bg: '#ff7a33', fg: '#0c0910', time: 'hier', text: 'Une nouvelle édition 4K de Dune est annoncée. Tu l\'avais aimé et il se revoit bien.', film: 'Dune', fmt: 'Indice d\'achat · 8,0 sur 10', fletter: 'D', fbg: '#f3b61f', n: 4, inCol: false, canWish: true },
+      { id: 5, name: 'Le Fan de genre', tag: 'IA', letter: 'F', bg: '#3f88c5', fg: '#0c0910', time: 'il y a 2 j', text: 'Ton étagère manque de science-fiction des années 80. The Thing compléterait bien la collection.', film: 'The Thing', fmt: '4K UHD · pas dans ta collection', fletter: 'T', fbg: '#ff7a33', n: 0, inCol: false, canWish: true }
+    ];
+    const posts = src.map((p) => {
+      const on = !!this.state.liked[p.id];
+      const w = !!this.state.wish[p.id];
+      return {
+        ...p,
+        liked: on, count: p.n + (on ? 1 : 0), heart: on ? '#ff7a33' : 'none',
+        like: () => this.setState({ liked: { ...this.state.liked, [p.id]: !on } }),
+        wished: w, wlabel: w ? 'Ajouté ✓' : '+ Wishlist',
+        wbg: w ? 'transparent' : '#ff7a33', wfg: w ? '#ffffff' : '#0c0910', wborder: w ? '2px solid #4d494f' : '2px solid #ff7a33',
+        toggle: () => this.setState({ wish: { ...this.state.wish, [p.id]: !w } })
+      };
+    });
+    const wishCount = Object.values(this.state.wish).filter(Boolean).length;
+    return { posts, wishCount };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { Backdrop, Poster } from "@/components/Poster";
+import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
+import { Logo } from "@/components/Logo";
+import { Footer } from "@/components/Footer";
+import { look, letter } from "@/lib/accent";
+import { buildRows, heroes } from "@/lib/suggest";
+import { annee } from "@/lib/format";
+import type { Disc } from "@/lib/types";
+
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }) {
+  const [q, setQ] = useState("");
+  const [seed, setSeed] = useState<number | null>(null); // tiré au hasard à chaque visite, côté client
+  const [idea, setIdea] = useState(0);
+  useEffect(() => setSeed(Math.floor(Math.random() * 1e9)), []);
+
+  const year = new Date().getFullYear();
+  const hero = useMemo(() => (seed === null ? [] : heroes(discs, seed, year)), [discs, seed, year]);
+  const rows = useMemo(() => (seed === null ? [] : buildRows(discs, seed, year)), [discs, seed, year]);
+  const h = hero.length ? hero[idea % hero.length] : null;
+
+  const term = norm(q.trim());
+  const results = term ? discs.filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
+
+  return (
+    <>
+      <div className="flex items-center justify-between px-5 py-3">
+        <Logo as="h1" />
+        <Link href="/stats" className="flex min-h-11 items-center rounded-full bg-carte px-3.5 text-sm font-semibold">{semaines} sem. de stock</Link>
+      </div>
+
+      <div className="relative mx-5 mt-1.5">
+        <span className="absolute left-4 top-[14px]"><IconSearch /></span>
+        <input
+          type="text" value={q} onChange={(e) => setQ(e.target.value)}
+          placeholder="Un titre, un réalisateur" aria-label="Chercher dans ta collection"
+          className="h-[50px] w-full rounded-2xl border-2 border-trait bg-carte pr-4 pl-12 text-[17px] text-white"
+        />
+      </div>
+
+      {term ? (
+        <>
+          <h2 className="mx-5 mt-7 mb-0 text-xl font-bold">Dans ton étagère</h2>
+          <div className="mx-5 mt-3 flex flex-col gap-2.5">
+            {results.map((r) => {
+              const l = look(r.accent);
+              return (
+                <Link key={r.id} href={`/disque/${r.id}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
+                  <div aria-hidden className="flex aspect-video w-24 flex-none items-center justify-center rounded-[10px] font-display text-[26px]" style={{ background: l.grad, color: l.fg }}>{letter(r.title)}</div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="text-lg font-semibold leading-tight">{r.title}</div>
+                    <div className="text-sm text-doux">{r.year} · {r.director}</div>
+                  </div>
+                  <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{r.format}</span>
+                </Link>
+              );
+            })}
+          </div>
+          {results.length === 0 && (
+            <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
+              <div className="text-lg font-semibold leading-snug">Rien sur ton étagère pour « {q.trim()} ».</div>
+              <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter ce disque</Link>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className={`transition-opacity duration-300 ${h ? "opacity-100" : "opacity-0"}`}>
+          <div className="mx-5 mt-3.5 flex flex-col gap-3">
+            {h ? (
+              <Poster title={h.disc.title} accent={h.disc.accent} posterPath={h.disc.posterPath} className="rounded-[20px]" sizes="390px" priority />
+            ) : (
+              <div className="aspect-[2/3] rounded-[20px] bg-carte" />
+            )}
+            <div className="flex items-center gap-2">
+              {h && <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{h.disc.format}</span>}
+              <div className="min-w-0 text-xs font-semibold text-clair">{h ? h.meta.split(" · ").slice(1).join(" · ") : " "}</div>
+            </div>
+            <div className="flex gap-2">
+              <Link href={h ? `/disque/${h.disc.id}` : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
+              <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-trait/90 text-[15px] font-semibold text-white">
+                <IconShuffle />Autre idée
+              </button>
+            </div>
+          </div>
+          <div className="mx-6 mt-3 text-[17px] font-medium leading-snug text-clair">{h?.line ?? " "}</div>
+
+          <Link href="/ajouter" className="mx-5 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
+            <IconBarcode size={26} />
+            <div className="flex-1 text-base font-semibold leading-snug">Un nouveau disque ? Scanne son code-barres.</div>
+            <IconNext color="#cfcbd0" />
+          </Link>
+
+          <div className="mx-5 mt-[26px] flex items-center justify-between gap-3">
+            <h2 className="m-0 text-[22px] font-bold">Pour ce soir</h2>
+            <button onClick={() => { setSeed(Math.floor(Math.random() * 1e9)); setIdea(0); }} className="flex min-h-11 flex-none items-center gap-2 rounded-full border-2 border-trait bg-transparent px-4 text-[15px] font-semibold text-white">
+              <IconShuffle />Mélanger
+            </button>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-6">
+            {rows.map((row) => (
+              <section key={row.title} className="flex flex-col gap-2.5">
+                <h3 className="mx-5 my-0 text-[17px] font-bold leading-tight">{row.title}</h3>
+                <div className="rail">
+                  {row.films.map((t) => (
+                    <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col">
+                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} format={t.format} className="w-[190px] rounded-xl" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+      <Footer />
+    </>
+  );
+}

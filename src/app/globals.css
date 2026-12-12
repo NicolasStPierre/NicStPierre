@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "@fontsource/anton/400.css";
+@import "@fontsource-variable/outfit/index.css";
+
+/* Jetons de design : voir docs/design-tokens.md */
+@theme {
+  --color-fond: #2e2c2f;
+  --color-carte: #3a373b;
+  --color-barre: #232125;
+  --color-trait: #4d494f;
+  --color-encre: #0c0910;
+  --color-doux: #cfcbd0;
+  --color-clair: #e8e5e9;
+  --color-indice: #a9a5ab;
+  --color-orange: #ff7a33;
+  --color-orange-fonce: #d9601f;
+  --color-jaune: #f3b61f;
+  --color-jaune-fonce: #d09a10;
+  --color-bleu: #3f88c5;
+  --color-bleu-fonce: #2f6aa0;
+  --color-neutre: #625c68;
+  --color-neutre-fonce: #403b46;
+  --font-display: "Anton", sans-serif;
+  --font-sans: "Outfit Variable", Outfit, sans-serif;
+  --radius-puce: 999px;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-fond);
+  color: #fff;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button,
+  input {
+    font-family: inherit;
+  }
+  button {
+    cursor: pointer;
+  }
+  input::placeholder {
+    color: var(--color-indice);
+  }
+}
+:focus-visible {
+  outline: 3px solid var(--color-jaune);
+  outline-offset: 2px;
+}
+
+.rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 20px;
+  padding: 0 20px 4px;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > * {
+  scroll-snap-align: start;
+}
+
+@keyframes balayage {
+  from { top: 60px; }
+  to { top: 236px; }
+}
+.balayage {
+  animation: balayage 2.2s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .balayage { animation: none; top: 150px; }
+}
