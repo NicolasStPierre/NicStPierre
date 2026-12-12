@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil desktop</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2e2c2f}
+a{color:#fff;text-decoration:none}
+button,input{font-family:inherit}
+button{cursor:pointer}
+input::placeholder{color:#a9a5ab}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 4px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail a{scroll-snap-align:start}
+</style>
+</helmet>
+<div style="position:relative;min-height:1815px;box-sizing:border-box;background:#2e2c2f;color:#fff;font-family:Outfit,sans-serif;display:flex;flex-direction:column">
+<svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.1"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#g)"></rect></svg>
+<div style="position:relative;flex:1;display:flex;flex-direction:column">
+<header style="position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:28px;padding:0 48px;height:76px;background:#232125;border-bottom:1px solid #4d494f">
+<a href="AccueilD.dc.html" style="flex:none;white-space:nowrap;display:flex;align-items:center;gap:12px"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff7a33"></circle><circle cx="28" cy="28" r="17" fill="none" stroke="#0c0910" stroke-opacity=".3" stroke-width="2"></circle><circle cx="28" cy="28" r="8" fill="#232125"></circle></svg><span style="font-family:Anton,sans-serif;font-size:26px;letter-spacing:.03em;text-transform:uppercase;line-height:1">Gaston Club</span></a>
+<nav aria-label="Navigation" style="flex:none;display:flex;gap:6px"><a href="AccueilD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;background:#f3b61f;color:#0c0910">Accueil</a><a href="ListeD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Wishlist</a><a href="ScanD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Ajouter</a><a href="StatsD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Stats</a><a href="FeedD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Feed</a></nav>
+<div style="flex:1"></div>
+<div style="position:relative;width:380px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cfcbd0" stroke-width="2.2" stroke-linecap="round" style="position:absolute;left:16px;top:12px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input type="text" value="{{ q }}" onInput="{{ onQ }}" onChange="{{ onQ }}" placeholder="Un titre, un réalisateur" aria-label="Chercher dans ta collection" style="width:100%;height:48px;box-sizing:border-box;padding:0 16px 0 48px;border-radius:999px;border:2px solid #4d494f;background:#3a373b;color:#ffffff;font-size:16px"></div>
+<a href="ScanD.dc.html" style="flex:none;white-space:nowrap;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 22px;border-radius:999px;background:#ff7a33;color:#0c0910;font-weight:700;font-size:16px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M15 5v14M20 5v14"></path></svg>Ajouter un disque</a>
+</header>
+
+<sc-if value="{{ searching }}" hint-placeholder-val="{{ false }}">
+<div style="padding:40px 48px 0">
+<h1 style="margin:0;font-family:Anton,sans-serif;font-weight:400;font-size:44px;text-transform:uppercase;letter-spacing:.02em">Dans ton étagère</h1>
+<div style="margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+<sc-for list="{{ results }}" as="r" hint-placeholder-count="3">
+<a href="FicheD.dc.html" style="display:flex;align-items:center;gap:18px;background:#3a373b;border-radius:20px;padding:16px">
+<div aria-hidden="true" style="flex:none;width:64px;aspect-ratio:2 / 3;border-radius:10px;background:{{ r.grad }};color:{{ r.fg }};display:flex;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:32px">{{ r.letter }}</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:20px;font-weight:600;line-height:1.2">{{ r.title }}</div>
+<div style="font-size:15px;color:#cfcbd0">{{ r.year }} · {{ r.dir }}</div>
+</div>
+<span style="flex:none;background:#ffffff;color:#0c0910;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px">{{ r.fmt }}</span>
+</a>
+</sc-for>
+</div>
+<sc-if value="{{ noResult }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:16px;max-width:560px;background:#3a373b;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:16px">
+<div style="font-size:22px;font-weight:600;line-height:1.35">Rien sur ton étagère pour « {{ q }} ».</div>
+<a href="ScanD.dc.html" style="min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#ff7a33;color:#0c0910;font-weight:700;font-size:17px">Ajouter ce disque</a>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ browsing }}" hint-placeholder-val="{{ true }}">
+<div style="padding:32px 48px 0">
+<div style="position:relative;display:flex;gap:56px;align-items:center;padding:40px 48px;border-radius:32px;overflow:hidden;background:linear-gradient(120deg,#3a373b 0%,#232125 100%)">
+<svg aria-hidden="true" viewBox="0 0 600 600" style="position:absolute;right:-330px;top:-70px;width:720px;height:720px" fill="none"><circle cx="300" cy="300" r="260" stroke="{{ hero.bg }}" stroke-width="5" stroke-opacity=".9"></circle><circle cx="300" cy="300" r="180" stroke="#ffffff" stroke-opacity=".1" stroke-width="3"></circle><circle cx="300" cy="300" r="30" fill="{{ hero.bg }}" fill-opacity=".9"></circle></svg>
+<div style="position:relative;flex:none;width:340px;aspect-ratio:2 / 3;border-radius:20px;overflow:hidden;background:linear-gradient(165deg,#2a262e 0%,#0c0910 100%);box-shadow:0 24px 50px rgba(12,9,16,.5)">
+<svg aria-hidden="true" viewBox="0 0 340 510" style="position:absolute;inset:0;width:100%;height:100%" fill="none"><circle cx="215" cy="150" r="120" stroke="{{ hero.bg }}" stroke-width="4" stroke-opacity=".95"></circle><circle cx="215" cy="150" r="80" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"></circle><circle cx="215" cy="150" r="14" fill="{{ hero.bg }}"></circle></svg>
+<span style="position:absolute;left:14px;top:14px;background:#ffffff;color:#0c0910;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px">{{ hero.fmt }}</span>
+<div aria-hidden="true" style="position:absolute;left:20px;bottom:36px;font-family:Anton,sans-serif;font-size:200px;line-height:1">{{ hero.letter }}</div>
+<div style="position:absolute;left:20px;bottom:14px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#cfcbd0">Affiche du film</div>
+</div>
+<div style="position:relative;flex:1;display:flex;flex-direction:column;gap:20px;max-width:560px">
+<div style="font-size:16px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#cfcbd0">Pour toi ce soir</div>
+<h1 style="margin:0;font-family:Anton,sans-serif;font-weight:400;font-size:84px;line-height:1;text-transform:uppercase">{{ hero.title }}</h1>
+<div style="font-size:18px;font-weight:600;color:#e8e5e9">{{ hero.meta }}</div>
+<div style="font-size:24px;font-weight:500;line-height:1.4">{{ hero.line }}</div>
+<div style="display:flex;gap:14px;margin-top:8px">
+<a href="FicheD.dc.html" style="min-height:56px;display:flex;align-items:center;justify-content:center;padding:0 32px;border-radius:16px;background:#ffffff;color:#0c0910;font-weight:700;font-size:18px">Voir la fiche</a>
+<button onClick="{{ nextIdea }}" style="min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 28px;border:0;border-radius:16px;background:#4d494f;color:#ffffff;font-weight:600;font-size:18px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"></path></svg>Autre idée</button>
+</div>
+</div>
+</div>
+
+<a href="ScanD.dc.html" style="margin-top:20px;min-height:72px;display:flex;align-items:center;gap:16px;background:#3a373b;border-radius:20px;padding:0 24px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M15 5v14M20 5v14"></path></svg>
+<div style="flex:1;font-size:18px;font-weight:600">Un nouveau disque ? Scanne son code-barres ou cherche-le.</div>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cfcbd0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+</a>
+
+<div style="margin-top:40px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<h2 style="margin:0;font-family:Anton,sans-serif;font-weight:400;font-size:40px;text-transform:uppercase;letter-spacing:.02em">Pour ce soir</h2>
+<button onClick="{{ shuffle }}" style="flex:none;min-height:48px;padding:0 22px;display:flex;align-items:center;gap:10px;border:2px solid #4d494f;border-radius:999px;background:transparent;color:#ffffff;font-weight:600;font-size:16px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"></path></svg>Mélanger</button>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:36px;margin-top:24px">
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:14px">
+<h3 style="margin:0;font-size:22px;font-weight:700;line-height:1.25">{{ row.title }}</h3>
+<div class="rail">
+<sc-for list="{{ row.tiles }}" as="t" hint-placeholder-count="6">
+<a href="FicheD.dc.html" aria-label="{{ t.title }}" style="flex:none;width:232px">
+<div style="position:relative;width:232px;aspect-ratio:16 / 9;border-radius:16px;background:{{ t.grad }};color:{{ t.fg }};overflow:hidden">
+<span style="position:absolute;left:10px;top:10px;background:#0c0910;color:#ffffff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px">{{ t.fmt }}</span>
+<div aria-hidden="true" style="position:absolute;right:16px;bottom:2px;font-family:Anton,sans-serif;font-size:84px;line-height:1">{{ t.letter }}</div>
+</div>
+</a>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<div style="padding:40px 48px 32px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#cfcbd0">Maquette · données d'exemple · This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1815}}'>
+class Component extends DCLogic {
+  state = { q: '', mood: 2, seed: 0 };
+  renderVals() {
+    const C = {
+      O: ['#ff7a33', '#d9601f', '#0c0910'],
+      Y: ['#f3b61f', '#d09a10', '#0c0910'],
+      B: ['#3f88c5', '#2f6aa0', '#0c0910'],
+      D: ['#625c68', '#403b46', '#ffffff']
+    };
+    const F = {
+      1: { title: 'Blade Runner 2049', year: 2017, dir: 'Denis Villeneuve', fmt: '4K UHD', c: 'O', letter: 'B' },
+      2: { title: 'Arrival', year: 2016, dir: 'Denis Villeneuve', fmt: 'Blu-ray', c: 'B', letter: 'A' },
+      3: { title: 'Drive', year: 2011, dir: 'Nicolas Winding Refn', fmt: 'Blu-ray', c: 'D', letter: 'D' },
+      4: { title: 'Sicario', year: 2015, dir: 'Denis Villeneuve', fmt: 'Blu-ray', c: 'Y', letter: 'S' },
+      5: { title: 'Parasite', year: 2019, dir: 'Bong Joon-ho', fmt: 'Blu-ray', c: 'B', letter: 'P' },
+      6: { title: 'Mad Max: Fury Road', year: 2015, dir: 'George Miller', fmt: '4K UHD', c: 'Y', letter: 'M' },
+      7: { title: 'Whiplash', year: 2014, dir: 'Damien Chazelle', fmt: 'Blu-ray', c: 'D', letter: 'W' },
+      8: { title: 'Prisoners', year: 2013, dir: 'Denis Villeneuve', fmt: 'Blu-ray', c: 'O', letter: 'P' },
+      9: { title: 'Nightcrawler', year: 2014, dir: 'Dan Gilroy', fmt: 'Blu-ray', c: 'D', letter: 'N' },
+      10: { title: 'Le Parrain', year: 1972, dir: 'Francis Ford Coppola', fmt: '4K UHD', c: 'Y', letter: 'P' },
+      11: { title: 'Alien', year: 1979, dir: 'Ridley Scott', fmt: '4K UHD', c: 'D', letter: 'A' },
+      12: { title: 'Ex Machina', year: 2014, dir: 'Alex Garland', fmt: 'Blu-ray', c: 'B', letter: 'E' }
+    };
+    const look = (id) => {
+      const f = F[id];
+      const [a, b, fg] = C[f.c];
+      return { ...f, fg, grad: 'linear-gradient(160deg,' + a + ' 0%,' + a + ' 55%,' + b + ' 100%)' };
+    };
+    const heroes = [
+      { id: 6, line: 'Deux heures sans respirer. Tu ne l\'as pas revu depuis 2024.', time: '2 h 00', rating: '4,0' },
+      { id: 2, line: 'Tu lui avais donné 5 étoiles. Il se revoit autrement.', time: '1 h 56', rating: '5,0' },
+      { id: 1, line: 'Néons et silence, la recette que tu aimes.', time: '2 h 44', rating: '4,5' },
+      { id: 10, line: 'Dans ta collection depuis 2024. Il attend une revoyure.', time: '2 h 55', rating: '5,0' }
+    ];
+    const h = heroes[this.state.mood];
+    const hf = F[h.id];
+    const hero = {
+      bg: C[hf.c === 'D' ? 'O' : hf.c][0],
+      fmt: hf.fmt, letter: hf.letter, title: hf.title, line: h.line,
+      meta: hf.fmt + ' · ' + hf.year + ' · ' + h.time + ' · Ta note ★ ' + h.rating
+    };
+    const defs = [
+      { title: 'Parce que tu as adoré Drive', ids: [9, 4, 8, 7, 1, 12] },
+      { title: 'Ce soir, moins de 2 h', ids: [3, 2, 7, 12, 9, 5] },
+      { title: 'Pas revus depuis 2 ans', ids: [2, 5, 6, 11, 10, 3] },
+      { title: 'Dans ta pile, pas encore vus', ids: [8, 12, 7, 4, 11, 9] },
+      { title: 'Tout Denis Villeneuve', ids: [1, 2, 4, 8] },
+      { title: 'Tes 5 étoiles Letterboxd', ids: [5, 6, 10, 3, 11, 2] },
+      { title: 'Pour une nuit de pluie', ids: [1, 3, 9, 12, 11, 7] },
+      { title: 'Ajoutés récemment', ids: [4, 2, 3, 12, 6, 1] }
+    ];
+    const seed = this.state.seed;
+    const start = (seed * 3) % defs.length;
+    const rows = [0, 1, 2, 3].map((k) => {
+      const d = defs[(start + k) % defs.length];
+      const r = seed % d.ids.length;
+      const ids = d.ids.slice(r).concat(d.ids.slice(0, r));
+      return { title: d.title, tiles: ids.map(look) };
+    });
+    const q = this.state.q.trim().toLowerCase();
+    const results = q === '' ? [] : Object.keys(F).map((k) => look(k)).filter((f) => (f.title + ' ' + f.dir).toLowerCase().includes(q));
+    return {
+      q: this.state.q,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      searching: q !== '',
+      browsing: q === '',
+      results,
+      noResult: q !== '' && results.length === 0,
+      hero,
+      rows,
+      nextIdea: () => this.setState({ mood: (this.state.mood + 1) % 4 }),
+      shuffle: () => this.setState({ seed: this.state.seed + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ajouter un disque desktop</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2e2c2f}
+a{color:#fff;text-decoration:none}
+button,input{font-family:inherit}
+button{cursor:pointer}
+input::placeholder{color:#a9a5ab}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 4px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail a{scroll-snap-align:start}
+.scan{position:absolute;left:62px;right:62px;top:62px;height:3px;border-radius:2px;background:#ff7a33;animation:sc 2.2s ease-in-out infinite alternate}
+@keyframes sc{from{top:62px}to{top:236px}}
+@media (prefers-reduced-motion:reduce){.scan{animation:none;top:150px}}
+</style>
+</helmet>
+<div style="position:relative;min-height:904px;box-sizing:border-box;background:#2e2c2f;color:#fff;font-family:Outfit,sans-serif;display:flex;flex-direction:column">
+<svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.1"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#g)"></rect></svg>
+<div style="position:relative;flex:1;display:flex;flex-direction:column">
+<header style="position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:28px;padding:0 48px;height:76px;background:#232125;border-bottom:1px solid #4d494f">
+<a href="AccueilD.dc.html" style="flex:none;white-space:nowrap;display:flex;align-items:center;gap:12px"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff7a33"></circle><circle cx="28" cy="28" r="17" fill="none" stroke="#0c0910" stroke-opacity=".3" stroke-width="2"></circle><circle cx="28" cy="28" r="8" fill="#232125"></circle></svg><span style="font-family:Anton,sans-serif;font-size:26px;letter-spacing:.03em;text-transform:uppercase;line-height:1">Gaston Club</span></a>
+<nav aria-label="Navigation" style="flex:none;display:flex;gap:6px"><a href="AccueilD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Accueil</a><a href="ListeD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Wishlist</a><a href="ScanD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;background:#f3b61f;color:#0c0910">Ajouter</a><a href="StatsD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Stats</a><a href="FeedD.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 20px;border-radius:999px;font-size:16px;font-weight:600;color:#cfcbd0">Feed</a></nav>
+<div style="flex:1"></div>
+
+<a href="ScanD.dc.html" style="flex:none;white-space:nowrap;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 22px;border-radius:999px;background:#ff7a33;color:#0c0910;font-weight:700;font-size:16px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M15 5v14M20 5v14"></path></svg>Ajouter un disque</a>
+</header>
+<div style="padding:40px 48px 0;display:flex;flex-direction:column;gap:28px">
+<h1 style="margin:0;font-family:Anton,sans-serif;font-weight:400;font-size:64px;line-height:1;text-transform:uppercase">Ajouter un disque</h1>
+
+<sc-if value="{{ s0 }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch">
+<div style="background:#3a373b;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-size:28px;font-weight:700">Scanne ton disque</h2>
+<div style="font-size:18px;color:#e8e5e9">Place le code-barres du boîtier devant la caméra, ou branche un lecteur USB et scanne.</div>
+<div style="position:relative;height:300px;border-radius:22px;background:#0c0910;overflow:hidden">
+<div style="position:absolute;left:60px;right:60px;top:50px;bottom:50px;border:3px solid #ffffff;border-radius:18px;opacity:.9"></div>
+<div class="scan"></div>
+</div>
+<button onClick="{{ toFound }}" style="min-height:56px;border:0;border-radius:16px;background:#ff7a33;color:#0c0910;font-weight:700;font-size:18px">Simuler un scan</button>
+<div style="font-size:15px;color:#cfcbd0">Ton navigateur te demandera l'accès à la caméra. Le scan fonctionne directement dans la page.</div>
+</div>
+<div style="background:#3a373b;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<h2 style="margin:0;font-size:28px;font-weight:700">Ou cherche le film</h2>
+<div style="font-size:18px;color:#e8e5e9">Tape le titre, puis choisis l'édition que tu as achetée.</div>
+<div style="position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cfcbd0" stroke-width="2.2" stroke-linecap="round" style="position:absolute;left:16px;top:16px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input type="text" value="{{ q }}" onInput="{{ onQ }}" onChange="{{ onQ }}" placeholder="Titre du film" aria-label="Chercher un film" style="width:100%;height:56px;box-sizing:border-box;padding:0 16px 0 50px;border-radius:16px;border:2px solid #4d494f;background:#2e2c2f;color:#ffffff;font-size:18px"></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ results }}" as="r" hint-placeholder-count="3">
+<button onClick="{{ r.pick }}" style="display:flex;align-items:center;gap:16px;width:100%;border:0;border-radius:18px;background:#2e2c2f;color:#ffffff;padding:10px 14px;text-align:left">
+<div aria-hidden="true" style="flex:none;width:44px;aspect-ratio:2 / 3;border-radius:8px;background:{{ r.bg }};color:{{ r.fg }};display:flex;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:22px">{{ r.letter }}</div>
+<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:600">{{ r.title }}</div><div style="font-size:14px;color:#cfcbd0">{{ r.year }}</div></div>
+<span style="flex:none;background:#ffffff;color:#0c0910;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px">{{ r.fmt }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ noResult }}" hint-placeholder-val="{{ false }}">
+<div style="font-size:17px;color:#cfcbd0;padding:8px 2px">Aucun résultat. Essaie un autre titre.</div>
+</sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s1 }}" hint-placeholder-val="{{ false }}">
+<div style="background:#3a373b;border-radius:28px;padding:32px;max-width:760px;display:flex;flex-direction:column;gap:22px">
+<div style="font-size:16px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#cfcbd0">Disque reconnu</div>
+<div style="display:flex;gap:28px;align-items:center">
+<div aria-hidden="true" style="flex:none;width:130px;aspect-ratio:2 / 3;border-radius:16px;background:#ff7a33;color:#0c0910;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between"><span style="align-self:flex-start;background:#0c0910;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px">4K</span><div style="font-family:Anton,sans-serif;font-size:80px;line-height:1">B</div></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:15px;font-weight:600;color:#cfcbd0">Correspondance trouvée</div>
+<div style="font-family:Anton,sans-serif;font-size:48px;line-height:1.05;text-transform:uppercase">Blade Runner 2049</div>
+<div style="font-size:18px;color:#e8e5e9">2017 · 2 h 44 · 4K UHD</div>
+<div style="font-size:15px;color:#cfcbd0">{{ codeLine }}</div>
+</div>
+</div>
+<div style="display:flex;gap:16px;align-items:end">
+<label style="flex:1;display:flex;flex-direction:column;gap:8px;font-size:16px;font-weight:600">Prix payé<input type="text" placeholder="28 $" aria-label="Prix payé" style="height:56px;box-sizing:border-box;padding:0 16px;border-radius:16px;border:2px solid #4d494f;background:#2e2c2f;color:#ffffff;font-size:18px"></label>
+<div style="flex:1;min-height:56px;display:flex;align-items:center;font-size:16px;color:#cfcbd0">Date d'achat : aujourd'hui</div>
+</div>
+<div style="display:flex;gap:14px">
+<button onClick="{{ toDone }}" style="min-height:56px;padding:0 32px;border:0;border-radius:16px;background:#ff7a33;color:#0c0910;font-weight:700;font-size:18px">Ajouter à ma collection</button>
+<button onClick="{{ back }}" style="min-height:56px;padding:0 28px;border:0;border-radius:16px;background:#4d494f;color:#ffffff;font-weight:600;font-size:18px">Ce n'est pas le bon film</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}">
+<div style="background:#f3b61f;color:#0c0910;border-radius:28px;padding:36px;max-width:760px;display:flex;flex-direction:column;gap:16px">
+<div style="font-family:Anton,sans-serif;font-size:56px;line-height:1;text-transform:uppercase">Ajouté à ta collection</div>
+<div style="font-size:20px;font-weight:600">Blade Runner 2049 · 4K</div>
+<div style="display:flex;gap:14px;margin-top:8px">
+<a href="FicheD.dc.html" style="min-height:56px;display:flex;align-items:center;padding:0 32px;border-radius:16px;background:#0c0910;color:#ffffff;font-weight:700;font-size:18px">Voir la fiche</a>
+<button onClick="{{ toScan }}" style="min-height:56px;padding:0 28px;border:2px solid #0c0910;border-radius:16px;background:transparent;color:#0c0910;font-weight:700;font-size:18px">Scanner un autre disque</button>
+</div>
+</div>
+</sc-if>
+</div>
+<div style="padding:40px 48px 32px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#cfcbd0">Maquette · données d'exemple · This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":904}}'>
+class Component extends DCLogic {
+  state = { step: 0, q: 'blade', fromSearch: false };
+  renderVals() {
+    const s = this.state.step;
+    const all = [
+      { title: 'Blade Runner 2049', year: 2017, fmt: '4K UHD', letter: 'B', bg: '#ff7a33', fg: '#0c0910' },
+      { title: 'Blade Runner 2049', year: 2017, fmt: 'Blu-ray', letter: 'B', bg: '#3f88c5', fg: '#0c0910' },
+      { title: 'Blade Runner: The Final Cut', year: 1982, fmt: '4K UHD', letter: 'B', bg: '#f3b61f', fg: '#0c0910' },
+      { title: 'Arrival', year: 2016, fmt: 'Blu-ray', letter: 'A', bg: '#625c68', fg: '#ffffff' },
+      { title: 'Sicario', year: 2015, fmt: 'Blu-ray', letter: 'S', bg: '#3f88c5', fg: '#0c0910' }
+    ];
+    const q = this.state.q.trim().toLowerCase();
+    const results = all
+      .filter((r) => q !== '' && r.title.toLowerCase().includes(q))
+      .map((r) => ({ ...r, pick: () => this.setState({ step: 1, fromSearch: true }) }));
+    return {
+      s0: s === 0, s1: s === 1, s2: s === 2,
+      q: this.state.q,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      results,
+      noResult: results.length === 0,
+      codeLine: this.state.fromSearch ? 'Trouvé par la recherche' : 'Code 0 24543 12345 6',
+      toFound: () => this.setState({ step: 1, fromSearch: false }),
+      toDone: () => this.setState({ step: 2 }),
+      toScan: () => this.setState({ step: 0 }),
+      back: () => this.setState({ step: 0 })
+    };
+  }
+}
+</script>
+</body>
+</html>
