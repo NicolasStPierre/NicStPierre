@@ -44,7 +44,7 @@ export async function getSettings(): Promise<Settings> {
 export async function getFeed(): Promise<{ posts: FeedPost[]; wishFilmIds: string[] }> {
   const sb = await supabaseServer();
   const [feed, discs, wish] = await Promise.all([
-    sb.from("feed_posts").select(`*, ${FILM}`).order("created_at", { ascending: false }).limit(50),
+    sb.from("feed_posts").select(`*, ${FILM}`).eq("character", "Letterboxd").order("created_at", { ascending: false }).limit(50),
     getDiscs(),
     getWishlist(),
   ]);

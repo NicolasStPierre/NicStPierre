@@ -66,7 +66,7 @@ export function toWish(r: WishRow): WishItem {
     id: r.id, filmId: r.film_id, title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genre: f?.genres?.[0] ?? "", accent: accentOf(f?.tmdb_id ?? 0),
     tastes: num(r.taste_score), opinion, rating: seen.rating, replay: num(r.replay_score),
-    why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Pas encore estimée. Elle sera calculée dès que la clé Anthropic sera configurée.",
+    why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Pas assez de films vus pour estimer la rejouabilité.",
     posterPath: f?.poster_path,
   };
   item.why = opinion === null ? "Pas encore vu. Regarde-le avant d'acheter." : item.tastesNote;
@@ -77,13 +77,7 @@ export const toSettings = (r: { gaston_monthly: number | string; netflix_monthly
   gastonMonthly: num(r?.gaston_monthly) ?? 17, netflixMonthly: num(r?.netflix_monthly) ?? 18, letterboxdRssUrl: r?.letterboxd_rss_url ?? null,
 });
 
-const PERSONNAGES: Record<string, { letter: string; accent: FeedPost["accent"]; tag: string }> = {
-  "Le Puriste": { letter: "P", accent: "O", tag: "IA" },
-  "Le Sceptique": { letter: "S", accent: "Y", tag: "IA" },
-  "Le Fan de genre": { letter: "F", accent: "B", tag: "IA" },
-  Gaston: { letter: "G", accent: "O", tag: "Alerte" },
-  Letterboxd: { letter: "L", accent: "L", tag: "Import RSS" },
-};
+const LETTERBOXD = { letter: "L", accent: "L" as FeedPost["accent"], tag: "Letterboxd" };
 
 export function ilYa(iso: string, now = new Date()): string {
   const min = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60000));
@@ -95,7 +89,7 @@ export function ilYa(iso: string, now = new Date()): string {
 }
 
 export function toFeedPost(r: FeedRow, discByFilm: Map<string, Disc>, wishByFilm: Map<string, WishItem>, now = new Date()): FeedPost {
-  const p = PERSONNAGES[r.character] ?? { letter: r.character[0] ?? "?", accent: "D" as const, tag: "IA" };
+  const p = LETTERBOXD;
   const disc = r.film_id ? discByFilm.get(r.film_id) : undefined;
   const wish = r.film_id ? wishByFilm.get(r.film_id) : undefined;
   const f = r.films;

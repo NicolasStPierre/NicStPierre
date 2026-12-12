@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@fontsource-variable/outfit": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
     "@supabase/ssr": "^0.12.7",

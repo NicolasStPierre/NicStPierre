@@ -42,7 +42,7 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
         <Link href="/wishlist" className="flex min-h-11 items-center rounded-full bg-jaune px-4 text-sm font-semibold text-encre">Wishlist · {wish.size}</Link>
       </div>
       <Title>Ton feed</Title>
-      <div className="mx-5 mt-1.5 text-[15px] leading-snug text-doux">Ton Letterboxd, tes alertes et des cinéphiles IA. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
+      <div className="mx-5 mt-1.5 text-[15px] leading-snug text-doux">Ce que tu regardes sur Letterboxd. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
 
       <div className="mx-5 mt-4 rounded-[20px] bg-carte p-3.5">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" className="h-12 w-full rounded-[14px] border-2 border-trait bg-fond px-3.5 text-base text-white" />

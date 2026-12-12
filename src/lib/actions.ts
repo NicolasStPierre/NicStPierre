@@ -155,11 +155,11 @@ export async function commitDeadMedia(items: DisqueAImporter[]): Promise<ResumeD
 }
 
 /** Bouton « Recalculer » : met à jour tous les indices d'achat. */
-export async function recalculerTout(): Promise<{ maj?: number; estimes?: number; error?: string }> {
+export async function recalculerTout(): Promise<{ maj?: number; error?: string }> {
   const u = await utilisateur();
   if (!u) return { error: "Non connecté." };
   try {
-    const r = await recalculerWishlist(u.sb, u.userId, { maxEstimations: 10 });
+    const r = await recalculerWishlist(u.sb, u.userId);
     revalidatePath("/", "layout");
     return r;
   } catch { return { error: "Calcul impossible." }; }
