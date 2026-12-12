@@ -42,7 +42,7 @@ export async function addDisc(i: AddDiscInput): Promise<{ id?: string; error?: s
     .insert({ film_id: film.id, format: i.format, barcode: i.barcode ?? null, price: parsePrix(i.prix), purchased_on: /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : undefined })
     .select("id")
     .single();
-  if (error) return { error: error.message };
+  if (error) return { error: error.code === "23505" ? "Ce code-barres est déjà dans ta collection." : "Impossible d'ajouter ce disque. Réessaie." };
   revalidatePath("/", "layout");
   return { id: disc.id };
 }
