@@ -21,19 +21,19 @@ export function Stats({ stock, depense, nbDisques, gaston, netflix }: Props) {
       <Title>Ton stock</Title>
       <div className="mx-5 mt-4 flex flex-col gap-1.5 rounded-[28px] bg-jaune p-6 text-encre">
         <div className="text-[13px] font-bold uppercase tracking-[.1em]">Films à voir chez toi</div>
-        <div className="flex items-baseline gap-2.5"><span className="font-display text-[120px] leading-none">{stock.semaines}</span><span className="text-[26px] font-semibold">semaines</span></div>
-        <div className="text-[17px] font-semibold">{stock.films} films · {stock.heures} h de contenu</div>
+        <div className="flex items-baseline gap-2.5"><span className="font-display text-[120px] leading-none">{stock.semaines}</span><span className="text-[26px] font-semibold">{stock.semaines > 1 ? "semaines" : "semaine"}</span></div>
+        <div className="text-[17px] font-semibold">{stock.films} film{stock.films > 1 ? "s" : ""} · {stock.heures} h de contenu</div>
       </div>
 
       <h2 className="mx-5 mt-8 mb-3 text-[22px] font-semibold">Ce que ça te coûte</h2>
       <div className="mx-5 flex flex-col gap-1 rounded-[28px] bg-bleu p-[22px] text-encre">
         <div className="text-[13px] font-bold uppercase tracking-[.1em]">Ton abonnement Gaston Club</div>
         <div className="flex items-baseline gap-2.5"><span className="font-display text-[80px] leading-none">{dollars(gaston)}</span><span className="text-xl font-semibold">par mois</span></div>
-        <div className="text-[15px] font-medium">Sur les 12 derniers mois</div>
+        <div className="text-[15px] font-medium">Soit {dollars(gaston * 12)} par année</div>
       </div>
       <div className="mx-5 mt-2.5 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
         <div className="text-base font-semibold leading-snug">Dépensé<br />en tout</div>
-        <div className="text-right"><div className="font-display text-5xl leading-none">{dollars(depense)}</div><div className="mt-1 text-[13px] text-doux">pour {nbDisques} disques</div></div>
+        <div className="text-right"><div className="font-display text-5xl leading-none">{dollars(depense)}</div><div className="mt-1 text-[13px] text-doux">pour {nbDisques} disque{nbDisques > 1 ? "s" : ""}</div></div>
       </div>
 
       <h2 className="mx-5 mt-8 mb-3 text-[22px] font-semibold">Et si tu annulais Netflix ?</h2>
@@ -44,7 +44,7 @@ export function Stats({ stock, depense, nbDisques, gaston, netflix }: Props) {
       </div>
       <div className={`mx-5 mt-3 flex items-center justify-between gap-3 rounded-3xl p-5 text-encre ${ok ? "bg-bleu" : "bg-orange"}`}>
         <div className="font-display text-[52px] uppercase leading-none">{ok ? "Oui" : "Pas encore"}</div>
-        <div className="max-w-[150px] text-right text-base font-semibold leading-snug">{ok ? "Tu as de quoi tenir." : `Il manque ${need - stock.semaines} semaines de films.`}</div>
+        <div className="max-w-[150px] text-right text-base font-semibold leading-snug">{ok ? "Tu as de quoi tenir." : `Il manque ${need - stock.semaines} semaine${need - stock.semaines > 1 ? "s" : ""} de films.`}</div>
       </div>
       <div className="mx-5 mt-2.5 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
         <div className="text-base font-semibold leading-snug">Tu économises<br /><span className="text-[13px] font-normal text-doux">Netflix à {nombre(netflix)} $ par mois</span></div>
