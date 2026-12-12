@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
 import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { look, letter } from "@/lib/accent";
-import { buildRows, heroes } from "@/lib/suggest";
+import { buildRows, heroes, parFilm } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import type { Disc } from "@/lib/types";
 
@@ -19,10 +19,11 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
   useEffect(() => setSeed(Math.floor(Math.random() * 1e9)), []);
 
   const year = new Date().getFullYear();
-  const hero = useMemo(() => (seed === null ? [] : heroes(discs, seed, year)), [discs, seed, year]);
-  const rows = useMemo(() => (seed === null ? [] : buildRows(discs, seed, year)), [discs, seed, year]);
+  const films = useMemo(() => parFilm(discs), [discs]); // un tuile par film, compilations dépliées
+  const hero = useMemo(() => (seed === null ? [] : heroes(films, seed, year)), [films, seed, year]);
+  const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year)), [films, seed, year]);
   // Les films vus cette année ne sont jamais suggérés, mais ils restent visibles sur l'étagère.
-  const vusAnnee = useMemo(() => discs.filter((d) => d.watched && annee(d.watched) === year).sort((a, b) => (b.watched ?? "").localeCompare(a.watched ?? "")), [discs, year]);
+  const vusAnnee = useMemo(() => films.filter((d) => d.watched && annee(d.watched) === year).sort((a, b) => (b.watched ?? "").localeCompare(a.watched ?? "")), [films, year]);
   const h = hero.length ? hero[idea % hero.length] : null;
 
   const term = norm(q.trim());
@@ -127,30 +128,32 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
           </div>
 
           <div className="mt-5 flex flex-col gap-6">
-            {rows.map((row) => (
-              <section key={row.title} className="flex flex-col gap-2.5">
+            {rows.map((row, i) => (
+              <Fragment key={row.title}>
+              <section className="flex flex-col gap-2.5">
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">{row.title}</h3>
                 <div className="rail">
                   {row.films.map((t) => (
-                    <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                    <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
                       <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}
                 </div>
               </section>
-            ))}
-            {vusAnnee.length > 0 && (
+            {i === 0 && vusAnnee.length > 0 && (
               <section className="flex flex-col gap-2.5">
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">Vus cette année · {vusAnnee.length}</h3>
                 <div className="rail">
                   {vusAnnee.map((t) => (
-                    <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                    <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
                       <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}
                 </div>
               </section>
             )}
+              </Fragment>
+            ))}
           </div>
         </div>
       )}

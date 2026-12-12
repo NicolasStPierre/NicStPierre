@@ -24,7 +24,7 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 /** Règle : un film vu pendant l'année en cours n'est jamais suggéré. Les années précédentes, oui (revoyure). */
-export const suggestible = (d: Disc, year: number) => !(d.watched && annee(d.watched) === year);
+export const suggestible = (d: Disc, year: number) => !(d.watched && annee(d.watched) === year) && aimeAssez(d);
 
 /** Rejouabilité d'un disque : indice IR (voir replay-index.ts), seulement pour un film déjà vu. */
 export const rejouabilite = (d: Disc, all: Disc[]) => (d.seen ? indexRejouabilite(d, all).IR : 0);
@@ -106,3 +106,19 @@ export function heroes(all: Disc[], seed: number, year: number): Hero[] {
     meta: [disc.format, disc.year, duree(disc.runtime), disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].join(" · "),
   }));
 }
+
+/** Un tuile par film : un disque compilation (Mission: Impossible, Dune 1 et 2…) donne une tuile pour chacun de ses films.
+ *  Toutes pointent vers la fiche du disque. */
+export function parFilm(discs: Disc[]): Disc[] {
+  return discs.flatMap((d) => [
+    d,
+    ...d.compilation.map((c): Disc => ({
+      ...d, filmId: c.filmId, title: c.title, year: c.year, runtime: c.runtime, director: c.director, genres: c.genres,
+      moods: d.moods, posterPath: c.posterPath, backdropPath: c.backdropPath, logoPath: c.logoPath, synopsis: undefined,
+      rating: c.rating, views: c.views, seen: c.seen, watched: c.watched, compilation: [],
+    })),
+  ]);
+}
+
+/** Un film qu'on a vu et peu aimé n'est pas une bonne idée de revoyure. */
+export const aimeAssez = (d: Disc) => !d.seen || d.rating === null || d.rating >= 3.5;

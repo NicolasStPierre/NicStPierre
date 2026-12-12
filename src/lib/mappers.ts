@@ -54,7 +54,12 @@ export function toDisc(r: DiscRow): Disc {
     title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genres, moods: moodsOf(genres), format: r.format, accent: accentOf(f?.tmdb_id ?? 0),
     price: num(r.price) ?? 0, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating, views: f?.letterboxd_entries?.length ?? 0,
-    compilation: [...(r.disc_films ?? [])].sort((a, b) => a.position - b.position).flatMap((x) => (x.films ? [{ filmId: x.films.id, title: x.films.title, year: x.films.year ?? 0, runtime: x.films.runtime ?? 0, posterPath: x.films.poster_path, seen: (x.films.letterboxd_entries?.length ?? 0) > 0, watched: lastSeen(x.films.letterboxd_entries).watched }] : [])),
+    compilation: [...(r.disc_films ?? [])].sort((a, b) => a.position - b.position).flatMap((x) => {
+      const c = x.films;
+      if (!c) return [];
+      const v = lastSeen(c.letterboxd_entries);
+      return [{ filmId: c.id, title: c.title, year: c.year ?? 0, runtime: c.runtime ?? 0, director: c.director ?? "", genres: c.genres ?? [], posterPath: c.poster_path, backdropPath: c.backdrop_path, logoPath: c.logo_path, rating: v.rating, views: c.letterboxd_entries?.length ?? 0, seen: (c.letterboxd_entries?.length ?? 0) > 0, watched: v.watched }];
+    }),
     ratio: r.aspect_ratio ?? "", hdr: r.hdr ?? "", sound: r.sound ?? "", subs: r.subtitles ?? "", region: r.region ?? "", bonus: r.extras ?? "",
     synopsis: f?.overview ?? undefined, posterPath: f?.poster_path, backdropPath: f?.backdrop_path, logoPath: f?.logo_path,
   };
