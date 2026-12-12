@@ -34,6 +34,7 @@ export async function recalculerWishlist(sb: Sb, userId: string, opts: { filmId?
   const vus: VueFilm[] = [...parFilm.entries()].map(([filmId, l]) => ({
     filmId, genres: l[0].films?.genres ?? [], director: l[0].films?.director ?? "",
     vues: Math.max(l.length, 1 + l.filter((e) => e.rewatch).length),
+    rating: derniere.has(filmId) ? Number(derniere.get(filmId)!.rating) : null,
   }));
 
   let maj = 0;
