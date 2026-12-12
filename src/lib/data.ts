@@ -4,10 +4,12 @@ import { supabaseServer } from "./supabase/server";
 import type { Disc, FeedPost, Settings, WishItem } from "./types";
 
 const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
+// Un disque a un film principal (film_id) et, pour une compilation, d'autres films (disc_films) : on précise la relation à suivre.
+const DISC = `*, films!discs_film_id_fkey(*, letterboxd_entries(rating, watched_on, rewatch)), disc_films(position, films(*, letterboxd_entries(rating, watched_on, rewatch)))`;
 
 export async function getDiscs(): Promise<Disc[]> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("discs").select(`*, ${FILM}`).order("purchased_on", { ascending: false });
+  const { data, error } = await sb.from("discs").select(DISC).order("purchased_on", { ascending: false });
   if (error) throw new Error(`discs: ${error.message}`);
   return (data as unknown as DiscRow[]).map(toDisc);
 }
@@ -15,7 +17,7 @@ export async function getDiscs(): Promise<Disc[]> {
 export async function getDisc(id: string): Promise<Disc | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("discs").select(`*, ${FILM}`).eq("id", id).maybeSingle();
+  const { data, error } = await sb.from("discs").select(DISC).eq("id", id).maybeSingle();
   if (error) throw new Error(`disc: ${error.message}`);
   return data ? toDisc(data as unknown as DiscRow) : null;
 }

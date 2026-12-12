@@ -40,6 +40,22 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <div className="text-base leading-normal text-clair">{d.synopsis ?? "Le synopsis arrivera avec les données TMDB."}</div>
       </div>
 
+      {d.compilation.length > 0 && (
+        <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3 rounded-3xl bg-carte p-5">
+          <div className="text-lg font-semibold">Contenu du disque · {d.compilation.length + 1} films</div>
+          {d.compilation.map((c) => (
+            <div key={c.filmId} className="flex items-center gap-3">
+              <Poster title={c.title} accent={d.accent} posterPath={c.posterPath} sizes="48px" className="w-12 flex-none rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <div className="text-base font-semibold leading-tight">{c.title}</div>
+                <div className="text-[13px] text-doux">{[c.year || null, c.runtime ? duree(c.runtime) : null].filter(Boolean).join(" · ")}</div>
+              </div>
+              <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-bold ${c.seen ? "bg-white text-encre" : "bg-orange text-encre"}`}>{c.seen ? "Vu" : "À voir"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Sur ce disque</div>
         <Row k="Format" v={d.format} />

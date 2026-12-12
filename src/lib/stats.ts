@@ -5,11 +5,12 @@ export const FILMS_PAR_SEMAINE = 3;
 export const SEMAINES_PAR_MOIS = [4, 9, 13]; // 1, 2 et 3 mois
 
 export function stock(discs: Disc[]) {
-  const nonVus = discs.filter((d) => !d.seen);
+  // un disque compilation compte pour tous ses films non vus
+  const films = discs.flatMap((d) => [...(d.seen ? [] : [d.runtime]), ...d.compilation.filter((c) => !c.seen).map((c) => c.runtime)]);
   return {
-    films: nonVus.length,
-    heures: Math.round(nonVus.reduce((a, d) => a + d.runtime, 0) / 60),
-    semaines: Math.ceil(nonVus.length / FILMS_PAR_SEMAINE),
+    films: films.length,
+    heures: Math.round(films.reduce((a, m) => a + m, 0) / 60),
+    semaines: Math.ceil(films.length / FILMS_PAR_SEMAINE),
   };
 }
 
@@ -39,11 +40,12 @@ export interface Hypotheses { resalePct: number; viewsFactor: number; playerPric
  *  coût mensuel = coût d'un visionnement × films regardés par mois + lecteur amorti. */
 export function coutParMois(discs: Disc[], dates: string[], h: Hypotheses, today = new Date()) {
   const payes = discs.filter((d) => d.price > 0);
-  const prix = prixMoyen(discs), rythme = filmsParMois(dates, today);
+  const nb = (d: Disc) => 1 + d.compilation.length; // films sur le disque : le prix se répartit entre eux
+  const prix = payes.length ? payes.reduce((a, d) => a + d.price / nb(d), 0) / payes.length : 0, rythme = filmsParMois(dates, today);
   const revente = prix * (h.resalePct / 100);
   const vues = payes.length ? payes.reduce((a, d) => a + indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor, 0) / payes.length : 1;
   const parVisionnement = payes.length
-    ? payes.reduce((a, d) => a + (d.price * (1 - h.resalePct / 100)) / (indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor), 0) / payes.length
+    ? payes.reduce((a, d) => a + (d.price / nb(d) * (1 - h.resalePct / 100)) / (indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor), 0) / payes.length
     : 0;
   const lecteur = h.playerPrice / Math.max(h.playerMonths, 1);
   return { prix, revente, vues, parVisionnement, rythme, lecteur, parMois: parVisionnement * rythme + lecteur };
