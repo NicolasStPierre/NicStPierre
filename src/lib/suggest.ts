@@ -24,7 +24,9 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 /** Règle : un film vu pendant l'année en cours n'est jamais suggéré. Les années précédentes, oui (revoyure). */
-export const suggestible = (d: Disc, year: number) => !(d.watched && annee(d.watched) === year) && aimeAssez(d);
+/** Un disque acheté il y a moins de 90 jours est proposé même si le film a été vu cette année (vu en numérique, on veut le voir sur le disque). */
+export const recent = (d: Disc, now = Date.now()) => !!d.purchased && now - new Date(d.purchased).getTime() < 90 * 864e5;
+export const suggestible = (d: Disc, year: number) => (!(d.watched && annee(d.watched) === year) || recent(d)) && aimeAssez(d);
 
 /** Rejouabilité d'un disque : indice IR (voir replay-index.ts), seulement pour un film déjà vu. */
 export const rejouabilite = (d: Disc, all: Disc[]) => (d.seen ? indexRejouabilite(d, all).IR : 0);
@@ -86,6 +88,7 @@ export function buildRows(all: Disc[], seed: number, year: number, count = 4): R
 export interface Hero { disc: Disc; line: string; meta: string }
 
 function accroche(d: Disc, year: number): string {
+  if (recent(d) && d.seen) return "Tu viens de l'acheter. C'est le moment de le voir sur disque.";
   if (d.seen && (d.rating ?? 0) >= 5) return "Tu lui avais donné 5 étoiles. Il se revoit autrement.";
   if (d.watched) return `Tu ne l'as pas revu depuis ${annee(d.watched)}. Il attend une revoyure.`;
   if (d.seen) return "Tu l'as déjà vu. Il attend une revoyure.";
@@ -99,7 +102,8 @@ export function heroes(all: Disc[], seed: number, year: number): Hero[] {
   const rand = rng(seed + 7919);
   const mel = shuffle(all.filter((d) => suggestible(d, year)), rand);
   // les films très rejouables passent en premier, le tirage reste aléatoire à l'intérieur de chaque groupe
-  mel.sort((a, b) => Number(rejouabilite(b, all) >= SEUIL) - Number(rejouabilite(a, all) >= SEUIL));
+  const poids = (d: Disc) => Number(recent(d) && d.purchased >= new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)) * 2 + Number(rejouabilite(d, all) >= SEUIL);
+  mel.sort((a, b) => poids(b) - poids(a));
   return mel.map((disc) => ({
     disc,
     line: accroche(disc, year),
