@@ -65,6 +65,30 @@ export async function addDisc(i: AddDiscInput): Promise<{ id?: string; error?: s
   return { id: disc.id };
 }
 
+/** Compilation : ajoute un autre film contenu dans le même disque (ex. une collection intégrale). */
+export async function ajouterFilmAuDisque(discId: string, tmdbId: number): Promise<{ filmId?: string; error?: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(discId)) return { error: "Disque invalide." };
+  const sb = await supabaseServer();
+  const { data: disc } = await sb.from("discs").select("id, film_id").eq("id", discId).maybeSingle();
+  if (!disc) return { error: "Disque introuvable." };
+  const film = await upsertFilm(sb, tmdbId);
+  if (!film.id) return { error: film.error };
+  if (film.id === disc.film_id) return { error: "C'est déjà le film principal de ce disque." };
+  const { data: derniers } = await sb.from("disc_films").select("position").eq("disc_id", discId).order("position", { ascending: false }).limit(1);
+  const { error } = await sb.from("disc_films").upsert({ disc_id: discId, film_id: film.id, position: (derniers?.[0]?.position ?? 1) + 1 }, { onConflict: "disc_id,film_id", ignoreDuplicates: true });
+  if (error) return { error: "Impossible d'ajouter ce film au disque." };
+  revalidatePath("/", "layout");
+  return { filmId: film.id };
+}
+
+export async function retirerFilmDuDisque(discId: string, filmId: string): Promise<{ error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.from("disc_films").delete().eq("disc_id", discId).eq("film_id", filmId);
+  if (error) return { error: "Impossible de retirer ce film." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
 /** Ajoute un film à la wishlist depuis une recherche TMDB. */
 export async function addWishFromTmdb(tmdbId: number): Promise<{ filmId?: string; error?: string }> {
   const sb = await supabaseServer();

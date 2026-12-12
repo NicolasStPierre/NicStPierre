@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AjouterFilms } from "@/components/AjouterFilms";
 import { Footer } from "@/components/Footer";
 import { Poster } from "@/components/Poster";
 import { BackHeader, BtnGhost, Row } from "@/components/Ui";
@@ -86,6 +87,8 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <Row k="Région" v={d.region || "Non renseigné"} />
         <Row k="Bonus" v={d.bonus || "Non renseigné"} />
       </div>
+
+      {!invite && <div className="mx-5 lg:mx-0 mt-3"><AjouterFilms discId={d.id} existants={d.compilation.map((c) => ({ filmId: c.filmId, title: c.title, year: c.year }))} /></div>}
 
       {!invite && <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Ta copie</div>

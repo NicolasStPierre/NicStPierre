@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { BarcodeScanner, type ScanError } from "@/components/BarcodeScanner";
+import { AjouterFilms } from "@/components/AjouterFilms";
 import { Footer } from "@/components/Footer";
 import { IconBack, IconSearch } from "@/components/Icons";
 import { Poster } from "@/components/Poster";
@@ -132,6 +133,7 @@ export function Scan() {
             )}
             <button onClick={recommencer} className={btnGhost}>Scanner un autre disque</button>
           </div>
+          {discId && <div className="mx-5 lg:mx-0 mt-4"><AjouterFilms discId={discId} existants={[]} /></div>}
         </>
       )}
 
