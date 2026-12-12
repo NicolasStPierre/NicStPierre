@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Grain } from "@/components/Grain";
+import { Shell } from "@/components/Shell";
 import { TabBar } from "@/components/TabBar";
 import "./globals.css";
 
@@ -24,9 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="fr">
       <body className="min-h-dvh bg-fond text-white antialiased">
         <Grain />
-        <div className="relative z-[1] mx-auto flex min-h-dvh max-w-[430px] flex-col pb-[calc(72px+env(safe-area-inset-bottom))]">
-          {children}
-        </div>
+        <Shell>{children}</Shell>
         <TabBar />
       </body>
     </html>

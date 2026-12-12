@@ -66,7 +66,7 @@ export function BarcodeScanner({ onDetect, onError }: { onDetect: (code: string)
   }, []);
 
   return (
-    <div className="relative mx-5 mt-5 h-[300px] overflow-hidden rounded-3xl bg-encre">
+    <div className="relative mx-5 lg:mx-0 mt-5 h-[300px] overflow-hidden rounded-3xl bg-encre">
       <video ref={video} muted playsInline aria-label="Aperçu de la caméra" className={`absolute inset-0 h-full w-full object-cover ${live ? "" : "hidden"}`} />
       <svg aria-hidden viewBox="0 0 350 300" className="absolute inset-0 h-full w-full" fill="none">
         <path d="M40 90V52Q40 40 52 40H90M260 40H298Q310 40 310 52V90M40 210V248Q40 260 52 260H90M260 260H298Q310 260 310 248V210" stroke="#f3b61f" strokeWidth="5" strokeLinecap="round" />

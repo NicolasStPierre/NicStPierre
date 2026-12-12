@@ -87,7 +87,7 @@ export function Scan() {
 
   return (
     <>
-      <div className="flex items-center justify-between px-5 py-3">
+      <div className="flex items-center justify-between px-5 lg:px-0 py-3">
         <Link href="/" aria-label="Retour à l'accueil" className="flex size-11 items-center justify-center rounded-full bg-carte"><IconBack /></Link>
         <div className="text-[13px] font-semibold uppercase tracking-[.1em] text-doux">Ajouter un disque</div>
         <div className="w-11" />
@@ -96,24 +96,24 @@ export function Scan() {
       {etape === "scan" && (
         <>
           <Title>Scanne ton disque</Title>
-          <div className="mx-5 mt-2 text-base leading-normal text-doux">Place le code-barres du boîtier dans le cadre.</div>
+          <div className="mx-5 lg:mx-0 mt-2 text-base leading-normal text-doux">Place le code-barres du boîtier dans le cadre.</div>
           {camera ? (
-            <div role="alert" className="mx-5 mt-5 rounded-3xl bg-carte p-5 text-base leading-snug">{MESSAGES_CAMERA[camera]}</div>
+            <div role="alert" className="mx-5 lg:mx-0 mt-5 rounded-3xl bg-carte p-5 text-base leading-snug">{MESSAGES_CAMERA[camera]}</div>
           ) : (
             <BarcodeScanner onDetect={onDetect} onError={setCamera} />
           )}
-          <div className="mx-5 mt-5 flex flex-col gap-2.5">
+          <div className="mx-5 lg:mx-0 mt-5 flex flex-col gap-2.5">
             <button onClick={() => versRecherche("")} className={camera ? btnOrange : btnGhost}>Le scan ne marche pas ? Cherche le film</button>
             {camera && <button onClick={() => setCamera(null)} className={btnGhost}>Réessayer la caméra</button>}
           </div>
-          <div className="mx-5 mt-4 text-sm leading-normal text-doux">Ton navigateur te demandera l'accès à la caméra. Le scan fonctionne directement dans la page.</div>
+          <div className="mx-5 lg:mx-0 mt-4 text-sm leading-normal text-doux">Ton navigateur te demandera l'accès à la caméra. Le scan fonctionne directement dans la page.</div>
         </>
       )}
 
       {etape === "recherche-code" && (
         <>
           <Title>Code lu</Title>
-          <div role="status" className="mx-5 mt-4 rounded-3xl bg-carte p-5">
+          <div role="status" className="mx-5 lg:mx-0 mt-4 rounded-3xl bg-carte p-5">
             <div className="text-lg font-semibold">Je cherche ce disque…</div>
             <div className="mt-1 text-sm text-doux">Code {code}</div>
           </div>
@@ -123,8 +123,8 @@ export function Scan() {
       {etape === "probleme" && probleme && (
         <>
           <Title>{probleme.titre}</Title>
-          <div role="alert" className="mx-5 mt-4 rounded-3xl bg-carte p-5 text-base leading-snug text-clair">{probleme.texte}</div>
-          <div className="mx-5 mt-4 flex flex-col gap-2.5">
+          <div role="alert" className="mx-5 lg:mx-0 mt-4 rounded-3xl bg-carte p-5 text-base leading-snug text-clair">{probleme.texte}</div>
+          <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-2.5">
             {probleme.discId ? (
               <Link href={`/disque/${probleme.discId}`} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
             ) : (
@@ -138,7 +138,7 @@ export function Scan() {
       {etape === "reco" && choix && (
         <>
           <Title>Disque reconnu</Title>
-          <div className="mx-5 mt-4 flex gap-4 rounded-3xl bg-carte p-[18px]">
+          <div className="mx-5 lg:mx-0 mt-4 flex gap-4 rounded-3xl bg-carte p-[18px]">
             <Poster title={choix.hit.title} accent="O" posterPath={choix.film?.posterPath ?? choix.hit.posterPath} sizes="96px" className="w-24 flex-none self-start rounded-[14px]" />
             <div className="flex min-w-0 flex-col justify-center gap-1.5">
               <span className="self-start rounded-full bg-bleu px-2.5 py-1 text-xs font-bold text-encre">Correspondance trouvée</span>
@@ -147,20 +147,20 @@ export function Scan() {
               <div className="text-[13px] text-doux">{parRecherche || !code ? "Trouvé par la recherche" : `Code ${code}`}</div>
             </div>
           </div>
-          <div role="group" aria-label="Édition" className="mx-5 mt-3 flex gap-2">
+          <div role="group" aria-label="Édition" className="mx-5 lg:mx-0 mt-3 flex gap-2">
             {EDITIONS.map((f) => (
               <button key={f} aria-pressed={choix.format === f} onClick={() => setChoix({ ...choix, format: f })} className={`min-h-12 flex-1 rounded-[14px] border-0 text-[15px] font-semibold ${choix.format === f ? "bg-white text-encre" : "bg-carte text-white"}`}>{f}</button>
             ))}
           </div>
-          <div className="mx-5 mt-3 flex flex-col gap-1.5">
+          <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-1.5">
             <label htmlFor="prix" className="text-sm text-doux">Prix payé</label>
             <input id="prix" type="text" inputMode="decimal" value={prix} onChange={(e) => setPrix(e.target.value)} placeholder="Ex. 28 $" className="h-[52px] rounded-[14px] border-2 border-trait bg-carte px-3.5 text-[17px] text-white" />
           </div>
-          <div className="mx-5 mt-2.5 flex flex-col gap-1.5">
+          <div className="mx-5 lg:mx-0 mt-2.5 flex flex-col gap-1.5">
             <label htmlFor="date" className="text-sm text-doux">Date d'achat (aujourd'hui par défaut)</label>
             <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-[52px] rounded-[14px] border-2 border-trait bg-carte px-3.5 text-[17px] text-white [color-scheme:dark]" />
           </div>
-          <div className="mx-5 mt-5 flex flex-col gap-2.5">
+          <div className="mx-5 lg:mx-0 mt-5 flex flex-col gap-2.5">
             {erreur && <div role="alert" className="rounded-2xl bg-orange p-3.5 text-[15px] font-semibold text-encre">{erreur}</div>}
             <button
               disabled={pending}
@@ -180,12 +180,12 @@ export function Scan() {
 
       {etape === "fait" && choix && (
         <>
-          <div className="mx-5 mt-6 flex min-h-[300px] flex-col justify-end gap-3 rounded-[28px] bg-orange px-6 py-7 text-encre">
+          <div className="mx-5 lg:mx-0 mt-6 flex min-h-[300px] flex-col justify-end gap-3 rounded-[28px] bg-orange px-6 py-7 text-encre">
             <svg aria-hidden width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" fill="#0c0910" /><path d="M19 33l9 9 17-19" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="font-display text-5xl uppercase leading-none">Ajouté à ta collection</div>
             <div className="text-[17px] font-medium">{choix.hit.title} · {choix.format === "4K UHD" ? "4K" : "Blu-ray"}</div>
           </div>
-          <div className="mx-5 mt-4 flex flex-col gap-2.5">
+          <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-2.5">
             <Link href={discId ? `/disque/${discId}` : "/"} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
             <button onClick={recommencer} className={btnGhost}>Scanner un autre disque</button>
           </div>
@@ -195,12 +195,12 @@ export function Scan() {
       {etape === "recherche" && (
         <>
           <Title>Cherche le film</Title>
-          <div className="mx-5 mt-2 text-base leading-normal text-doux">Tape le titre, puis choisis l'édition que tu as achetée.</div>
-          <div className="relative mx-5 mt-[18px]">
+          <div className="mx-5 lg:mx-0 mt-2 text-base leading-normal text-doux">Tape le titre, puis choisis l'édition que tu as achetée.</div>
+          <div className="relative mx-5 lg:mx-0 mt-[18px]">
             <span className="absolute left-4 top-[15px]"><IconSearch /></span>
             <input type="text" value={q} onChange={(e) => setQ(e.target.value)} autoFocus placeholder="Un titre" aria-label="Titre du film" className="h-[52px] w-full rounded-2xl border-2 border-trait bg-carte pr-4 pl-12 text-[17px] text-white" />
           </div>
-          <div className="mx-5 mt-3 flex flex-col gap-2.5">
+          <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2.5">
             {results.map((r) => (
               <div key={r.tmdbId} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
                 <Poster title={r.title} accent="D" posterPath={r.posterPath} sizes="64px" className="w-16 flex-none rounded-[10px]" />
@@ -215,10 +215,10 @@ export function Scan() {
               </div>
             ))}
           </div>
-          {loading && <div role="status" className="mx-5 mt-3 text-sm text-doux">Recherche…</div>}
-          {error && <div role="alert" className="mx-5 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">La recherche TMDB ne répond pas. Réessaie dans un instant.</div>}
-          {!loading && !error && term.length >= 2 && results.length === 0 && <div className="mx-5 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">Aucun résultat. Essaie un autre titre.</div>}
-          <div className="mx-5 mt-4"><button onClick={recommencer} className={btnGhost}>Retour au scan</button></div>
+          {loading && <div role="status" className="mx-5 lg:mx-0 mt-3 text-sm text-doux">Recherche…</div>}
+          {error && <div role="alert" className="mx-5 lg:mx-0 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">La recherche TMDB ne répond pas. Réessaie dans un instant.</div>}
+          {!loading && !error && term.length >= 2 && results.length === 0 && <div className="mx-5 lg:mx-0 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">Aucun résultat. Essaie un autre titre.</div>}
+          <div className="mx-5 lg:mx-0 mt-4"><button onClick={recommencer} className={btnGhost}>Retour au scan</button></div>
         </>
       )}
       <Footer />

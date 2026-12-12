@@ -7,7 +7,7 @@ import { detectExport, parseExport, type LbEntry } from "@/lib/letterboxd";
 import type { Proposition } from "@/lib/import-core";
 import type { Settings } from "@/lib/types";
 
-const carte = "mx-5 mt-4 flex flex-col gap-3 rounded-3xl bg-carte p-5";
+const carte = "mx-5 lg:mx-0 mt-4 flex flex-col gap-3 rounded-3xl bg-carte p-5";
 const champ = "h-[52px] rounded-[14px] border-2 border-trait bg-fond px-3.5 text-[17px] text-white";
 const btn = "min-h-[52px] rounded-full border-0 bg-orange px-5 text-base font-bold text-encre disabled:opacity-60";
 const btnGris = "min-h-12 rounded-full border-2 border-trait bg-transparent px-5 text-base font-semibold text-white disabled:opacity-60";

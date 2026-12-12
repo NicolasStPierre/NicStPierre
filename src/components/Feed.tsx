@@ -37,14 +37,14 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
 
   return (
     <>
-      <div className="flex items-center justify-between px-5 py-3">
+      <div className="flex items-center justify-between px-5 lg:px-0 py-3">
         <Logo />
         <Link href="/wishlist" className="flex min-h-11 items-center rounded-full bg-jaune px-4 text-sm font-semibold text-encre">Wishlist · {wish.size}</Link>
       </div>
       <Title>Ton feed</Title>
-      <div className="mx-5 mt-1.5 text-[15px] leading-snug text-doux">Ce que tu regardes sur Letterboxd. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
+      <div className="mx-5 lg:mx-0 mt-1.5 text-[15px] leading-snug text-doux">Ce que tu regardes sur Letterboxd. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
 
-      <div className="mx-5 mt-4 rounded-[20px] bg-carte p-3.5">
+      <div className="mx-5 lg:mx-0 mt-4 rounded-[20px] bg-carte p-3.5">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" className="h-12 w-full rounded-[14px] border-2 border-trait bg-fond px-3.5 text-base text-white" />
         {loading && <div role="status" className="mt-2 text-sm text-doux">Recherche…</div>}
         {error && <div role="alert" className="mt-2 text-sm text-doux">La recherche TMDB ne répond pas.</div>}
@@ -63,9 +63,9 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
           </div>
         )}
       </div>
-      {msg && <div role="status" className="mx-5 mt-2 text-sm text-doux">{msg}</div>}
+      {msg && <div role="status" className="mx-5 lg:mx-0 mt-2 text-sm text-doux">{msg}</div>}
 
-      <div className="mx-5 mt-4 flex flex-col gap-3.5">
+      <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-3.5">
         {posts.map((p) => {
           const l = p.accent === "L" ? { a: "#4d494f", fg: "#ffffff" } : { a: look(p.accent).a, fg: look(p.accent).fg };
           const on = !!liked[p.id];

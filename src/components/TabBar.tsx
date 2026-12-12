@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconBarcode, IconBars, IconBookmark, IconFeed, IconHome } from "./Icons";
 
-const TABS = [
+export const TABS = [
   { href: "/", label: "Accueil", icon: <IconHome />, match: (p: string) => p === "/" || p.startsWith("/disque") },
   { href: "/wishlist", label: "Wishlist", icon: <IconBookmark />, match: (p: string) => p.startsWith("/wishlist") },
   { href: "/ajouter", label: "Ajouter", icon: <IconBarcode />, match: (p: string) => p.startsWith("/ajouter") },
@@ -17,7 +17,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="Navigation"
-      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] gap-1.5 border-t border-trait bg-barre px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 lg:hidden bottom-0 z-10 mx-auto flex max-w-[430px] gap-1.5 border-t border-trait bg-barre px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]"
     >
       {TABS.map((t) => {
         const on = t.match(path);

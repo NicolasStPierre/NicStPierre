@@ -7,7 +7,7 @@ export const Pill = ({ children, className = "bg-white text-encre" }: { children
 );
 
 export const BackHeader = ({ href, label, ariaLabel, children }: { href: string; label?: string; ariaLabel: string; children?: ReactNode }) => (
-  <div className="flex items-center justify-between px-5 py-3">
+  <div className="flex items-center justify-between px-5 lg:px-0 py-3">
     <Link href={href} aria-label={ariaLabel} className="flex size-11 items-center justify-center rounded-full bg-carte"><IconBack /></Link>
     {children ?? <div className="text-[13px] font-semibold uppercase tracking-[.1em] text-doux">{label}</div>}
     <div className="w-11" />
@@ -15,7 +15,7 @@ export const BackHeader = ({ href, label, ariaLabel, children }: { href: string;
 );
 
 export const Title = ({ children }: { children: ReactNode }) => (
-  <h1 className="mx-5 mt-3 mb-0 font-display text-5xl font-normal uppercase leading-none">{children}</h1>
+  <h1 className="mx-5 lg:mx-0 mt-3 mb-0 font-display text-5xl font-normal uppercase leading-none">{children}</h1>
 );
 
 export const BtnPrimary = ({ href, children, className = "bg-orange" }: { href: string; children: ReactNode; className?: string }) => (

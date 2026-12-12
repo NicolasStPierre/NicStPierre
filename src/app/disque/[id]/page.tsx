@@ -15,8 +15,9 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <h1 className="m-0 truncate px-2 text-[13px] font-semibold uppercase tracking-[.1em] text-doux">{d.title}</h1>
       </BackHeader>
 
-      <div className="mx-5 mt-1.5 flex flex-col items-center gap-4">
-        <Poster title={d.title} accent={d.accent} posterPath={d.posterPath} priority className="w-[72%] rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
+      <div className="lg:mt-4 lg:grid lg:grid-cols-[360px_1fr] lg:items-start lg:gap-12">
+      <div className="mx-5 lg:mx-0 mt-1.5 flex flex-col items-center gap-4 lg:sticky lg:top-24">
+        <Poster title={d.title} accent={d.accent} posterPath={d.posterPath} priority className="w-[72%] lg:w-full rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="text-[15px] font-semibold text-clair">{[d.director, d.year || null, d.runtime ? duree(d.runtime) : null].filter(Boolean).join(" · ")}</div>
           {d.rating !== null ? (
@@ -33,12 +34,13 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
-      <div className="mx-5 mt-3.5 flex flex-col gap-2 rounded-3xl bg-carte p-5">
+      <div>
+      <div className="mx-5 lg:mx-0 mt-3.5 lg:mt-0 flex flex-col gap-2 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Synopsis</div>
         <div className="text-base leading-normal text-clair">{d.synopsis ?? "Le synopsis arrivera avec les données TMDB."}</div>
       </div>
 
-      <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
+      <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Sur ce disque</div>
         <Row k="Format" v={d.format} />
         <Row k="Ratio" v={<RatioEditor discId={d.id} ratio={d.ratio} />} />
@@ -49,13 +51,16 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <Row k="Bonus" v={d.bonus || "Non renseigné"} />
       </div>
 
-      <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
+      <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Ta copie</div>
         <Row k="Acheté le" v={dateFr(d.purchased)} />
         <Row k="Prix payé" v={d.price ? dollars(d.price) : "Non renseigné"} />
       </div>
 
-      <div className="mx-5 mt-5"><BtnGhost href="/">Retour à l'accueil</BtnGhost></div>
+      </div>
+      </div>
+
+      <div className="mx-5 lg:mx-0 mt-5"><BtnGhost href="/">Retour à l'accueil</BtnGhost></div>
       <Footer />
     </>
   );

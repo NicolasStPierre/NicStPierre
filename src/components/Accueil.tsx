@@ -28,30 +28,30 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
 
   return (
     <>
-      <div className="flex items-center justify-between px-5 py-3">
+      <div className="flex items-center justify-between px-5 lg:hidden py-3">
         <Logo as="h1" />
         <Link href="/stats" className="flex min-h-11 items-center rounded-full bg-carte px-3.5 text-sm font-semibold">{semaines} sem. de stock</Link>
       </div>
 
-      <div className="relative mx-5 mt-1.5">
+      <div className="relative mx-5 lg:mx-0 mt-1.5">
         <span className="absolute left-4 top-[14px]"><IconSearch /></span>
         <input
           type="text" value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Un titre, un réalisateur" aria-label="Chercher dans ta collection"
-          className="h-[50px] w-full rounded-2xl border-2 border-trait bg-carte pr-4 pl-12 text-[17px] text-white"
+          className="h-[50px] w-full lg:max-w-[520px] rounded-2xl border-2 border-trait bg-carte pr-4 pl-12 text-[17px] text-white"
         />
       </div>
 
       {discs.length === 0 ? (
-        <div className="mx-5 mt-5 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
+        <div className="mx-5 lg:mx-0 mt-5 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
           <div className="text-lg font-semibold leading-snug">Ton étagère est vide.</div>
           <div className="text-base leading-normal text-clair">Scanne un premier disque, ou importe ta collection Dead Media.</div>
           <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter un disque</Link>
         </div>
       ) : term ? (
         <>
-          <h2 className="mx-5 mt-7 mb-0 text-xl font-bold">Dans ton étagère</h2>
-          <div className="mx-5 mt-3 flex flex-col gap-2.5">
+          <h2 className="mx-5 lg:mx-0 mt-7 mb-0 text-xl font-bold">Dans ton étagère</h2>
+          <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
             {results.map((r) => {
               const l = look(r.accent);
               return (
@@ -67,7 +67,7 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
             })}
           </div>
           {results.length === 0 && (
-            <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
+            <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
               <div className="text-lg font-semibold leading-snug">Rien sur ton étagère pour « {q.trim()} ».</div>
               <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter ce disque</Link>
             </div>
@@ -75,33 +75,50 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
         </>
       ) : (
         <div className={`transition-opacity duration-300 ${h ? "opacity-100" : "opacity-0"}`}>
-          <div className="mx-5 mt-3.5 flex flex-col gap-3">
-            {h ? (
-              <Poster title={h.disc.title} accent={h.disc.accent} posterPath={h.disc.posterPath} className="rounded-[20px]" sizes="390px" priority />
-            ) : (
-              <div className="aspect-[2/3] rounded-[20px] bg-carte" />
+          <div className="lg:mx-0 lg:mt-8 lg:flex lg:items-center lg:gap-14 lg:rounded-[32px] lg:bg-[linear-gradient(120deg,#3a373b_0%,#232125_100%)] lg:p-10">
+            <div className="mx-5 lg:mx-0 mt-3.5 flex flex-col gap-3 lg:mt-0 lg:w-[340px] lg:flex-none">
+              {h ? (
+                <Poster title={h.disc.title} accent={h.disc.accent} posterPath={h.disc.posterPath} className="rounded-[20px] lg:shadow-[0_24px_50px_rgba(12,9,16,.5)]" sizes="340px" priority />
+              ) : (
+                <div className="aspect-[2/3] rounded-[20px] bg-carte" />
+              )}
+              <div className="flex items-center gap-2 lg:hidden">
+                {h && <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{h.disc.format}</span>}
+                <div className="min-w-0 text-xs font-semibold text-clair">{h ? h.meta.split(" · ").slice(1).join(" · ") : " "}</div>
+              </div>
+              <div className="flex gap-2 lg:hidden">
+                <Link href={h ? `/disque/${h.disc.id}` : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
+                <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-trait/90 text-[15px] font-semibold text-white">
+                  <IconShuffle />Autre idée
+                </button>
+              </div>
+            </div>
+            <div className="mx-6 lg:mx-0 mt-3 text-[17px] font-medium leading-snug text-clair lg:hidden">{h?.line ?? " "}</div>
+            {h && (
+              <div className="hidden max-w-[560px] flex-1 flex-col gap-5 lg:flex">
+                <div className="text-base font-semibold uppercase tracking-[.1em] text-doux">Pour toi ce soir</div>
+                <h1 className="m-0 font-display text-[72px] font-normal uppercase leading-none">{h.disc.title}</h1>
+                <div className="flex items-center gap-3 text-lg font-semibold text-clair">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-encre">{h.disc.format}</span>
+                  {h.meta.split(" · ").slice(1).join(" · ")}
+                </div>
+                <div className="text-2xl font-medium leading-snug">{h.line}</div>
+                <div className="mt-2 flex gap-3.5">
+                  <Link href={`/disque/${h.disc.id}`} className="flex min-h-14 items-center justify-center rounded-2xl bg-white px-8 text-lg font-bold text-encre">Voir la fiche</Link>
+                  <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-0 bg-trait px-7 text-lg font-semibold text-white"><IconShuffle />Autre idée</button>
+                </div>
+              </div>
             )}
-            <div className="flex items-center gap-2">
-              {h && <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{h.disc.format}</span>}
-              <div className="min-w-0 text-xs font-semibold text-clair">{h ? h.meta.split(" · ").slice(1).join(" · ") : " "}</div>
-            </div>
-            <div className="flex gap-2">
-              <Link href={h ? `/disque/${h.disc.id}` : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
-              <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-trait/90 text-[15px] font-semibold text-white">
-                <IconShuffle />Autre idée
-              </button>
-            </div>
           </div>
-          <div className="mx-6 mt-3 text-[17px] font-medium leading-snug text-clair">{h?.line ?? " "}</div>
 
-          <Link href="/ajouter" className="mx-5 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
+          <Link href="/ajouter" className="mx-5 lg:mx-0 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
             <IconBarcode size={26} />
             <div className="flex-1 text-base font-semibold leading-snug">Un nouveau disque ? Scanne son code-barres.</div>
             <IconNext color="#cfcbd0" />
           </Link>
 
-          <div className="mx-5 mt-[26px] flex items-center justify-between gap-3">
-            <h2 className="m-0 text-[22px] font-bold">Pour ce soir</h2>
+          <div className="mx-5 lg:mx-0 mt-[26px] flex items-center justify-between gap-3">
+            <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase lg:tracking-[.02em]">Pour ce soir</h2>
             <button onClick={() => { setSeed(Math.floor(Math.random() * 1e9)); setIdea(0); }} className="flex min-h-11 flex-none items-center gap-2 rounded-full border-2 border-trait bg-transparent px-4 text-[15px] font-semibold text-white">
               <IconShuffle />Mélanger
             </button>
@@ -110,11 +127,11 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
           <div className="mt-5 flex flex-col gap-6">
             {rows.map((row) => (
               <section key={row.title} className="flex flex-col gap-2.5">
-                <h3 className="mx-5 my-0 text-[17px] font-bold leading-tight">{row.title}</h3>
+                <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">{row.title}</h3>
                 <div className="rail">
                   {row.films.map((t) => (
-                    <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col">
-                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl" />
+                    <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}
                 </div>

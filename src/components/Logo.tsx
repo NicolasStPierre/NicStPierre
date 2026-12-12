@@ -1,6 +1,6 @@
-export function Logo({ as: Tag = "div" }: { as?: "div" | "h1" }) {
+export function Logo({ as: Tag = "div", always = false }: { as?: "div" | "h1"; always?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className={`flex items-center gap-2.5 ${always ? "" : "lg:hidden"}`}>
       <svg aria-hidden width="32" height="32" viewBox="0 0 56 56">
         <circle cx="28" cy="28" r="26" fill="#ff7a33" />
         <circle cx="28" cy="28" r="17" fill="none" stroke="#0c0910" strokeOpacity=".3" strokeWidth="2" />
