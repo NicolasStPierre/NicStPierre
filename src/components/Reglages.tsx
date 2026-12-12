@@ -34,7 +34,6 @@ export function Reglages({ settings }: { settings: Settings }) {
 
 function Compte({ settings }: { settings: Settings }) {
   const [rss, setRss] = useState(settings.letterboxdRssUrl ?? "");
-  const [gaston, setGaston] = useState(String(settings.gastonMonthly));
   const [netflix, setNetflix] = useState(String(settings.netflixMonthly));
   const [msg, setMsg] = useState("");
   const [sync, setSync] = useState("");
@@ -44,14 +43,12 @@ function Compte({ settings }: { settings: Settings }) {
 
   return (
     <section className={carte} aria-labelledby="h-compte">
-      <h2 id="h-compte" className="m-0 text-lg font-semibold">Abonnements et Letterboxd</h2>
+      <h2 id="h-compte" className="m-0 text-lg font-semibold">Netflix et Letterboxd</h2>
       <label htmlFor="rss" className="text-sm text-doux">Flux RSS Letterboxd</label>
       <input id="rss" type="url" value={rss} onChange={(e) => setRss(e.target.value)} placeholder="https://letterboxd.com/ton-nom/rss/" className={champ} />
-      <label htmlFor="gaston" className="text-sm text-doux">Abonnement Gaston Club ($ par mois)</label>
-      <input id="gaston" inputMode="decimal" value={gaston} onChange={(e) => setGaston(e.target.value)} className={champ} />
       <label htmlFor="netflix" className="text-sm text-doux">Coût mensuel de Netflix ($)</label>
       <input id="netflix" inputMode="decimal" value={netflix} onChange={(e) => setNetflix(e.target.value)} className={champ} />
-      <button disabled={pending} className={btn} onClick={() => start(async () => { const r = await saveSettings({ rssUrl: rss, gaston: num(gaston), netflix: num(netflix) }); setMsg(r.error ?? "Enregistré."); })}>Enregistrer</button>
+      <button disabled={pending} className={btn} onClick={() => start(async () => { const r = await saveSettings({ rssUrl: rss, gaston: settings.gastonMonthly, netflix: num(netflix) }); setMsg(r.error ?? "Enregistré."); })}>Enregistrer</button>
       {msg && <div role="status" className="text-sm text-clair">{msg}</div>}
       <hr className="w-full border-trait" />
       <div className="text-sm leading-snug text-doux">La synchronisation tourne toute seule toutes les heures. Tu peux aussi la lancer maintenant.</div>

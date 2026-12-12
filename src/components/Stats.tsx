@@ -6,9 +6,9 @@ import { Title } from "@/components/Ui";
 import { dollars, nombre } from "@/lib/format";
 import { SEMAINES_PAR_MOIS } from "@/lib/stats";
 
-interface Props { stock: { films: number; heures: number; semaines: number }; depense: number; nbDisques: number; gaston: number; netflix: number }
+interface Props { stock: { films: number; heures: number; semaines: number }; depense: number; nbDisques: number; cout: { prix: number; rythme: number; parMois: number }; netflix: number }
 
-export function Stats({ stock, depense, nbDisques, gaston, netflix }: Props) {
+export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
   const [m, setM] = useState(1);
   const need = SEMAINES_PAR_MOIS[m];
   const ok = need <= stock.semaines;
@@ -27,9 +27,10 @@ export function Stats({ stock, depense, nbDisques, gaston, netflix }: Props) {
 
       <h2 className="mx-5 mt-8 mb-3 text-[22px] font-semibold">Ce que ça te coûte</h2>
       <div className="mx-5 flex flex-col gap-1 rounded-[28px] bg-bleu p-[22px] text-encre">
-        <div className="text-[13px] font-bold uppercase tracking-[.1em]">Ton abonnement Gaston Club</div>
-        <div className="flex items-baseline gap-2.5"><span className="font-display text-[80px] leading-none">{dollars(gaston)}</span><span className="text-xl font-semibold">par mois</span></div>
-        <div className="text-[15px] font-medium">Soit {dollars(gaston * 12)} par année</div>
+        <div className="text-[13px] font-bold uppercase tracking-[.1em]">Regarder tes films en Blu-ray</div>
+        <div className="flex items-baseline gap-2.5"><span className="font-display text-[80px] leading-none">{dollars(cout.parMois)}</span><span className="text-xl font-semibold">par mois</span></div>
+        <div className="text-[15px] font-medium">Soit {dollars(cout.parMois * 12)} par année</div>
+        <div className="mt-1 text-[13px] font-medium leading-snug">{dollars(cout.prix)} par disque en moyenne × {nombre(Math.round(cout.rythme * 10) / 10)} film{cout.rythme >= 2 ? "s" : ""} regardé{cout.rythme >= 2 ? "s" : ""} par mois</div>
       </div>
       <div className="mx-5 mt-2.5 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
         <div className="text-base font-semibold leading-snug">Dépensé<br />en tout</div>

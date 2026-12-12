@@ -35,6 +35,13 @@ export async function getWish(id: string): Promise<WishItem | null> {
   return data ? toWish(data as unknown as WishRow) : null;
 }
 
+export async function getDatesVues(): Promise<string[]> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("letterboxd_entries").select("watched_on").not("watched_on", "is", null).limit(5000);
+  if (error) throw new Error(`entrées: ${error.message}`);
+  return (data ?? []).map((r) => r.watched_on as string);
+}
+
 export async function getSettings(): Promise<Settings> {
   const sb = await supabaseServer();
   const { data } = await sb.from("settings").select("*").maybeSingle();
