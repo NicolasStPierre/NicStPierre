@@ -29,7 +29,7 @@ export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
 
       <h2 className="mx-5 lg:mx-0 mt-8 mb-3 text-[22px] font-semibold">Ce que ça te coûte</h2>
       <div className="mx-5 lg:mx-0 flex flex-col gap-1 rounded-[28px] bg-bleu p-[22px] text-encre">
-        <div className="text-[13px] font-bold uppercase tracking-[.1em]">Regarder tes films en Blu-ray</div>
+        <div className="text-[13px] font-bold uppercase tracking-[.1em]">Regarder tes films sur disque</div>
         <div className="flex items-baseline gap-2.5"><span className="font-display text-[80px] leading-none">{dollars(cout.parMois)}</span><span className="text-xl font-semibold">par mois</span></div>
         <div className="text-[15px] font-medium">Soit {dollars(cout.parMois * 12)} par année</div>
         <div className="mt-1 text-[13px] font-medium leading-snug">{nombre(Math.round(cout.rythme * 10) / 10)} film{cout.rythme >= 2 ? "s" : ""} par mois × {dollars(cout.parVisionnement)} par visionnement ({dollars(cout.prix)} par film, moins {dollars(cout.revente)} de revente, étalés sur environ {nombre(Math.round(cout.vues * 10) / 10)} visionnements estimés par film){cout.lecteur > 0 ? ` + ${dollars(cout.lecteur)} pour le lecteur` : ""}</div>

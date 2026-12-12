@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Gaston Club",
     short_name: "Gaston",
-    description: "Ton étagère de Blu-ray et de disques 4K, façon Netflix.",
+    description: "Ton étagère de Blu-ray, de disques 4K et de DVD, façon Netflix.",
     start_url: "/",
     display: "standalone",
     orientation: "portrait",

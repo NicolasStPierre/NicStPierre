@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Gaston Club",
-  description: "Ton étagère de Blu-ray et de disques 4K, façon Netflix.",
+  description: "Ton étagère de Blu-ray, de disques 4K et de DVD, façon Netflix.",
   applicationName: "Gaston Club",
   appleWebApp: { capable: true, title: "Gaston Club", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },

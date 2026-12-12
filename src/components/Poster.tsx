@@ -52,7 +52,7 @@ export function Backdrop({
           )}
         </div>
       )}
-      {format && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format === "4K UHD" ? "4K" : "BD"}</span>}
+      {format && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format === "4K UHD" ? "4K" : format === "DVD" ? "DVD" : "BD"}</span>}
     </div>
   );
 }
