@@ -12,6 +12,8 @@ export function verdictCle(opinion: number | null, indice: number): "see" | "go"
   return indice >= 8 ? "go" : indice >= 6.5 ? "maybe" : "wait";
 }
 
+const LIBELLE = { see: "À voir d'abord", go: "Oui, fonce", maybe: "Plutôt oui", wait: "Pas pressé" } as const;
+
 /** Recalcule et enregistre goûts, avis, rejouabilité, indice d'achat et verdict (formules, sans IA). */
 export async function recalculerWishlist(sb: Sb, userId: string, opts: { filmId?: string } = {}): Promise<{ maj: number }> {
   let q = sb.from("wishlist").select("id, film_id, films(id, title, original_title, year, runtime, director, genres, overview)").eq("user_id", userId);
@@ -51,7 +53,7 @@ export async function recalculerWishlist(sb: Sb, userId: string, opts: { filmId?
     const indice = crit.length ? Math.round((crit.reduce((a, x) => a + x, 0) / crit.length) * 10) / 10 : null;
     const { error: e3 } = await sb.from("wishlist").update({
       taste_score: g?.score ?? null, taste_note: g?.note ?? null, opinion_score: opinion,
-      replay_score: replay, replay_note: replayNote, purchase_index: indice, verdict: indice === null ? null : verdictCle(opinion, indice),
+      replay_score: replay, replay_note: replayNote, purchase_index: indice, verdict: indice === null ? null : LIBELLE[verdictCle(opinion, indice)],
     }).eq("id", w.id);
     if (e3) throw new Error(`mise à jour: ${e3.message}`);
     maj++;
