@@ -1,4 +1,5 @@
 import type { Disc } from "./types";
+import { indexRejouabilite } from "./replay-index";
 import { annee, duree, nombre } from "./format";
 
 /** Générateur pseudo-aléatoire à graine : mêmes entrées, même tirage. */
@@ -25,8 +26,9 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
 /** Règle : un film vu pendant l'année en cours n'est jamais suggéré. Les années précédentes, oui (revoyure). */
 export const suggestible = (d: Disc, year: number) => !(d.watched && annee(d.watched) === year);
 
-/** Rejouabilité d'un disque déjà vu : sa note Letterboxd, plus un bonus pour chaque revoyure. */
-export const rejouabilite = (d: Disc) => (d.seen ? (d.rating ?? 3) * 2 + Math.min(Math.max(d.views - 1, 0), 3) * 0.5 : 0);
+/** Rejouabilité d'un disque : indice IR (voir replay-index.ts), seulement pour un film déjà vu. */
+export const rejouabilite = (d: Disc, all: Disc[]) => (d.seen ? indexRejouabilite(d, all).IR : 0);
+const SEUIL = 7;
 
 export interface Row { title: string; films: Disc[] }
 type Template = (pool: Disc[], all: Disc[], rand: () => number, year: number) => Row | null;
@@ -42,9 +44,9 @@ const TEMPLATES: Template[] = [
     return { title: `Parce que tu as adoré ${ref.title}`, films };
   },
   (pool) => ({ title: "Ce soir, moins de 2 h", films: pool.filter((d) => d.runtime < 120) }),
-  (pool) => ({
+  (pool, all) => ({
     title: "À revoir sans se lasser",
-    films: pool.filter((d) => d.seen && rejouabilite(d) >= 8).sort((a, b) => rejouabilite(b) - rejouabilite(a)).slice(0, 12),
+    films: pool.filter((d) => rejouabilite(d, all) >= SEUIL).sort((a, b) => rejouabilite(b, all) - rejouabilite(a, all)).slice(0, 12),
   }),
   (pool, _a, _r, year) => ({
     title: "Pas revus depuis 2 ans",
@@ -97,7 +99,7 @@ export function heroes(all: Disc[], seed: number, year: number): Hero[] {
   const rand = rng(seed + 7919);
   const mel = shuffle(all.filter((d) => suggestible(d, year)), rand);
   // les films très rejouables passent en premier, le tirage reste aléatoire à l'intérieur de chaque groupe
-  mel.sort((a, b) => Number(rejouabilite(b) >= 8) - Number(rejouabilite(a) >= 8));
+  mel.sort((a, b) => Number(rejouabilite(b, all) >= SEUIL) - Number(rejouabilite(a, all) >= SEUIL));
   return mel.map((disc) => ({
     disc,
     line: accroche(disc, year),
