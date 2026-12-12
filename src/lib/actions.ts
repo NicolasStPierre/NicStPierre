@@ -30,7 +30,7 @@ export async function quitterInvite() {
   redirect("/connexion");
 }
 
-interface AddDiscInput { tmdbId: number; format: Format; barcode?: string | null; prix: string; date: string }
+interface AddDiscInput { tmdbId: number; format: Format; barcode?: string | null; prix: string; date: string; extras?: number[] }
 
 /** Crée (ou met à jour) la ligne film avec les détails TMDB : synopsis, réalisateur, genres, affiche, image de fond. */
 async function upsertFilm(sb: Awaited<ReturnType<typeof supabaseServer>>, tmdbId: number): Promise<{ id?: string; error?: string }> {
@@ -61,6 +61,12 @@ export async function addDisc(i: AddDiscInput): Promise<{ id?: string; error?: s
     .select("id")
     .single();
   if (error) return { error: error.code === "23505" ? "Ce code-barres est déjà dans ta collection." : "Impossible d'ajouter ce disque. Réessaie." };
+  // Compilation : les autres films du disque, dans l'ordre choisi.
+  let pos = 2;
+  for (const tmdbId of (i.extras ?? []).filter((n) => Number.isInteger(n) && n !== i.tmdbId).slice(0, 40)) {
+    const f = await upsertFilm(sb, tmdbId);
+    if (f.id && f.id !== film.id) await sb.from("disc_films").upsert({ disc_id: disc.id, film_id: f.id, position: pos++ }, { onConflict: "disc_id,film_id", ignoreDuplicates: true });
+  }
   revalidatePath("/", "layout");
   return { id: disc.id };
 }

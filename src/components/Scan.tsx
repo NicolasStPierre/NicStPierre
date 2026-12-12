@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { BarcodeScanner, type ScanError } from "@/components/BarcodeScanner";
 import { AjouterFilms } from "@/components/AjouterFilms";
+import { FilmsAvant, type FilmChoisi } from "@/components/FilmsAvant";
 import { Footer } from "@/components/Footer";
 import { IconBack, IconSearch } from "@/components/Icons";
 import { Poster } from "@/components/Poster";
@@ -43,6 +44,7 @@ export function Scan() {
   const [date, setDate] = useState(aujourdhui());
   const [discId, setDiscId] = useState<string | null>(null);
   const [erreur, setErreur] = useState("");
+  const [extras, setExtras] = useState<FilmChoisi[]>([]); // autres films du disque (compilation)
   const [pending, start] = useTransition();
   const { results, loading, error, term } = useTmdbSearch(q);
 
@@ -82,7 +84,7 @@ export function Scan() {
   }
 
   function recommencer() {
-    setCode(null); setProbleme(null); setCamera(null); setPrix(""); setEtape("scan");
+    setExtras([]); setCode(null); setProbleme(null); setCamera(null); setPrix(""); setEtape("scan");
   }
 
   return (
@@ -132,6 +134,7 @@ export function Scan() {
             )}
             <button onClick={recommencer} className={btnGhost}>Scanner un autre disque</button>
           </div>
+          {extras.length > 0 && <div className="mx-5 lg:mx-0 mt-4 rounded-3xl bg-carte p-5 text-base leading-snug"><div className="font-semibold">Aussi sur ce disque</div><div className="mt-1 text-clair">{extras.map((f) => f.title).join(" · ")}</div></div>}
           {discId && <div className="mx-5 lg:mx-0 mt-4"><AjouterFilms discId={discId} existants={[]} /></div>}
         </>
       )}
@@ -161,12 +164,13 @@ export function Scan() {
             <label htmlFor="date" className="text-sm text-doux">Date d'achat (aujourd'hui par défaut)</label>
             <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-[52px] rounded-[14px] border-2 border-trait bg-carte px-3.5 text-[17px] text-white [color-scheme:dark]" />
           </div>
+          <div className="mx-5 lg:mx-0 mt-4"><FilmsAvant films={extras} onChange={setExtras} principal={choix.hit.tmdbId} /></div>
           <div className="mx-5 lg:mx-0 mt-5 flex flex-col gap-2.5">
             {erreur && <div role="alert" className="rounded-2xl bg-orange p-3.5 text-[15px] font-semibold text-encre">{erreur}</div>}
             <button
               disabled={pending}
               onClick={() => start(async () => {
-                const r = await addDisc({ tmdbId: choix.hit.tmdbId, format: choix.format, barcode: code, prix, date });
+                const r = await addDisc({ tmdbId: choix.hit.tmdbId, format: choix.format, barcode: code, prix, date, extras: extras.map((f) => f.tmdbId) });
                 if (r.error || !r.id) return setErreur(r.error ?? "Impossible d'ajouter ce disque. Réessaie.");
                 setErreur(""); setDiscId(r.id); setEtape("fait");
               })}
