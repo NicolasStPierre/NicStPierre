@@ -6,7 +6,7 @@ import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Ico
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { look, letter } from "@/lib/accent";
-import { buildRows, heroes, parFilm } from "@/lib/suggest";
+import { GENRES, buildRows, heroes, parFilm } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import type { Disc } from "@/lib/types";
 
@@ -16,15 +16,29 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
   const [q, setQ] = useState("");
   const [seed, setSeed] = useState<number | null>(null); // tiré au hasard à chaque visite, côté client
   const [idea, setIdea] = useState(0);
+  const [cat, setCat] = useState<string | null>(null); // catégorie choisie : genre TMDB, « 4K UHD » ou « Tous »
   useEffect(() => setSeed(Math.floor(Math.random() * 1e9)), []);
 
   const year = new Date().getFullYear();
   const films = useMemo(() => parFilm(discs), [discs]); // un tuile par film, compilations dépliées
   const hero = useMemo(() => (seed === null ? [] : heroes(films, seed, year, { invite })), [films, seed, year, invite]);
-  const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year, 4, { invite })), [films, seed, year, invite]);
+  const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year, 9, { invite })), [films, seed, year, invite]);
   // Les films vus cette année ne sont jamais suggérés, mais ils restent visibles sur l'étagère.
   const vusAnnee = useMemo(() => films.filter((d) => d.watched && annee(d.watched) === year).sort((a, b) => (b.watched ?? "").localeCompare(a.watched ?? "")), [films, year]);
   const h = hero.length ? hero[idea % hero.length] : null;
+
+  // Catégories à parcourir : genres présents dans la collection (au moins 2 films) et formats.
+  const categories = useMemo(() => {
+    const n = new Map<string, number>();
+    films.forEach((d) => d.genres.forEach((g) => n.set(g, (n.get(g) ?? 0) + 1)));
+    const genres = [...n.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).map(([g]) => g);
+    return ["Tous", ...genres, "4K UHD"];
+  }, [films]);
+  const parcourir = useMemo(() => {
+    if (!cat) return [];
+    const l = cat === "Tous" ? films : cat === "4K UHD" ? films.filter((d) => d.format === "4K UHD") : films.filter((d) => d.genres.includes(cat));
+    return [...l].sort((a, b) => a.title.localeCompare(b.title, "fr"));
+  }, [films, cat]);
 
   const term = norm(q.trim());
   const results = term ? discs.filter((d) => norm(`${d.title} ${d.director} ${d.compilation.map((c) => c.title).join(" ")}`).includes(term)) : [];
@@ -78,6 +92,30 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
         </>
       ) : (
         <div className={`transition-opacity duration-300 ${h ? "opacity-100" : "opacity-0"}`}>
+          <div role="group" aria-label="Catégories" className="rail mx-5 lg:mx-0 mt-3.5 gap-2">
+            {categories.map((c) => {
+              const on = (cat ?? "Tous") === c && cat !== null;
+              return (
+                <button key={c} aria-pressed={on} onClick={() => setCat(on ? null : c)}
+                  className={`min-h-11 flex-none rounded-full border-2 px-4 text-[15px] font-semibold ${on ? "border-jaune bg-jaune text-encre" : "border-trait bg-transparent text-white"}`}>
+                  {c === "Tous" ? "Tous les films" : (GENRES[c] ?? c)}
+                </button>
+              );
+            })}
+          </div>
+          {cat ? (
+            <div className="mx-5 lg:mx-0 mt-4">
+              <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">{cat === "Tous" ? "Tous les films" : (GENRES[cat] ?? cat)} · {parcourir.length}</h2>
+              <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
+                {parcourir.map((t) => (
+                  <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="block">
+                    <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-full rounded-xl" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : (
+          <>
           <div className="lg:mx-0 lg:mt-8 lg:flex lg:items-center lg:gap-14 lg:rounded-[32px] lg:bg-[linear-gradient(120deg,#3a373b_0%,#232125_100%)] lg:p-10">
             <div className="mx-5 lg:mx-0 mt-3.5 flex flex-col gap-3 lg:mt-0 lg:w-[340px] lg:flex-none">
               {h ? (
@@ -155,6 +193,8 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
               </Fragment>
             ))}
           </div>
+          </>
+          )}
         </div>
       )}
       <Footer invite={invite} />

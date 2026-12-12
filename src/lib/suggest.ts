@@ -56,16 +56,44 @@ export function score(d: Disc, all: Disc[], now: number): number {
   return s;
 }
 
-type Candidate = { title: string; films: Disc[]; bonus?: number; tri?: "score" | "ordre" };
+type Candidate = { title: string; films: Disc[]; bonus?: number; tri?: "score" | "ordre"; chevauche?: boolean };
 type Template = (pool: Disc[], all: Disc[], rand: () => number, year: number, now: number) => Candidate | null;
 
 const pick = <T,>(l: T[], rand: () => number) => l[Math.floor(rand() * l.length)];
+
+/** Titres des rangées par genre TMDB (les films qui portent vraiment ce genre, rien d'autre). */
+export const GENRES: Record<string, string> = {
+  Action: "Action", Aventure: "Aventure", Animation: "Animation", Comédie: "Comédies", Crime: "Policiers et crimes", Drame: "Drames",
+  Familial: "Pour toute la famille", Fantastique: "Fantastique", Histoire: "Films d'époque", Horreur: "Horreur", Musique: "Musique",
+  Mystère: "Mystère", Romance: "Romance", "Science-Fiction": "Science-fiction", Thriller: "Thrillers", Guerre: "Films de guerre", Western: "Westerns", Documentaire: "Documentaires",
+};
+const decennie = (y: number) => (y >= 2020 ? "Depuis 2020" : y >= 2010 ? "Années 2010" : y >= 2000 ? "Années 2000" : y >= 1990 ? "Années 90" : y >= 1980 ? "Années 80" : y > 0 ? "Avant 1980" : "");
+
+/** Rangées de catégories : chaque film y est parce qu'il correspond vraiment au critère annoncé dans le titre. */
+const CATEGORIES: Template[] = [
+  ...Object.keys(GENRES).map((g): Template => (pool) => ({ title: GENRES[g], films: pool.filter((d) => d.genres.includes(g)), chevauche: true })),
+  ...["Depuis 2020", "Années 2010", "Années 2000", "Années 90", "Années 80", "Avant 1980"].map((t): Template => (pool) => ({ title: t, films: pool.filter((d) => decennie(d.year) === t), chevauche: true })),
+  (pool) => ({ title: "Courts, moins de 1 h 40", films: pool.filter((d) => d.runtime > 0 && d.runtime < 100), chevauche: true }),
+  (pool) => ({ title: "Longs métrages, plus de 2 h 30", films: pool.filter((d) => d.runtime >= 150), chevauche: true }),
+  (pool) => ({ title: "En 4K UHD", films: pool.filter((d) => d.format === "4K UHD"), chevauche: true }),
+  (pool) => {
+    const nb = new Map<string, number>();
+    pool.forEach((d) => nb.set(d.id, (nb.get(d.id) ?? 0) + 1));
+    return { title: "Sagas et compilations", films: pool.filter((d) => (nb.get(d.id) ?? 0) > 1), chevauche: true, bonus: 0.5 };
+  },
+  (pool, _a, rand) => {
+    const dirs = [...new Set(pool.map((d) => d.director))].filter((n) => n && pool.filter((d) => d.director === n).length >= 2);
+    if (!dirs.length) return null;
+    const dir = pick(dirs, rand);
+    return { title: `Tout ${dir}`, films: pool.filter((d) => d.director === dir), chevauche: true };
+  },
+];
 
 const TEMPLATES: Template[] = [
   (pool, _a, _r, _y, now) => ({ title: "Ajoutés récemment", films: pool.filter((d) => d.purchased && jours(d.purchased, now) <= 90).sort((a, b) => b.purchased.localeCompare(a.purchased)), bonus: 1.5, tri: "ordre" }),
   (pool) => ({ title: "Dans ta pile, pas encore vus", films: pool.filter((d) => !d.seen), bonus: 1 }),
   (pool, all) => ({ title: "À revoir sans se lasser", films: pool.filter((d) => rejouabilite(d, all) >= SEUIL), bonus: 0.5 }),
-  (pool, _a, _r, _y, now) => ({ title: "Ce soir, moins de 2 h", films: pool.filter((d) => d.runtime > 0 && d.runtime < 120), bonus: [1, 2, 3, 4].includes(new Date(now).getDay()) ? 1 : 0 }),
+  (pool, _a, _r, _y, now) => ({ title: "Ce soir, moins de 2 h", films: pool.filter((d) => d.runtime > 0 && d.runtime < 120), bonus: [1, 2, 3, 4].includes(new Date(now).getDay()) ? 1 : 0, chevauche: true }),
   (pool, all, rand) => {
     const loved = all.filter((d) => (d.rating ?? 0) >= 4.5);
     if (!loved.length) return null;
@@ -74,39 +102,18 @@ const TEMPLATES: Template[] = [
     return { title: `Parce que tu as adoré ${ref.title}`, films, bonus: 0.5 };
   },
   (pool, _a, _r, year) => ({ title: "Pas revus depuis 2 ans", films: pool.filter((d) => d.watched && annee(d.watched) <= year - 2) }),
-  (pool, _a, rand) => {
-    const dirs = [...new Set(pool.map((d) => d.director))].filter((n) => n && pool.filter((d) => d.director === n).length >= 3);
-    if (!dirs.length) return null;
-    const dir = pick(dirs, rand);
-    return { title: `Tout ${dir}`, films: pool.filter((d) => d.director === dir) };
-  },
-  (pool) => ({ title: "Tes 5 étoiles Letterboxd", films: pool.filter((d) => d.rating === 5) }),
-  (pool) => ({ title: "Pour une nuit de pluie", films: pool.filter((d) => d.moods.includes("pluie")) }),
-  (pool) => ({ title: "Ça tape fort", films: pool.filter((d) => d.moods.includes("adrénaline")) }),
-  (pool) => ({ title: "Pour réfléchir après", films: pool.filter((d) => d.moods.includes("cerveau")) }),
-  (pool) => ({ title: "Les grands classiques", films: pool.filter((d) => d.year > 0 && d.year < 1996) }),
+  (pool) => ({ title: "Tes 5 étoiles Letterboxd", films: pool.filter((d) => d.rating === 5), chevauche: true }),
+  ...CATEGORIES,
 ];
 
 /** Rangées du profil invité : le catalogue, sans rien de personnel. */
 const TEMPLATES_INVITE: Template[] = [
   (pool) => ({ title: "Ajoutés récemment", films: pool.slice(0, 10), tri: "ordre", bonus: 2 }), // pool arrive déjà trié par date d'achat
-  (pool) => ({ title: "En 4K UHD", films: pool.filter((d) => d.format === "4K UHD"), bonus: 1 }),
-  (pool) => ({ title: "Ce soir, moins de 2 h", films: pool.filter((d) => d.runtime > 0 && d.runtime < 120) }),
-  (pool) => ({ title: "Les grands classiques", films: pool.filter((d) => d.year > 0 && d.year < 1996) }),
-  (pool) => ({ title: "Pour une nuit de pluie", films: pool.filter((d) => d.moods.includes("pluie")) }),
-  (pool) => ({ title: "Ça tape fort", films: pool.filter((d) => d.moods.includes("adrénaline")) }),
-  (pool) => ({ title: "Pour réfléchir après", films: pool.filter((d) => d.moods.includes("cerveau")) }),
-  (pool) => ({ title: "Pour rire ou se détendre", films: pool.filter((d) => d.moods.includes("douceur")) }),
-  (pool, _a, rand) => {
-    const dirs = [...new Set(pool.map((d) => d.director))].filter((n) => n && pool.filter((d) => d.director === n).length >= 2);
-    if (!dirs.length) return null;
-    const dir = pick(dirs, rand);
-    return { title: `Tout ${dir}`, films: pool.filter((d) => d.director === dir) };
-  },
+  ...CATEGORIES,
 ];
 
 /** Les rangées sont classées par pertinence (et non tirées au sort), sans film en double d'une rangée à l'autre. Un peu de hasard garde la découverte vivante. */
-export function buildRows(all: Disc[], seed: number, year: number, count = 4, opt: Options = {}): Row[] {
+export function buildRows(all: Disc[], seed: number, year: number, count = 9, opt: Options = {}): Row[] {
   const now = opt.now ?? Date.now();
   const rand = rng(seed);
   const pool = opt.invite ? [...all] : all.filter((d) => suggestible(d, year));
@@ -117,15 +124,15 @@ export function buildRows(all: Disc[], seed: number, year: number, count = 4, op
     if (!c || c.films.length < 3) return [];
     const films = c.tri === "ordre" ? c.films : [...c.films].sort((a, b) => val(b) - val(a));
     const top = films.slice(0, 5).reduce((a, d) => a + val(d), 0) / Math.min(5, films.length);
-    return [{ title: c.title, films, rang: top + (c.bonus ?? 0) + rand() * 0.5 }];
+    return [{ title: c.title, films, chevauche: !!c.chevauche, rang: top + (c.bonus ?? 0) + rand() * 0.5 }];
   });
   candidats.sort((a, b) => b.rang - a.rang);
-  const vus = new Set<string>();
+  const vus = new Map<string, number>(); // un film paraît au plus dans deux rangées
   const rows: Row[] = [];
   for (const c of candidats) {
-    const films = c.films.filter((d) => !vus.has(d.filmId)).slice(0, 10);
+    const films = c.films.filter((d) => (vus.get(d.filmId) ?? 0) < (c.chevauche ? 2 : 1)).slice(0, 12);
     if (films.length < 3) continue;
-    films.forEach((d) => vus.add(d.filmId));
+    films.forEach((d) => vus.set(d.filmId, (vus.get(d.filmId) ?? 0) + 1));
     rows.push({ title: c.title, films });
     if (rows.length === count) break;
   }

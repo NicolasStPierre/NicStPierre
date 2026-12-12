@@ -4,13 +4,15 @@ import { Poster } from "@/components/Poster";
 import { BackHeader, BtnGhost, Row } from "@/components/Ui";
 import { dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
 import { RatioEditor } from "@/components/RatioEditor";
-import { getDisc } from "@/lib/data";
+import { getDisc, getDiscs } from "@/lib/data";
+import { indexRejouabilite } from "@/lib/replay-index";
 import { estInvite } from "@/lib/profil";
 
 export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
   const d = await getDisc((await params).id);
   if (!d) notFound();
   const invite = await estInvite();
+  const ir = invite ? null : indexRejouabilite(d, await getDiscs());
   return (
     <>
       <BackHeader href="/" ariaLabel="Retour à l'accueil">
@@ -41,6 +43,22 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <div className="text-lg font-semibold">Synopsis</div>
         <div className="text-base leading-normal text-clair">{d.synopsis ?? "Le synopsis arrivera avec les données TMDB."}</div>
       </div>
+
+      {ir && (
+        <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3 rounded-3xl bg-carte p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="text-lg font-semibold">Rejouabilité</div>
+            <div><span className="font-display text-[40px] leading-none">{nombre(ir.IR, 1)}</span><span className="text-sm text-doux"> sur 10</span></div>
+          </div>
+          <div className="text-[15px] leading-snug text-clair">À peu près {nombre(ir.estimatedWatches, 1)} visionnements sur la vie du disque.</div>
+          {([["Attachement", ir.breakdown.A], ["Qualité", ir.breakdown.D], ["Facile à partager", ir.breakdown.S], ["Durée", ir.breakdown.C]] as const).map(([k, v]) => (
+            <div key={k} className="flex flex-col gap-1.5">
+              <div className="flex justify-between text-sm"><span className="text-doux">{k}</span><span className="font-semibold">{nombre(v, 1)}</span></div>
+              <div className="h-2 rounded-md bg-trait"><div className="h-2 rounded-md bg-orange" style={{ width: `${v * 10}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {d.compilation.length > 0 && (
         <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3 rounded-3xl bg-carte p-5">
