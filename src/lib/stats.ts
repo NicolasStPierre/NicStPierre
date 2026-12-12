@@ -31,9 +31,8 @@ export function filmsParMois(dates: string[], today = new Date()): number {
   return t.length / mois;
 }
 
-export interface Hypotheses { resalePct: number; lifetimeViews: number; playerPrice: number; playerMonths: number }
 
-export interface Hypotheses { resalePct: number; playerPrice: number; playerMonths: number }
+export interface Hypotheses { resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }
 
 /** « Ça te coûterait tant par mois » : un disque est un actif qui s'amortit.
  *  coût d'un visionnement = (prix − revente) ÷ visionnements estimés par l'indice de rejouabilité du disque, en moyenne sur la collection ;
@@ -42,9 +41,9 @@ export function coutParMois(discs: Disc[], dates: string[], h: Hypotheses, today
   const payes = discs.filter((d) => d.price > 0);
   const prix = prixMoyen(discs), rythme = filmsParMois(dates, today);
   const revente = prix * (h.resalePct / 100);
-  const vues = payes.length ? payes.reduce((a, d) => a + indexRejouabilite(d, discs).estimatedWatches, 0) / payes.length : 1;
+  const vues = payes.length ? payes.reduce((a, d) => a + indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor, 0) / payes.length : 1;
   const parVisionnement = payes.length
-    ? payes.reduce((a, d) => a + (d.price * (1 - h.resalePct / 100)) / indexRejouabilite(d, discs).estimatedWatches, 0) / payes.length
+    ? payes.reduce((a, d) => a + (d.price * (1 - h.resalePct / 100)) / (indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor), 0) / payes.length
     : 0;
   const lecteur = h.playerPrice / Math.max(h.playerMonths, 1);
   return { prix, revente, vues, parVisionnement, rythme, lecteur, parMois: parVisionnement * rythme + lecteur };

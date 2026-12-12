@@ -60,4 +60,4 @@ export interface FeedPost {
   film: { filmId: string; title: string; sub: string; accent: Accent; discId?: string; wishId?: string } | null;
 }
 
-export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null; resalePct: number; lifetimeViews: number; playerPrice: number; playerMonths: number }
+export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null; resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }

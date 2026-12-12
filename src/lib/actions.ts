@@ -97,18 +97,18 @@ async function utilisateur() {
   return data.user ? { sb, userId: data.user.id } : null;
 }
 
-export async function saveSettings(i: { rssUrl: string; gaston: number; netflix: number; resalePct: number; lifetimeViews: number; playerPrice: number; playerMonths: number }): Promise<{ error?: string }> {
+export async function saveSettings(i: { rssUrl: string; gaston: number; netflix: number; resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }): Promise<{ error?: string }> {
   const u = await utilisateur();
   if (!u) return { error: "Non connecté." };
   const rss = i.rssUrl.trim();
   if (rss && !/^https:\/\/letterboxd\.com\/[A-Za-z0-9_-]+\/rss\/?$/.test(rss)) return { error: "L'adresse du flux doit ressembler à https://letterboxd.com/ton-nom/rss/" };
   if (![i.gaston, i.netflix].every((n) => Number.isFinite(n) && n >= 0 && n < 1000)) return { error: "Les montants doivent être entre 0 et 999." };
   if (!(i.resalePct >= 0 && i.resalePct <= 100)) return { error: "La revente doit être entre 0 et 100 %." };
-  if (!(i.lifetimeViews >= 1 && i.lifetimeViews <= 100)) return { error: "Les visionnements par disque doivent être entre 1 et 100." };
+  if (!(i.viewsFactor >= 0.5 && i.viewsFactor <= 10)) return { error: "Le facteur de revoyures doit être entre 0,5 et 10." };
   if (!(i.playerPrice >= 0 && i.playerPrice < 10000)) return { error: "Le prix du lecteur est invalide." };
   if (!(Number.isInteger(i.playerMonths) && i.playerMonths >= 1 && i.playerMonths <= 600)) return { error: "La durée de vie du lecteur doit être entre 1 et 600 mois." };
   const { error } = await u.sb.from("settings").upsert({ user_id: u.userId, letterboxd_rss_url: rss || null, gaston_monthly: i.gaston, netflix_monthly: i.netflix,
-    resale_pct: i.resalePct, lifetime_views: i.lifetimeViews, player_price: i.playerPrice, player_months: i.playerMonths, updated_at: new Date().toISOString() });
+    resale_pct: i.resalePct, views_factor: i.viewsFactor, player_price: i.playerPrice, player_months: i.playerMonths, updated_at: new Date().toISOString() });
   if (error) return { error: "Enregistrement impossible." };
   revalidatePath("/", "layout");
   return {};
