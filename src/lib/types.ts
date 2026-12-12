@@ -17,6 +17,7 @@ export interface Disc {
   seen: boolean; // au moins une entrée Letterboxd (la date peut être inconnue)
   watched: string | null; // dernier visionnement daté, ISO, vient de Letterboxd
   rating: number | null; // 0,5 à 5, vient de Letterboxd
+  views: number; // nombre de visionnements Letterboxd
   ratio: string;
   hdr: string;
   sound: string;

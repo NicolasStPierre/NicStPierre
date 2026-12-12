@@ -25,6 +25,9 @@ export function shuffle<T>(list: T[], rand: () => number): T[] {
 /** Règle : un film vu pendant l'année en cours n'est jamais suggéré. Les années précédentes, oui (revoyure). */
 export const suggestible = (d: Disc, year: number) => !(d.watched && annee(d.watched) === year);
 
+/** Rejouabilité d'un disque déjà vu : sa note Letterboxd, plus un bonus pour chaque revoyure. */
+export const rejouabilite = (d: Disc) => (d.seen ? (d.rating ?? 3) * 2 + Math.min(Math.max(d.views - 1, 0), 3) * 0.5 : 0);
+
 export interface Row { title: string; films: Disc[] }
 type Template = (pool: Disc[], all: Disc[], rand: () => number, year: number) => Row | null;
 
@@ -39,6 +42,10 @@ const TEMPLATES: Template[] = [
     return { title: `Parce que tu as adoré ${ref.title}`, films };
   },
   (pool) => ({ title: "Ce soir, moins de 2 h", films: pool.filter((d) => d.runtime < 120) }),
+  (pool) => ({
+    title: "À revoir sans se lasser",
+    films: pool.filter((d) => d.seen && rejouabilite(d) >= 8).sort((a, b) => rejouabilite(b) - rejouabilite(a)).slice(0, 12),
+  }),
   (pool, _a, _r, year) => ({
     title: "Pas revus depuis 2 ans",
     films: pool.filter((d) => d.watched && annee(d.watched) <= year - 2),
@@ -58,12 +65,15 @@ const TEMPLATES: Template[] = [
   (pool) => ({ title: "Les grands classiques", films: pool.filter((d) => d.year < 1996) }),
 ];
 
+const REJOUABLE = 2;
+
 /** Quatre rangées tirées au hasard parmi les modèles, sans doublon, avec au moins 3 films chacune. */
 export function buildRows(all: Disc[], seed: number, year: number, count = 4): Row[] {
   const rand = rng(seed);
   const pool = all.filter((d) => suggestible(d, year));
   const rows: Row[] = [];
-  for (const t of shuffle(TEMPLATES, rand)) {
+  // la rangée de rejouabilité est toujours tentée en premier
+  for (const t of [TEMPLATES[REJOUABLE], ...shuffle(TEMPLATES.filter((_, i) => i !== REJOUABLE), rand)]) {
     const r = t(pool, all, rand, year);
     if (r && r.films.length >= 3) rows.push({ ...r, films: shuffle(r.films, rand).slice(0, 10) });
     if (rows.length === count) break;
@@ -85,7 +95,10 @@ function accroche(d: Disc, year: number): string {
 /** Suggestions pour la grande affiche, dans un ordre tiré au hasard. */
 export function heroes(all: Disc[], seed: number, year: number): Hero[] {
   const rand = rng(seed + 7919);
-  return shuffle(all.filter((d) => suggestible(d, year)), rand).map((disc) => ({
+  const mel = shuffle(all.filter((d) => suggestible(d, year)), rand);
+  // les films très rejouables passent en premier, le tirage reste aléatoire à l'intérieur de chaque groupe
+  mel.sort((a, b) => Number(rejouabilite(b) >= 8) - Number(rejouabilite(a) >= 8));
+  return mel.map((disc) => ({
     disc,
     line: accroche(disc, year),
     meta: [disc.format, disc.year, duree(disc.runtime), disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].join(" · "),
