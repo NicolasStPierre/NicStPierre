@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { syncRss } from "@/lib/import-core";
+import { recalculerWishlist } from "@/lib/wish-score";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -19,7 +20,7 @@ async function run(req: NextRequest) {
 
   const resultats = [];
   for (const s of data ?? []) {
-    try { resultats.push({ ok: true, ...(await syncRss(sb, s.user_id, s.letterboxd_rss_url!)) }); }
+    try { { const r = await syncRss(sb, s.user_id, s.letterboxd_rss_url!); resultats.push({ ok: true, ...r, wishlist: await recalculerWishlist(sb, s.user_id) }); } }
     catch (e) { resultats.push({ ok: false, erreur: e instanceof Error ? e.message : "Erreur" }); }
   }
   return NextResponse.json({ resultats });

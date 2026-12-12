@@ -65,8 +65,8 @@ export function toWish(r: WishRow): WishItem {
   const item: WishItem = {
     id: r.id, filmId: r.film_id, title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genre: f?.genres?.[0] ?? "", accent: accentOf(f?.tmdb_id ?? 0),
-    tastes: num(r.taste_score) ?? 5, opinion, rating: seen.rating, replay: num(r.replay_score) ?? 5,
-    why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Rejouabilité pas encore estimée.",
+    tastes: num(r.taste_score), opinion, rating: seen.rating, replay: num(r.replay_score),
+    why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Pas encore estimée. Elle sera calculée dès que la clé Anthropic sera configurée.",
     posterPath: f?.poster_path,
   };
   item.why = opinion === null ? "Pas encore vu. Regarde-le avant d'acheter." : item.tastesNote;

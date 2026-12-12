@@ -37,10 +37,10 @@ export interface WishItem {
   runtime: number;
   genre: string;
   accent: Accent;
-  tastes: number;
+  tastes: number | null;
   opinion: number | null; // null = pas encore vu
   rating: number | null;
-  replay: number;
+  replay: number | null;
   why: string;
   tastesNote: string;
   replayNote: string;

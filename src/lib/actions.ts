@@ -7,6 +7,7 @@ import { importerDeadMedia, importExportBatch, proposerDeadMedia, syncRss, type 
 import type { DeadRow } from "./deadmedia";
 import type { LbEntry } from "./letterboxd";
 import { movieDetails } from "./tmdb";
+import { recalculerWishlist } from "./wish-score";
 import type { Format } from "./types";
 
 export async function signOut() {
@@ -57,6 +58,7 @@ export async function addWishFromTmdb(tmdbId: number): Promise<{ filmId?: string
   if (!film.id) return { error: film.error };
   const { error } = await sb.from("wishlist").upsert({ film_id: film.id }, { onConflict: "user_id,film_id", ignoreDuplicates: true });
   if (error) return { error: error.message };
+  await recalculer(film.id);
   revalidatePath("/", "layout");
   return { filmId: film.id };
 }
@@ -76,8 +78,17 @@ export async function toggleWish(filmId: string, on: boolean): Promise<{ error?:
     ? await sb.from("wishlist").upsert({ film_id: filmId }, { onConflict: "user_id,film_id", ignoreDuplicates: true })
     : await sb.from("wishlist").delete().eq("film_id", filmId);
   if (r.error) return { error: r.error.message };
+  if (on) await recalculer(filmId);
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Recalcule l'indice d'achat ; un échec n'empêche jamais l'ajout. */
+async function recalculer(filmId?: string) {
+  try {
+    const { data } = await (await supabaseServer()).auth.getUser();
+    if (data.user) await recalculerWishlist(await supabaseServer(), data.user.id, { filmId });
+  } catch { /* l'indice sera recalculé à la prochaine synchronisation */ }
 }
 
 async function utilisateur() {
@@ -105,6 +116,7 @@ export async function syncNow(): Promise<{ resume?: SyncResume; error?: string }
   if (!data?.letterboxd_rss_url) return { error: "Aucun flux Letterboxd enregistré." };
   try {
     const resume = await syncRss(u.sb, u.userId, data.letterboxd_rss_url);
+    await recalculer();
     revalidatePath("/", "layout");
     return { resume };
   } catch (e) {
@@ -119,6 +131,7 @@ export async function importLetterboxdBatch(entries: LbEntry[]): Promise<ResumeE
   const lot = entries.slice(0, 20).filter((e) => typeof e.title === "string" && e.title.length < 300);
   try {
     const r = await importExportBatch(u.sb, u.userId, lot);
+    await recalculer();
     revalidatePath("/", "layout");
     return r;
   } catch {
@@ -139,4 +152,15 @@ export async function commitDeadMedia(items: DisqueAImporter[]): Promise<ResumeD
   const r = await importerDeadMedia(u.sb, u.userId, lot);
   revalidatePath("/", "layout");
   return r;
+}
+
+/** Bouton « Recalculer » : met à jour tous les indices d'achat. */
+export async function recalculerTout(): Promise<{ maj?: number; estimes?: number; error?: string }> {
+  const u = await utilisateur();
+  if (!u) return { error: "Non connecté." };
+  try {
+    const r = await recalculerWishlist(u.sb, u.userId, { maxEstimations: 10 });
+    revalidatePath("/", "layout");
+    return r;
+  } catch { return { error: "Calcul impossible." }; }
 }
