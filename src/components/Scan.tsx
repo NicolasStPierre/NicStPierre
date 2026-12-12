@@ -13,7 +13,7 @@ import { aujourdhui, duree } from "@/lib/format";
 import type { TmdbFilm, TmdbHit } from "@/lib/tmdb-types";
 import type { Format } from "@/lib/types";
 
-const EDITIONS: Format[] = ["4K UHD", "Blu-ray"];
+const EDITIONS: Format[] = ["4K UHD", "Blu-ray", "DVD"];
 const btnGhost = "flex min-h-[52px] w-full items-center justify-center rounded-full border-2 border-trait bg-transparent text-base font-semibold text-white";
 const btnOrange = "flex min-h-[52px] w-full items-center justify-center rounded-full border-0 bg-orange text-[17px] font-bold text-encre";
 
@@ -71,7 +71,6 @@ export function Scan() {
       if (d.already) return setProbleme({ titre: "Déjà dans ta collection", texte: `${d.already.title} est déjà sur ton étagère (code ${c}).`, discId: d.already.id }), setEtape("probleme");
       if (d.error === "limite") return setProbleme({ titre: "Limite atteinte", texte: "UPCitemdb a atteint sa limite du jour. Cherche le film par son titre." }), setEtape("probleme");
       if (d.error || !res.ok) return setProbleme({ titre: "Recherche impossible", texte: "Le code-barres n'a pas pu être vérifié. Réessaie, ou cherche le film par son titre." }), setEtape("probleme");
-      if (d.dvd) return setProbleme({ titre: "C'est un DVD", texte: `« ${d.upcTitle} » est un DVD. Gaston Club ne garde que les Blu-ray et les 4K UHD.` }), setEtape("probleme");
       if (d.found && d.candidates?.length) return choisir(d.candidates[0], d.format ?? "4K UHD", false), setQ(d.cleaned ?? "");
       setProbleme({ titre: "Disque non reconnu", texte: d.found ? `« ${d.upcTitle} » n'a pas de correspondance sur TMDB.` : `Le code ${c} est inconnu. Cherche le film par son titre.` });
       setQ(d.cleaned ?? "");
@@ -185,7 +184,7 @@ export function Scan() {
           <div className="mx-5 lg:mx-0 mt-6 flex min-h-[300px] flex-col justify-end gap-3 rounded-[28px] bg-orange px-6 py-7 text-encre">
             <svg aria-hidden width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" fill="#0c0910" /><path d="M19 33l9 9 17-19" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="font-display text-5xl uppercase leading-none">Ajouté à ta collection</div>
-            <div className="text-[17px] font-medium">{choix.hit.title} · {choix.format === "4K UHD" ? "4K" : "Blu-ray"}</div>
+            <div className="text-[17px] font-medium">{choix.hit.title} · {choix.format === "4K UHD" ? "4K" : choix.format}</div>
           </div>
           <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-2.5">
             <Link href={discId ? `/disque/${discId}` : "/"} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>

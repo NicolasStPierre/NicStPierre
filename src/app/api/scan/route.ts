@@ -22,7 +22,6 @@ export async function GET(req: NextRequest) {
     if (!produit) return NextResponse.json({ found: false });
     const { titre, annee } = nettoyerTitre(produit.title);
     const format = detectFormat(produit.title);
-    if (format === "DVD") return NextResponse.json({ found: true, dvd: true, upcTitle: produit.title, cleaned: titre });
     let candidates = await searchMovies(titre, annee);
     if (!candidates.length && annee) candidates = await searchMovies(titre);
     return NextResponse.json({ found: true, upcTitle: produit.title, cleaned: titre, format, candidates: candidates.slice(0, 3) });

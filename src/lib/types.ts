@@ -1,4 +1,4 @@
-export type Format = "4K UHD" | "Blu-ray";
+export type Format = "4K UHD" | "Blu-ray" | "DVD";
 export type Accent = "O" | "Y" | "B" | "D";
 
 export interface Disc {
