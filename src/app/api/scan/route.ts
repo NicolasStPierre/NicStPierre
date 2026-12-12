@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   if (!validGtin(code)) return NextResponse.json({ error: "Code invalide" }, { status: 400 });
 
   const sb = await supabaseServer();
-  const { data: deja } = await sb.from("discs").select("id, films(title)").in("barcode", variantes(code)).limit(1).maybeSingle();
+  const { data: deja } = await sb.from("discs").select("id, films!discs_film_id_fkey(title)").in("barcode", variantes(code)).limit(1).maybeSingle();
   if (deja) {
     const f = deja.films as unknown as { title: string } | null;
     return NextResponse.json({ already: { id: deja.id, title: f?.title ?? "ce disque" } });
