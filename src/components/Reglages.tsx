@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { Poster } from "@/components/Poster";
-import { commitDeadMedia, importLetterboxdBatch, proposerDeadMediaAction, saveSettings, syncNow } from "@/lib/actions";
+import { commitDeadMedia, importLetterboxdBatch, proposerDeadMediaAction, recalculerTout, saveSettings, syncNow } from "@/lib/actions";
 import { parseDeadMedia } from "@/lib/deadmedia";
 import { detectExport, parseExport, type LbEntry } from "@/lib/letterboxd";
 import type { Proposition } from "@/lib/import-core";
@@ -38,6 +38,7 @@ function Compte({ settings }: { settings: Settings }) {
   const [netflix, setNetflix] = useState(String(settings.netflixMonthly));
   const [msg, setMsg] = useState("");
   const [sync, setSync] = useState("");
+  const [calc, setCalc] = useState("");
   const [pending, start] = useTransition();
   const num = (s: string) => Number(s.replace(",", ".").replace(/[^\d.]/g, ""));
 
@@ -60,6 +61,13 @@ function Compte({ settings }: { settings: Settings }) {
         setSync(r.error ?? `${r.resume!.entrees} entrées lues : ${r.resume!.ajoutees} ajoutées, ${r.resume!.nouveauxFilms} nouveaux films${r.resume!.restantes ? `, ${r.resume!.restantes} restantes (relance)` : ""}.`);
       })}>Synchroniser Letterboxd maintenant</button>
       {sync && <div role="status" className="text-sm text-clair">{sync}</div>}
+      <div className="text-sm leading-snug text-doux">Après un import, recalcule les goûts, la rejouabilité et l'indice d'achat de ta wishlist.</div>
+      <button disabled={pending} className={btnGris} onClick={() => start(async () => {
+        setCalc("Calcul…");
+        const r = await recalculerTout();
+        setCalc(r.error ?? `${r.maj ?? 0} film${(r.maj ?? 0) > 1 ? "s" : ""} de la wishlist recalculé${(r.maj ?? 0) > 1 ? "s" : ""}.`);
+      })}>Recalculer la wishlist</button>
+      {calc && <div role="status" className="text-sm text-clair">{calc}</div>}
     </section>
   );
 }
