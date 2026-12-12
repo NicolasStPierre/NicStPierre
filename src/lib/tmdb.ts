@@ -27,8 +27,15 @@ interface RawMovie {
 }
 
 const year = (d?: string | null) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
+/** Texte en alphabet latin (lettres accentuées, chiffres, ponctuation) : affichable avec Anton et Outfit. */
+const latin = (t: string) => /^[\p{Script=Latin}\p{N}\p{P}\p{Z}\p{S}]+$/u.test(t);
+
+/** Titre en version originale : français pour un film français, anglais pour un film anglais, espagnol pour un film espagnol.
+ *  Les alphabets que les polices de l'app ne couvrent pas (coréen, japonais, etc.) gardent le titre TMDB en français. */
+export const titreVO = (m: { title: string; original_title: string }) => (m.original_title && latin(m.original_title) ? m.original_title : m.title);
+
 const hit = (m: RawMovie): TmdbHit => ({
-  tmdbId: m.id, title: m.title, originalTitle: m.original_title, year: year(m.release_date), posterPath: m.poster_path, backdropPath: m.backdrop_path,
+  tmdbId: m.id, title: titreVO(m), originalTitle: m.original_title, year: year(m.release_date), posterPath: m.poster_path, backdropPath: m.backdrop_path,
 });
 
 export async function searchMovies(query: string, anneeFiltre?: number | null): Promise<TmdbHit[]> {
