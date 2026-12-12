@@ -13,6 +13,7 @@ export interface Disc {
   format: Format;
   accent: Accent;
   price: number;
+  priceKnown: boolean; // false = prix jamais renseigné (ne compte pas dans les moyennes) ; 0 $ saisi = gratuit, ça compte
   purchased: string; // ISO
   seen: boolean; // au moins une entrée Letterboxd (la date peut être inconnue)
   watched: string | null; // dernier visionnement daté, ISO, vient de Letterboxd

@@ -93,7 +93,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       {!invite && <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Ta copie</div>
         <Row k="Acheté le" v={dateFr(d.purchased)} />
-        <Row k="Prix payé" v={d.price ? dollars(d.price) : "Non renseigné"} />
+        <Row k="Prix payé" v={d.priceKnown ? dollars(d.price) : "Non renseigné"} />
       </div>}
 
       </div>

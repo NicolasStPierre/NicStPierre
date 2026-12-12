@@ -18,7 +18,7 @@ export const totalDepense = (discs: Disc[]) => discs.reduce((a, d) => a + d.pric
 
 /** Prix moyen payé par disque (les disques sans prix ne comptent pas). */
 export function prixMoyen(discs: Disc[]): number {
-  const payes = discs.filter((d) => d.price > 0);
+  const payes = discs.filter((d) => d.priceKnown);
   return payes.length ? payes.reduce((a, d) => a + d.price, 0) / payes.length : 0;
 }
 
@@ -39,14 +39,14 @@ export interface Hypotheses { resalePct: number; viewsFactor: number; playerPric
  *  coût d'un visionnement = (prix − revente) ÷ visionnements estimés par l'indice de rejouabilité du disque, en moyenne sur la collection ;
  *  coût mensuel = coût d'un visionnement × films regardés par mois + lecteur amorti. */
 export function coutParMois(discs: Disc[], dates: string[], h: Hypotheses, today = new Date()) {
-  const payes = discs.filter((d) => d.price > 0);
+  const payes = discs.filter((d) => d.priceKnown); // un prix de 0 $ saisi compte (cadeau, collection offerte)
   const nb = (d: Disc) => 1 + d.compilation.length; // films sur le disque : le prix se répartit entre eux
-  const prix = payes.length ? payes.reduce((a, d) => a + d.price / nb(d), 0) / payes.length : 0, rythme = filmsParMois(dates, today);
+  const films = payes.reduce((a, d) => a + nb(d), 0); // la moyenne se fait par film, pas par disque : un coffret de 25 films pèse 25 fois
+  const prix = films ? payes.reduce((a, d) => a + d.price, 0) / films : 0, rythme = filmsParMois(dates, today);
   const revente = prix * (h.resalePct / 100);
-  const vues = payes.length ? payes.reduce((a, d) => a + indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor, 0) / payes.length : 1;
-  const parVisionnement = payes.length
-    ? payes.reduce((a, d) => a + (d.price / nb(d) * (1 - h.resalePct / 100)) / (indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor), 0) / payes.length
-    : 0;
+  const vuesDe = (d: Disc) => indexRejouabilite(d, discs).estimatedWatches * h.viewsFactor;
+  const vues = films ? payes.reduce((a, d) => a + nb(d) * vuesDe(d), 0) / films : 1;
+  const parVisionnement = films ? payes.reduce((a, d) => a + (d.price * (1 - h.resalePct / 100)) / vuesDe(d), 0) / films : 0;
   const lecteur = h.playerPrice / Math.max(h.playerMonths, 1);
   return { prix, revente, vues, parVisionnement, rythme, lecteur, parMois: parVisionnement * rythme + lecteur };
 }

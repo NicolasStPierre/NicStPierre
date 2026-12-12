@@ -53,7 +53,7 @@ export function toDisc(r: DiscRow): Disc {
     id: r.id, filmId: r.film_id,
     title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genres, moods: moodsOf(genres), format: r.format, accent: accentOf(f?.tmdb_id ?? 0),
-    price: num(r.price) ?? 0, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating, views: f?.letterboxd_entries?.length ?? 0,
+    price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating, views: f?.letterboxd_entries?.length ?? 0,
     compilation: [...(r.disc_films ?? [])].sort((a, b) => a.position - b.position).flatMap((x) => {
       const c = x.films;
       if (!c) return [];
