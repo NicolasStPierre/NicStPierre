@@ -21,6 +21,8 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
   const year = new Date().getFullYear();
   const hero = useMemo(() => (seed === null ? [] : heroes(discs, seed, year)), [discs, seed, year]);
   const rows = useMemo(() => (seed === null ? [] : buildRows(discs, seed, year)), [discs, seed, year]);
+  // Les films vus cette année ne sont jamais suggérés, mais ils restent visibles sur l'étagère.
+  const vusAnnee = useMemo(() => discs.filter((d) => d.watched && annee(d.watched) === year).sort((a, b) => (b.watched ?? "").localeCompare(a.watched ?? "")), [discs, year]);
   const h = hero.length ? hero[idea % hero.length] : null;
 
   const term = norm(q.trim());
@@ -137,6 +139,18 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
                 </div>
               </section>
             ))}
+            {vusAnnee.length > 0 && (
+              <section className="flex flex-col gap-2.5">
+                <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">Vus cette année · {vusAnnee.length}</h3>
+                <div className="rail">
+                  {vusAnnee.map((t) => (
+                    <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl lg:w-[232px]" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         </div>
       )}

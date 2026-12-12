@@ -57,7 +57,7 @@ export interface FeedPost {
   accent: Accent | "L";
   time: string;
   text: string;
-  film: { filmId: string; title: string; sub: string; accent: Accent; discId?: string; wishId?: string } | null;
+  film: { filmId: string; title: string; sub: string; accent: Accent; posterPath?: string | null; discId?: string; wishId?: string } | null;
 }
 
 export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null; resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }

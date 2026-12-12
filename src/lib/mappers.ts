@@ -96,7 +96,7 @@ export function toFeedPost(r: FeedRow, discByFilm: Map<string, Disc>, wishByFilm
   const f = r.films;
   const film: FeedPost["film"] = f
     ? {
-        filmId: f.id, title: f.title, accent: accentOf(f.tmdb_id), discId: disc?.id, wishId: wish?.id,
+        filmId: f.id, title: f.title, accent: accentOf(f.tmdb_id), posterPath: f.poster_path, discId: disc?.id, wishId: wish?.id,
         sub: disc ? disc.format : wish ? `Indice d'achat · ${scoreFr(verdict(wish).n)} sur 10` : "Pas dans ta collection",
       }
     : null;
