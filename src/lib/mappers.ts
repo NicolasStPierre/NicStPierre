@@ -25,11 +25,13 @@ export const accentOf = (tmdbId: number): Accent => ACCENTS[Math.abs(tmdbId) % 4
 
 /** Ambiances déduites des genres (pas de colonne dédiée). */
 export function moodsOf(genres: string[]): string[] {
+  const g = genres.map((x) => x.toLowerCase());
+  const has = (...l: string[]) => g.some((x) => l.includes(x));
   const m: string[] = [];
-  if (genres.some((g) => ["Thriller", "Policier", "Science-fiction", "Horreur", "Crime", "Mystère"].includes(g))) m.push("pluie");
-  if (genres.some((g) => ["Action", "Aventure", "Guerre"].includes(g))) m.push("adrénaline");
-  if (genres.some((g) => ["Science-fiction", "Mystère", "Drame"].includes(g))) m.push("cerveau");
-  if (genres.some((g) => ["Animation", "Fantastique", "Famille", "Comédie"].includes(g))) m.push("douceur");
+  if (has("thriller", "policier", "science-fiction", "horreur", "crime", "mystère")) m.push("pluie");
+  if (has("action", "aventure", "guerre")) m.push("adrénaline");
+  if (has("science-fiction", "mystère", "drame")) m.push("cerveau");
+  if (has("animation", "fantastique", "famille", "familial", "comédie")) m.push("douceur");
   return m;
 }
 

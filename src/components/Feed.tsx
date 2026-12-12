@@ -7,7 +7,8 @@ import { Logo } from "@/components/Logo";
 import { Poster } from "@/components/Poster";
 import { Title } from "@/components/Ui";
 import { look } from "@/lib/accent";
-import { toggleWish } from "@/lib/actions";
+import { addWishFromTmdb, toggleWish } from "@/lib/actions";
+import { useTmdbSearch } from "@/components/useTmdbSearch";
 import type { FeedPost } from "@/lib/types";
 
 export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: string[] }) {
@@ -15,6 +16,15 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
   const [, start] = useTransition();
   const [wish, setWish] = useState<Set<string>>(new Set(wishFilmIds));
   const [msg, setMsg] = useState("");
+  const [q, setQ] = useState("");
+  const [wishTmdb, setWishTmdb] = useState<Set<number>>(new Set());
+  const { results, loading, error, term } = useTmdbSearch(q);
+  const ajouter = (tmdbId: number) =>
+    start(async () => {
+      const r = await addWishFromTmdb(tmdbId);
+      if (r.error || !r.filmId) return setMsg("Impossible d'ajouter ce film.");
+      setMsg(""); setWish((s) => new Set(s).add(r.filmId!)); setWishTmdb((s) => new Set(s).add(tmdbId));
+    });
 
   const toggle = (filmId: string) => {
     const on = !wish.has(filmId);
@@ -34,11 +44,25 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
       <Title>Ton feed</Title>
       <div className="mx-5 mt-1.5 text-[15px] leading-snug text-doux">Ton Letterboxd, tes alertes et des cinéphiles IA. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
 
-      <form onSubmit={(e) => { e.preventDefault(); setMsg("La recherche de films arrive avec TMDB (étape 3)."); }} className="mx-5 mt-4 flex gap-2.5 rounded-[20px] bg-carte p-3.5">
-        <input type="text" aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" className="h-12 min-w-0 flex-1 rounded-[14px] border-2 border-trait bg-fond px-3.5 text-base text-white" />
-        <button type="submit" className="min-h-12 flex-none rounded-[14px] border-0 bg-orange px-[18px] text-base font-bold text-encre">Ajouter</button>
-      </form>
-      {posts.length === 0 && <div className="mx-5 mt-4 rounded-3xl bg-carte p-5 text-base leading-snug">Rien dans ton feed pour l'instant. Les publications arrivent avec l'import Letterboxd et les personnages IA.</div>}
+      <div className="mx-5 mt-4 rounded-[20px] bg-carte p-3.5">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" className="h-12 w-full rounded-[14px] border-2 border-trait bg-fond px-3.5 text-base text-white" />
+        {loading && <div role="status" className="mt-2 text-sm text-doux">Recherche…</div>}
+        {error && <div role="alert" className="mt-2 text-sm text-doux">La recherche TMDB ne répond pas.</div>}
+        {!loading && !error && term.length >= 2 && results.length === 0 && <div className="mt-2 text-sm text-doux">Aucun résultat.</div>}
+        {results.length > 0 && (
+          <div className="mt-3 flex flex-col gap-2.5">
+            {results.map((r) => (
+              <div key={r.tmdbId} className="flex items-center gap-3 rounded-[14px] bg-fond p-2.5">
+                <Poster title={r.title} accent="D" posterPath={r.posterPath} sizes="48px" className="w-12 flex-none rounded-lg" />
+                <div className="min-w-0 flex-1"><div className="text-base font-semibold leading-tight">{r.title}</div><div className="mt-0.5 text-[13px] text-doux">{r.year ?? "Année inconnue"}</div></div>
+                <button onClick={() => ajouter(r.tmdbId)} disabled={wishTmdb.has(r.tmdbId)} className="min-h-11 flex-none rounded-full border-2 border-orange bg-orange px-3.5 text-sm font-bold text-encre disabled:border-trait disabled:bg-transparent disabled:text-white">
+                  {wishTmdb.has(r.tmdbId) ? "Ajouté ✓" : "+ Wishlist"}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {msg && <div role="status" className="mx-5 mt-2 text-sm text-doux">{msg}</div>}
 
       <div className="mx-5 mt-4 flex flex-col gap-3.5">

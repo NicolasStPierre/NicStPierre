@@ -1,0 +1,52 @@
+import "server-only";
+import type { TmdbFilm, TmdbHit } from "./tmdb-types";
+
+const BASE = "https://api.themoviedb.org/3";
+const LANG = "fr-CA";
+
+/** TMDB_API_KEY accepte le jeton de lecture (v4, commence par eyJ) ou la clé API (v3). */
+function auth(): { headers: Record<string, string>; query: Record<string, string> } {
+  const k = process.env.TMDB_API_KEY;
+  if (!k) throw new Error("TMDB_API_KEY manquante");
+  return k.startsWith("eyJ") ? { headers: { Authorization: `Bearer ${k}` }, query: {} } : { headers: {}, query: { api_key: k } };
+}
+
+async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  const a = auth();
+  const url = new URL(BASE + path);
+  Object.entries({ ...params, ...a.query }).forEach(([k, v]) => url.searchParams.set(k, v));
+  const res = await fetch(url, { headers: { Accept: "application/json", ...a.headers }, next: { revalidate: 60 * 60 * 24 } });
+  if (!res.ok) throw new Error(`TMDB ${path} : ${res.status}`);
+  return (await res.json()) as T;
+}
+
+interface RawMovie {
+  id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null;
+  overview?: string; runtime?: number | null; genres?: { name: string }[];
+  credits?: { crew: { job: string; name: string }[] };
+}
+
+const year = (d?: string | null) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
+const hit = (m: RawMovie): TmdbHit => ({
+  tmdbId: m.id, title: m.title, originalTitle: m.original_title, year: year(m.release_date), posterPath: m.poster_path, backdropPath: m.backdrop_path,
+});
+
+export async function searchMovies(query: string, anneeFiltre?: number | null): Promise<TmdbHit[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const params: Record<string, string> = { query: q, language: LANG, include_adult: "false" };
+  if (anneeFiltre) params.year = String(anneeFiltre);
+  const data = await get<{ results: RawMovie[] }>("/search/movie", params);
+  return data.results.slice(0, 8).map(hit);
+}
+
+export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
+  const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits" });
+  let overview = m.overview?.trim() || null;
+  if (!overview) overview = (await get<RawMovie>(`/movie/${tmdbId}`, { language: "en-US" })).overview?.trim() || null; // synopsis de repli
+  const directors = (m.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name);
+  return {
+    ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
+    genres: (m.genres ?? []).map((g) => g.name), overview,
+  };
+}

@@ -7,25 +7,22 @@ import { Poster } from "@/components/Poster";
 import { Title } from "@/components/Ui";
 import { addDisc } from "@/lib/actions";
 import { aujourdhui, duree } from "@/lib/format";
-import type { Accent, Format } from "@/lib/types";
+import { useTmdbSearch } from "@/components/useTmdbSearch";
+import type { TmdbFilm, TmdbHit } from "@/lib/tmdb-types";
+import type { Format } from "@/lib/types";
 
-// Catalogue d'exemple : sera remplacé par la recherche TMDB (étape 4).
-const CATALOGUE: { tmdbId: number; title: string; year: number; runtime: number; accent: Accent; editions: Format[] }[] = [
-  { tmdbId: 335984, title: "Blade Runner 2049", year: 2017, runtime: 164, accent: "O", editions: ["4K UHD", "Blu-ray"] },
-  { tmdbId: 78, title: "Blade Runner: The Final Cut", year: 1982, runtime: 117, accent: "Y", editions: ["4K UHD"] },
-  { tmdbId: 329865, title: "Arrival", year: 2016, runtime: 116, accent: "D", editions: ["Blu-ray"] },
-  { tmdbId: 273481, title: "Sicario", year: 2015, runtime: 121, accent: "B", editions: ["Blu-ray", "4K UHD"] },
-];
-interface Choix { tmdbId: number; title: string; year: number; runtime: number; accent: Accent; format: Format }
+const EDITIONS: Format[] = ["4K UHD", "Blu-ray"];
+// Aide de test, remplacée par le vrai scan à l'étape 4 : Blade Runner 2049 en 4K.
+const SIMULATION: TmdbHit = { tmdbId: 335984, title: "Blade Runner 2049", originalTitle: "Blade Runner 2049", year: 2017, posterPath: null, backdropPath: null };
+interface Choix { hit: TmdbHit; format: Format; film: TmdbFilm | null }
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const btnGhost = "flex min-h-[52px] w-full items-center justify-center rounded-full border-2 border-trait bg-transparent text-base font-semibold text-white";
 const btnOrange = "flex min-h-[52px] w-full items-center justify-center rounded-full border-0 bg-orange text-[17px] font-bold text-encre";
 
 export function Scan() {
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
-  const [q, setQ] = useState("blade");
-  const [choix, setChoix] = useState<Choix>({ ...CATALOGUE[0], format: "4K UHD" });
+  const [q, setQ] = useState("");
+  const [choix, setChoix] = useState<Choix | null>(null);
   const [parRecherche, setParRecherche] = useState(false);
   const [prix, setPrix] = useState("");
   const [date, setDate] = useState(aujourdhui());
@@ -33,8 +30,17 @@ export function Scan() {
   const [erreur, setErreur] = useState("");
   const [pending, start] = useTransition();
 
-  const term = norm(q.trim());
-  const results = term ? CATALOGUE.filter((r) => norm(r.title).includes(term)) : [];
+  const { results, loading, error, term } = useTmdbSearch(q);
+
+  /** Choisit un film et une édition, puis va chercher sa fiche TMDB complète (durée, affiche). */
+  function choisir(hit: TmdbHit, format: Format, viaRecherche: boolean) {
+    setChoix({ hit, format, film: null });
+    setParRecherche(viaRecherche);
+    setStep(1);
+    fetch(`/api/tmdb/film?id=${hit.tmdbId}`).then((r) => (r.ok ? r.json() : null)).then((film: TmdbFilm | null) => {
+      if (film) setChoix((c) => (c && c.hit.tmdbId === hit.tmdbId ? { ...c, film } : c));
+    });
+  }
 
   return (
     <>
@@ -56,23 +62,23 @@ export function Scan() {
             <div className="balayage absolute inset-x-6 h-[3px] rounded-sm bg-orange" />
           </div>
           <div className="mx-5 mt-5 flex flex-col gap-2.5">
-            <button onClick={() => { setChoix({ ...CATALOGUE[0], format: "4K UHD" }); setParRecherche(false); setStep(1); }} className={btnOrange}>Simuler un scan</button>
+            <button onClick={() => choisir(SIMULATION, "4K UHD", false)} className={btnOrange}>Simuler un scan</button>
             <button onClick={() => setStep(3)} className={btnGhost}>Le scan ne marche pas ? Cherche le film</button>
           </div>
           <div className="mx-5 mt-4 text-sm leading-normal text-doux">Ton navigateur te demandera l'accès à la caméra. Le scan fonctionne directement dans la page.</div>
         </>
       )}
 
-      {step === 1 && (
+      {step === 1 && choix && (
         <>
           <Title>Disque reconnu</Title>
           <div className="mx-5 mt-4 flex gap-4 rounded-3xl bg-carte p-[18px]">
-            <Poster title={choix.title} accent={choix.accent} sizes="96px" className="w-24 flex-none self-start rounded-[14px]" />
+            <Poster title={choix.hit.title} accent="O" posterPath={choix.film?.posterPath ?? choix.hit.posterPath} sizes="96px" className="w-24 flex-none self-start rounded-[14px]" />
             <div className="flex min-w-0 flex-col justify-center gap-1.5">
               <span className="self-start rounded-full bg-bleu px-2.5 py-1 text-xs font-bold text-encre">Correspondance trouvée</span>
-              <div className="text-xl font-semibold leading-tight">{choix.title}</div>
-              <div className="text-sm text-doux">{choix.year} · {duree(choix.runtime)} · {choix.format}</div>
-              <div className="text-[13px] text-doux">{parRecherche ? "Trouvé par la recherche" : "Code 0 24543 12345 6"}</div>
+              <div className="text-xl font-semibold leading-tight">{choix.hit.title}</div>
+              <div className="text-sm text-doux">{[choix.hit.year, choix.film?.runtime ? duree(choix.film.runtime) : null, choix.format].filter(Boolean).join(" · ")}</div>
+              <div className="text-[13px] text-doux">{parRecherche ? "Trouvé par la recherche" : "Scan simulé"}</div>
             </div>
           </div>
           <div className="mx-5 mt-3 flex flex-col gap-1.5">
@@ -86,7 +92,7 @@ export function Scan() {
           <div className="mx-5 mt-5 flex flex-col gap-2.5">
             {erreur && <div role="alert" className="rounded-2xl bg-orange p-3.5 text-[15px] font-semibold text-encre">{erreur}</div>}
             <button disabled={pending} onClick={() => start(async () => {
-              const r = await addDisc({ tmdbId: choix.tmdbId, title: choix.title, year: choix.year, runtime: choix.runtime, format: choix.format, prix, date });
+              const r = await addDisc({ tmdbId: choix.hit.tmdbId, format: choix.format, prix, date });
               if (r.error || !r.id) return setErreur("Impossible d'ajouter ce disque. Réessaie.");
               setErreur(""); setDiscId(r.id); setStep(2);
             })} className={`${btnOrange} disabled:opacity-60`}>{pending ? "Ajout…" : "Ajouter à ma collection"}</button>
@@ -95,12 +101,12 @@ export function Scan() {
         </>
       )}
 
-      {step === 2 && (
+      {step === 2 && choix && (
         <>
           <div className="mx-5 mt-6 flex min-h-[300px] flex-col justify-end gap-3 rounded-[28px] bg-orange px-6 py-7 text-encre">
             <svg aria-hidden width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" fill="#0c0910" /><path d="M19 33l9 9 17-19" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="font-display text-5xl uppercase leading-none">Ajouté à ta collection</div>
-            <div className="text-[17px] font-medium">{choix.title} · {choix.format === "4K UHD" ? "4K" : "Blu-ray"}</div>
+            <div className="text-[17px] font-medium">{choix.hit.title} · {choix.format === "4K UHD" ? "4K" : "Blu-ray"}</div>
           </div>
           <div className="mx-5 mt-4 flex flex-col gap-2.5">
             <Link href={discId ? `/disque/${discId}` : "/"} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
@@ -119,20 +125,22 @@ export function Scan() {
           </div>
           <div className="mx-5 mt-3 flex flex-col gap-2.5">
             {results.map((r) => (
-              <div key={`${r.title}${r.year}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
-                <Poster title={r.title} accent={r.accent} sizes="64px" className="w-16 flex-none rounded-[10px]" />
+              <div key={r.tmdbId} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
+                <Poster title={r.title} accent="D" posterPath={r.posterPath} sizes="64px" className="w-16 flex-none rounded-[10px]" />
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div><div className="text-lg font-semibold leading-tight">{r.title}</div><div className="text-sm text-doux">{r.year}</div></div>
+                  <div><div className="text-lg font-semibold leading-tight">{r.title}</div><div className="text-sm text-doux">{r.year ?? "Année inconnue"}</div></div>
                   <div className="flex flex-wrap gap-2">
-                    {r.editions.map((f) => (
-                      <button key={f} onClick={() => { setChoix({ ...r, format: f }); setParRecherche(true); setStep(1); }} aria-label={`${r.title}, édition ${f}`} className="min-h-11 rounded-full border-0 bg-white px-4 text-sm font-bold text-encre">{f}</button>
+                    {EDITIONS.map((f) => (
+                      <button key={f} onClick={() => choisir(r, f, true)} aria-label={`${r.title}, édition ${f}`} className="min-h-11 rounded-full border-0 bg-white px-4 text-sm font-bold text-encre">{f}</button>
                     ))}
                   </div>
                 </div>
               </div>
             ))}
           </div>
-          {results.length === 0 && <div className="mx-5 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">Aucun résultat. Essaie un autre titre.</div>}
+          {loading && <div role="status" className="mx-5 mt-3 text-sm text-doux">Recherche…</div>}
+          {error && <div role="alert" className="mx-5 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">La recherche TMDB ne répond pas. Réessaie dans un instant.</div>}
+          {!loading && !error && term.length >= 2 && results.length === 0 && <div className="mx-5 mt-3 rounded-3xl bg-carte p-5 text-base leading-snug">Aucun résultat. Essaie un autre titre.</div>}
           <div className="mx-5 mt-4"><button onClick={() => setStep(0)} className={btnGhost}>Retour au scan</button></div>
         </>
       )}
