@@ -19,16 +19,16 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <Poster title={d.title} accent={d.accent} posterPath={d.posterPath} priority className="w-[72%] rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="text-[15px] font-semibold text-clair">{[d.director, d.year || null, d.runtime ? duree(d.runtime) : null].filter(Boolean).join(" · ")}</div>
-          {d.rating !== null && d.watched ? (
+          {d.rating !== null ? (
             <>
               <div className="flex items-center gap-3">
                 <span className="text-[28px] leading-none tracking-[.05em]">{etoiles(d.rating)}</span>
                 <span className="font-display text-[28px] leading-none">{nombre(d.rating, 1)}</span>
               </div>
-              <div className="text-sm text-doux">Ta note sur Letterboxd. Vu le {dateFr(d.watched)}.</div>
+              <div className="text-sm text-doux">Ta note sur Letterboxd.{d.watched ? ` Vu le ${dateFr(d.watched)}.` : ""}</div>
             </>
           ) : (
-            <div className="text-sm text-doux">Pas encore vu sur Letterboxd.</div>
+            <div className="text-sm text-doux">{d.seen ? (d.watched ? `Vu le ${dateFr(d.watched)}.` : "Vu sur Letterboxd, sans note ni date.") : "Pas encore vu sur Letterboxd."}</div>
           )}
         </div>
       </div>

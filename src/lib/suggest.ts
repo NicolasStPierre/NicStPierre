@@ -43,7 +43,7 @@ const TEMPLATES: Template[] = [
     title: "Pas revus depuis 2 ans",
     films: pool.filter((d) => d.watched && annee(d.watched) <= year - 2),
   }),
-  (pool) => ({ title: "Dans ta pile, pas encore vus", films: pool.filter((d) => !d.watched) }),
+  (pool) => ({ title: "Dans ta pile, pas encore vus", films: pool.filter((d) => !d.seen) }),
   (pool, _a, rand) => {
     const dirs = [...new Set(pool.map((d) => d.director))].filter((n) => pool.filter((d) => d.director === n).length >= 3);
     if (!dirs.length) return null;
@@ -74,8 +74,9 @@ export function buildRows(all: Disc[], seed: number, year: number, count = 4): R
 export interface Hero { disc: Disc; line: string; meta: string }
 
 function accroche(d: Disc, year: number): string {
-  if (d.watched && (d.rating ?? 0) >= 5) return "Tu lui avais donné 5 étoiles. Il se revoit autrement.";
+  if (d.seen && (d.rating ?? 0) >= 5) return "Tu lui avais donné 5 étoiles. Il se revoit autrement.";
   if (d.watched) return `Tu ne l'as pas revu depuis ${annee(d.watched)}. Il attend une revoyure.`;
+  if (d.seen) return "Tu l'as déjà vu. Il attend une revoyure.";
   if (d.moods.includes("pluie")) return "Néons et silence, la recette que tu aimes.";
   if (d.moods.includes("adrénaline")) return "Deux heures sans respirer. Il dort dans ta pile.";
   return `Dans ta pile depuis ${annee(d.purchased)}. C'est peut-être ce soir.`;
@@ -87,6 +88,6 @@ export function heroes(all: Disc[], seed: number, year: number): Hero[] {
   return shuffle(all.filter((d) => suggestible(d, year)), rand).map((disc) => ({
     disc,
     line: accroche(disc, year),
-    meta: [disc.format, disc.year, duree(disc.runtime), disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : "Pas encore vu"].join(" · "),
+    meta: [disc.format, disc.year, duree(disc.runtime), disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].join(" · "),
   }));
 }

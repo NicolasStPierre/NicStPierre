@@ -3,6 +3,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "./supabase/server";
 import { parsePrix } from "./format";
+import { importerDeadMedia, importExportBatch, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
+import type { DeadRow } from "./deadmedia";
+import type { LbEntry } from "./letterboxd";
 import { movieDetails } from "./tmdb";
 import type { Format } from "./types";
 
@@ -75,4 +78,65 @@ export async function toggleWish(filmId: string, on: boolean): Promise<{ error?:
   if (r.error) return { error: r.error.message };
   revalidatePath("/", "layout");
   return {};
+}
+
+async function utilisateur() {
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getUser();
+  return data.user ? { sb, userId: data.user.id } : null;
+}
+
+export async function saveSettings(i: { rssUrl: string; gaston: number; netflix: number }): Promise<{ error?: string }> {
+  const u = await utilisateur();
+  if (!u) return { error: "Non connecté." };
+  const rss = i.rssUrl.trim();
+  if (rss && !/^https:\/\/letterboxd\.com\/[A-Za-z0-9_-]+\/rss\/?$/.test(rss)) return { error: "L'adresse du flux doit ressembler à https://letterboxd.com/ton-nom/rss/" };
+  if (![i.gaston, i.netflix].every((n) => Number.isFinite(n) && n >= 0 && n < 1000)) return { error: "Les montants doivent être entre 0 et 999." };
+  const { error } = await u.sb.from("settings").upsert({ user_id: u.userId, letterboxd_rss_url: rss || null, gaston_monthly: i.gaston, netflix_monthly: i.netflix, updated_at: new Date().toISOString() });
+  if (error) return { error: "Enregistrement impossible." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function syncNow(): Promise<{ resume?: SyncResume; error?: string }> {
+  const u = await utilisateur();
+  if (!u) return { error: "Non connecté." };
+  const { data } = await u.sb.from("settings").select("letterboxd_rss_url").maybeSingle();
+  if (!data?.letterboxd_rss_url) return { error: "Aucun flux Letterboxd enregistré." };
+  try {
+    const resume = await syncRss(u.sb, u.userId, data.letterboxd_rss_url);
+    revalidatePath("/", "layout");
+    return { resume };
+  } catch (e) {
+    return { error: e instanceof Error && e.message.startsWith("Letterboxd") ? "Letterboxd ne répond pas. Réessaie plus tard." : "La synchronisation a échoué." };
+  }
+}
+
+export async function importLetterboxdBatch(entries: LbEntry[]): Promise<ResumeExport & { error?: string }> {
+  const vide = { ajoutees: 0, doublons: 0, introuvables: [] as string[] };
+  const u = await utilisateur();
+  if (!u) return { ...vide, error: "Non connecté." };
+  const lot = entries.slice(0, 20).filter((e) => typeof e.title === "string" && e.title.length < 300);
+  try {
+    const r = await importExportBatch(u.sb, u.userId, lot);
+    revalidatePath("/", "layout");
+    return r;
+  } catch {
+    return { ...vide, introuvables: lot.map((e) => e.title), error: "Lot échoué." };
+  }
+}
+
+export async function proposerDeadMediaAction(rows: DeadRow[]): Promise<Proposition[]> {
+  const u = await utilisateur();
+  if (!u) return [];
+  return proposerDeadMedia(rows.slice(0, 10));
+}
+
+export async function commitDeadMedia(items: DisqueAImporter[]): Promise<ResumeDead> {
+  const u = await utilisateur();
+  if (!u) return { ajoutes: 0, doublons: 0, echecs: items.length };
+  const lot = items.slice(0, 10).filter((i) => Number.isInteger(i.tmdbId) && (i.format === "4K UHD" || i.format === "Blu-ray"));
+  const r = await importerDeadMedia(u.sb, u.userId, lot);
+  revalidatePath("/", "layout");
+  return r;
 }

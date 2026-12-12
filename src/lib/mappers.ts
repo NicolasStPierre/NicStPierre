@@ -52,7 +52,7 @@ export function toDisc(r: DiscRow): Disc {
     id: r.id, filmId: r.film_id,
     title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genres, moods: moodsOf(genres), format: r.format, accent: accentOf(f?.tmdb_id ?? 0),
-    price: num(r.price) ?? 0, purchased: r.purchased_on, watched: seen.watched, rating: seen.rating,
+    price: num(r.price) ?? 0, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating,
     ratio: r.aspect_ratio ?? "", hdr: r.hdr ?? "", sound: r.sound ?? "", subs: r.subtitles ?? "", region: r.region ?? "", bonus: r.extras ?? "",
     synopsis: f?.overview ?? undefined, posterPath: f?.poster_path, backdropPath: f?.backdrop_path,
   };

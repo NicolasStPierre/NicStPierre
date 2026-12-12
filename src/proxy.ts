@@ -16,7 +16,7 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const publique = path.startsWith("/connexion") || path.startsWith("/auth");
+  const publique = path.startsWith("/connexion") || path.startsWith("/auth") || path.startsWith("/api/cron"); // /api/cron a son propre secret
   if (!data?.claims && !publique) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
