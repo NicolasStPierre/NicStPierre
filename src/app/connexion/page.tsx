@@ -3,6 +3,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { Title } from "@/components/Ui";
+import { entrerInvite } from "@/lib/actions";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 function Formulaire() {
@@ -41,6 +42,13 @@ function Formulaire() {
           </button>
         </form>
       )}
+      <div className="mx-5 lg:mx-0 mt-8 flex flex-col gap-3 rounded-3xl bg-carte p-5">
+        <div className="text-lg font-semibold">Pas Nicolas ?</div>
+        <div className="text-base leading-normal text-clair">Entre comme invité pour parcourir la collection : les titres, les affiches et les formats. Rien de personnel n'y apparaît.</div>
+        <form action={entrerInvite}>
+          <button type="submit" className="min-h-[52px] w-full rounded-full border-2 border-trait bg-transparent text-[17px] font-semibold text-white">Entrer comme invité</button>
+        </form>
+      </div>
     </>
   );
 }

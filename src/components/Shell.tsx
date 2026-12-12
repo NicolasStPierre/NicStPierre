@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { quitterInvite } from "@/lib/actions";
 import { IconBarcode } from "./Icons";
 import { TABS } from "./TabBar";
 
 /** Pages qui profitent de toute la largeur sur ordinateur ; les autres restent en colonne centrée. */
 const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p === "/wishlist" || p.startsWith("/disque");
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, invite = false }: { children: ReactNode; invite?: boolean }) {
   const path = usePathname();
   const connexion = path.startsWith("/connexion");
   return (
@@ -24,15 +25,21 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className="font-display text-[26px] uppercase leading-none tracking-[.03em]">Gaston Club</span>
           </Link>
           <nav aria-label="Navigation principale" className="flex flex-none gap-1.5">
-            {TABS.map((t) => (
+            {(invite ? TABS.slice(0, 1) : TABS).map((t) => (
               <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}
                 className={`flex min-h-11 items-center rounded-full px-5 text-base font-semibold ${t.match(path) ? "bg-jaune text-encre" : "text-doux"}`}>{t.label}</Link>
             ))}
           </nav>
           <div className="flex-1" />
-          <Link href="/ajouter" className="flex min-h-12 flex-none items-center gap-2.5 whitespace-nowrap rounded-full bg-orange px-[22px] text-base font-bold text-encre">
-            <IconBarcode size={20} />Ajouter un disque
-          </Link>
+          {invite ? (
+            <form action={quitterInvite}>
+              <button type="submit" className="flex min-h-12 flex-none items-center whitespace-nowrap rounded-full border-2 border-trait bg-transparent px-[22px] text-base font-semibold text-white">Profil invité · Quitter</button>
+            </form>
+          ) : (
+            <Link href="/ajouter" className="flex min-h-12 flex-none items-center gap-2.5 whitespace-nowrap rounded-full bg-orange px-[22px] text-base font-bold text-encre">
+              <IconBarcode size={20} />Ajouter un disque
+            </Link>
+          )}
         </header>
       )}
       <div className={`relative z-[1] mx-auto flex min-h-dvh max-w-[430px] flex-col pb-[calc(72px+env(safe-area-inset-bottom))] lg:min-h-[calc(100dvh-76px)] lg:pb-0 ${connexion ? "" : "lg:w-full"} ${LARGE(path) ? "lg:max-w-[1280px] lg:px-12" : "lg:max-w-[760px]"}`}>

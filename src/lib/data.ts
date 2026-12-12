@@ -1,5 +1,7 @@
 import "server-only";
 import { toDisc, toFeedPost, toSettings, toWish, type DiscRow, type FeedRow, type WishRow } from "./mappers";
+import { estInvite, pourInvite } from "./profil";
+import { supabaseAdmin } from "./supabase/admin";
 import { supabaseServer } from "./supabase/server";
 import type { Disc, FeedPost, Settings, WishItem } from "./types";
 
@@ -8,6 +10,12 @@ const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
 const DISC = `*, films!discs_film_id_fkey(*, letterboxd_entries(rating, watched_on, rewatch)), disc_films(position, films(*, letterboxd_entries(rating, watched_on, rewatch)))`;
 
 export async function getDiscs(): Promise<Disc[]> {
+  if (await estInvite()) {
+    // Profil invité : lecture avec la clé service role, mais seulement le catalogue, nettoyé de toute donnée personnelle.
+    const { data, error } = await supabaseAdmin().from("discs").select(DISC).order("purchased_on", { ascending: false });
+    if (error) throw new Error(`discs: ${error.message}`);
+    return (data as unknown as DiscRow[]).map((r) => pourInvite(toDisc(r)));
+  }
   const sb = await supabaseServer();
   const { data, error } = await sb.from("discs").select(DISC).order("purchased_on", { ascending: false });
   if (error) throw new Error(`discs: ${error.message}`);
@@ -16,6 +24,11 @@ export async function getDiscs(): Promise<Disc[]> {
 
 export async function getDisc(id: string): Promise<Disc | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (await estInvite()) {
+    const { data, error } = await supabaseAdmin().from("discs").select(DISC).eq("id", id).maybeSingle();
+    if (error) throw new Error(`disc: ${error.message}`);
+    return data ? pourInvite(toDisc(data as unknown as DiscRow)) : null;
+  }
   const sb = await supabaseServer();
   const { data, error } = await sb.from("discs").select(DISC).eq("id", id).maybeSingle();
   if (error) throw new Error(`disc: ${error.message}`);

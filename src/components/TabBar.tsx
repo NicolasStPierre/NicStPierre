@@ -11,9 +11,9 @@ export const TABS = [
   { href: "/feed", label: "Feed", icon: <IconFeed />, match: (p: string) => p.startsWith("/feed") },
 ];
 
-export function TabBar() {
+export function TabBar({ invite = false }: { invite?: boolean }) {
   const path = usePathname();
-  if (path.startsWith("/connexion")) return null;
+  if (path.startsWith("/connexion") || invite) return null;
   return (
     <nav
       aria-label="Navigation"

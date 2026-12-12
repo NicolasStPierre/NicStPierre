@@ -5,10 +5,12 @@ import { BackHeader, BtnGhost, Row } from "@/components/Ui";
 import { dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
 import { RatioEditor } from "@/components/RatioEditor";
 import { getDisc } from "@/lib/data";
+import { estInvite } from "@/lib/profil";
 
 export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
   const d = await getDisc((await params).id);
   if (!d) notFound();
+  const invite = await estInvite();
   return (
     <>
       <BackHeader href="/" ariaLabel="Retour à l'accueil">
@@ -20,7 +22,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <Poster title={d.title} accent={d.accent} posterPath={d.posterPath} priority className="w-[72%] lg:w-full rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="text-[15px] font-semibold text-clair">{[d.director, d.year || null, d.runtime ? duree(d.runtime) : null].filter(Boolean).join(" · ")}</div>
-          {d.rating !== null ? (
+          {invite ? null : d.rating !== null ? (
             <>
               <div className="flex items-center gap-3">
                 <span className="text-[28px] leading-none tracking-[.05em]">{etoiles(d.rating)}</span>
@@ -50,7 +52,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
                 <div className="text-base font-semibold leading-tight">{c.title}</div>
                 <div className="text-[13px] text-doux">{[c.year || null, c.runtime ? duree(c.runtime) : null].filter(Boolean).join(" · ")}</div>
               </div>
-              <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-bold ${c.seen ? "bg-white text-encre" : "bg-orange text-encre"}`}>{c.seen ? "Vu" : "À voir"}</span>
+              {!invite && <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-bold ${c.seen ? "bg-white text-encre" : "bg-orange text-encre"}`}>{c.seen ? "Vu" : "À voir"}</span>}
             </div>
           ))}
         </div>
@@ -59,7 +61,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Sur ce disque</div>
         <Row k="Format" v={d.format} />
-        <Row k="Ratio" v={<RatioEditor discId={d.id} ratio={d.ratio} />} />
+        <Row k="Ratio" v={invite ? (d.ratio || "Non renseigné") : <RatioEditor discId={d.id} ratio={d.ratio} />} />
         <Row k="HDR" v={d.hdr || "Non renseigné"} />
         <Row k="Son" v={d.sound || "Non renseigné"} />
         <Row k="Sous-titres" v={d.subs || "Non renseigné"} />
@@ -67,17 +69,17 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <Row k="Bonus" v={d.bonus || "Non renseigné"} />
       </div>
 
-      <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
+      {!invite && <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Ta copie</div>
         <Row k="Acheté le" v={dateFr(d.purchased)} />
         <Row k="Prix payé" v={d.price ? dollars(d.price) : "Non renseigné"} />
-      </div>
+      </div>}
 
       </div>
       </div>
 
       <div className="mx-5 lg:mx-0 mt-5"><BtnGhost href="/">Retour à l'accueil</BtnGhost></div>
-      <Footer />
+      <Footer invite={invite} />
     </>
   );
 }

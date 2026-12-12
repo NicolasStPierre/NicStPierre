@@ -16,14 +16,22 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
+  // Profil invité : seulement l'accueil et les fiches de disques.
+  const invite = request.cookies.get("gc_profil")?.value === "invite";
+  if (invite && !(path === "/" || path.startsWith("/disque/") || path.startsWith("/connexion") || path.startsWith("/auth"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   const publique = path.startsWith("/connexion") || path.startsWith("/auth") || path.startsWith("/api/cron"); // /api/cron a son propre secret
-  if (!data?.claims && !publique) {
+  if (!data?.claims && !publique && !invite) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (data?.claims && path.startsWith("/connexion")) {
+  if (data?.claims && !invite && path.startsWith("/connexion")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);

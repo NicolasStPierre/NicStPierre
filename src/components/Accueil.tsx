@@ -12,7 +12,7 @@ import type { Disc } from "@/lib/types";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }) {
+export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; semaines: number; invite?: boolean }) {
   const [q, setQ] = useState("");
   const [seed, setSeed] = useState<number | null>(null); // tiré au hasard à chaque visite, côté client
   const [idea, setIdea] = useState(0);
@@ -20,8 +20,8 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
 
   const year = new Date().getFullYear();
   const films = useMemo(() => parFilm(discs), [discs]); // un tuile par film, compilations dépliées
-  const hero = useMemo(() => (seed === null ? [] : heroes(films, seed, year)), [films, seed, year]);
-  const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year)), [films, seed, year]);
+  const hero = useMemo(() => (seed === null ? [] : heroes(films, seed, year, { invite })), [films, seed, year, invite]);
+  const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year, 4, { invite })), [films, seed, year, invite]);
   // Les films vus cette année ne sont jamais suggérés, mais ils restent visibles sur l'étagère.
   const vusAnnee = useMemo(() => films.filter((d) => d.watched && annee(d.watched) === year).sort((a, b) => (b.watched ?? "").localeCompare(a.watched ?? "")), [films, year]);
   const h = hero.length ? hero[idea % hero.length] : null;
@@ -33,27 +33,27 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
     <>
       <div className="flex items-center justify-between px-5 lg:hidden py-3">
         <Logo as="h1" />
-        <Link href="/stats" className="flex min-h-11 items-center rounded-full bg-carte px-3.5 text-sm font-semibold">{semaines} sem. de stock</Link>
+        {invite ? <span className="rounded-full bg-carte px-3.5 py-2.5 text-sm font-semibold">Profil invité</span> : <Link href="/stats" className="flex min-h-11 items-center rounded-full bg-carte px-3.5 text-sm font-semibold">{semaines} sem. de stock</Link>}
       </div>
 
       <div className="relative mx-5 lg:mx-0 mt-1.5">
         <span className="absolute left-4 top-[14px]"><IconSearch /></span>
         <input
           type="text" value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Un titre, un réalisateur" aria-label="Chercher dans ta collection"
+          placeholder="Un titre, un réalisateur" aria-label="Chercher dans la collection"
           className="h-[50px] w-full lg:max-w-[520px] rounded-2xl border-2 border-trait bg-carte pr-4 pl-12 text-[17px] text-white"
         />
       </div>
 
       {discs.length === 0 ? (
         <div className="mx-5 lg:mx-0 mt-5 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
-          <div className="text-lg font-semibold leading-snug">Ton étagère est vide.</div>
-          <div className="text-base leading-normal text-clair">Scanne un premier disque, ou importe ta collection Dead Media.</div>
-          <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter un disque</Link>
+          <div className="text-lg font-semibold leading-snug">{invite ? "La collection est vide." : "Ton étagère est vide."}</div>
+          {!invite && <><div className="text-base leading-normal text-clair">Scanne un premier disque, ou importe ta collection Dead Media.</div>
+          <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter un disque</Link></>}
         </div>
       ) : term ? (
         <>
-          <h2 className="mx-5 lg:mx-0 mt-7 mb-0 text-xl font-bold">Dans ton étagère</h2>
+          <h2 className="mx-5 lg:mx-0 mt-7 mb-0 text-xl font-bold">{invite ? "Dans la collection" : "Dans ton étagère"}</h2>
           <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
             {results.map((r) => {
               const l = look(r.accent);
@@ -72,7 +72,7 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
           {results.length === 0 && (
             <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
               <div className="text-lg font-semibold leading-snug">Rien sur ton étagère pour « {q.trim()} ».</div>
-              <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter ce disque</Link>
+              {!invite && <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter ce disque</Link>}
             </div>
           )}
         </>
@@ -114,11 +114,11 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
             )}
           </div>
 
-          <Link href="/ajouter" className="mx-5 lg:mx-0 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
+          {!invite && <Link href="/ajouter" className="mx-5 lg:mx-0 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
             <IconBarcode size={26} />
             <div className="flex-1 text-base font-semibold leading-snug">Un nouveau disque ? Scanne son code-barres.</div>
             <IconNext color="#cfcbd0" />
-          </Link>
+          </Link>}
 
           <div className="mx-5 lg:mx-0 mt-[26px] flex items-center justify-between gap-3">
             <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase lg:tracking-[.02em]">Pour ce soir</h2>
@@ -157,7 +157,7 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
           </div>
         </div>
       )}
-      <Footer />
+      <Footer invite={invite} />
     </>
   );
 }

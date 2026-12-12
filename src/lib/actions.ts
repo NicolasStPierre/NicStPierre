@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "./supabase/server";
@@ -13,6 +14,19 @@ import type { Format } from "./types";
 export async function signOut() {
   const sb = await supabaseServer();
   await sb.auth.signOut();
+  (await cookies()).delete("gc_profil");
+  redirect("/connexion");
+}
+
+/** Profil invité : on voit la collection, sans prix, sans notes, sans wishlist ni stats. */
+export async function entrerInvite() {
+  (await cookies()).set("gc_profil", "invite", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
+  redirect("/");
+}
+
+/** Quitte le profil invité (retour au profil de Nicolas, avec connexion si besoin). */
+export async function quitterInvite() {
+  (await cookies()).delete("gc_profil");
   redirect("/connexion");
 }
 

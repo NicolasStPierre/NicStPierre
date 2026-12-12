@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Grain } from "@/components/Grain";
+import { estInvite } from "@/lib/profil";
 import { Shell } from "@/components/Shell";
 import { TabBar } from "@/components/TabBar";
 import "./globals.css";
@@ -20,13 +21,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const invite = await estInvite();
   return (
     <html lang="fr">
       <body className="min-h-dvh bg-fond text-white antialiased">
         <Grain />
-        <Shell>{children}</Shell>
-        <TabBar />
+        <Shell invite={invite}>{children}</Shell>
+        <TabBar invite={invite} />
       </body>
     </html>
   );
