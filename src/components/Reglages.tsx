@@ -35,6 +35,10 @@ export function Reglages({ settings }: { settings: Settings }) {
 function Compte({ settings }: { settings: Settings }) {
   const [rss, setRss] = useState(settings.letterboxdRssUrl ?? "");
   const [netflix, setNetflix] = useState(String(settings.netflixMonthly));
+  const [revente, setRevente] = useState(String(settings.resalePct));
+  const [vues, setVues] = useState(String(settings.lifetimeViews));
+  const [lecteur, setLecteur] = useState(String(settings.playerPrice));
+  const [dureeLecteur, setDureeLecteur] = useState(String(settings.playerMonths));
   const [msg, setMsg] = useState("");
   const [sync, setSync] = useState("");
   const [calc, setCalc] = useState("");
@@ -48,7 +52,17 @@ function Compte({ settings }: { settings: Settings }) {
       <input id="rss" type="url" value={rss} onChange={(e) => setRss(e.target.value)} placeholder="https://letterboxd.com/ton-nom/rss/" className={champ} />
       <label htmlFor="netflix" className="text-sm text-doux">Coût mensuel de Netflix ($)</label>
       <input id="netflix" inputMode="decimal" value={netflix} onChange={(e) => setNetflix(e.target.value)} className={champ} />
-      <button disabled={pending} className={btn} onClick={() => start(async () => { const r = await saveSettings({ rssUrl: rss, gaston: settings.gastonMonthly, netflix: num(netflix) }); setMsg(r.error ?? "Enregistré."); })}>Enregistrer</button>
+      <hr className="w-full border-trait" />
+      <div className="text-sm leading-snug text-doux">Hypothèses pour « Ce que ça te coûte » (page Stats).</div>
+      <label htmlFor="revente" className="text-sm text-doux">Valeur de revente d'un disque (% du prix payé)</label>
+      <input id="revente" inputMode="decimal" value={revente} onChange={(e) => setRevente(e.target.value)} className={champ} />
+      <label htmlFor="vues" className="text-sm text-doux">Visionnements d'un disque sur sa vie (moyenne)</label>
+      <input id="vues" inputMode="decimal" value={vues} onChange={(e) => setVues(e.target.value)} className={champ} />
+      <label htmlFor="lecteur" className="text-sm text-doux">Prix de ton lecteur Blu-ray / 4K ($, 0 si tu l'avais déjà)</label>
+      <input id="lecteur" inputMode="decimal" value={lecteur} onChange={(e) => setLecteur(e.target.value)} className={champ} />
+      <label htmlFor="dureeLecteur" className="text-sm text-doux">Durée de vie du lecteur (mois)</label>
+      <input id="dureeLecteur" inputMode="numeric" value={dureeLecteur} onChange={(e) => setDureeLecteur(e.target.value)} className={champ} />
+      <button disabled={pending} className={btn} onClick={() => start(async () => { const r = await saveSettings({ rssUrl: rss, gaston: settings.gastonMonthly, netflix: num(netflix), resalePct: num(revente), lifetimeViews: num(vues), playerPrice: num(lecteur), playerMonths: Math.round(num(dureeLecteur)) }); setMsg(r.error ?? "Enregistré."); })}>Enregistrer</button>
       {msg && <div role="status" className="text-sm text-clair">{msg}</div>}
       <hr className="w-full border-trait" />
       <div className="text-sm leading-snug text-doux">La synchronisation tourne toute seule toutes les heures. Tu peux aussi la lancer maintenant.</div>

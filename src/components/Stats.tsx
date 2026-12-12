@@ -6,7 +6,7 @@ import { Title } from "@/components/Ui";
 import { dollars, nombre } from "@/lib/format";
 import { SEMAINES_PAR_MOIS } from "@/lib/stats";
 
-interface Props { stock: { films: number; heures: number; semaines: number }; depense: number; nbDisques: number; cout: { prix: number; rythme: number; parMois: number }; netflix: number }
+interface Props { stock: { films: number; heures: number; semaines: number }; depense: number; nbDisques: number; cout: { prix: number; revente: number; parVisionnement: number; rythme: number; lecteur: number; parMois: number }; netflix: number }
 
 export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
   const [m, setM] = useState(1);
@@ -30,7 +30,7 @@ export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
         <div className="text-[13px] font-bold uppercase tracking-[.1em]">Regarder tes films en Blu-ray</div>
         <div className="flex items-baseline gap-2.5"><span className="font-display text-[80px] leading-none">{dollars(cout.parMois)}</span><span className="text-xl font-semibold">par mois</span></div>
         <div className="text-[15px] font-medium">Soit {dollars(cout.parMois * 12)} par année</div>
-        <div className="mt-1 text-[13px] font-medium leading-snug">{dollars(cout.prix)} par disque en moyenne × {nombre(Math.round(cout.rythme * 10) / 10)} film{cout.rythme >= 2 ? "s" : ""} regardé{cout.rythme >= 2 ? "s" : ""} par mois</div>
+        <div className="mt-1 text-[13px] font-medium leading-snug">{nombre(Math.round(cout.rythme * 10) / 10)} film{cout.rythme >= 2 ? "s" : ""} par mois × {dollars(cout.parVisionnement)} par visionnement ({dollars(cout.prix)} − {dollars(cout.revente)} de revente, étalés sur la vie du disque){cout.lecteur > 0 ? ` + ${dollars(cout.lecteur)} pour le lecteur` : ""}</div>
       </div>
       <div className="mx-5 mt-2.5 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
         <div className="text-base font-semibold leading-snug">Dépensé<br />en tout</div>

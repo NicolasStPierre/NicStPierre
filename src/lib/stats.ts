@@ -30,8 +30,15 @@ export function filmsParMois(dates: string[], today = new Date()): number {
   return t.length / mois;
 }
 
-/** « Ça te coûterait tant par mois » : prix moyen d'un disque × films regardés par mois. */
-export function coutParMois(discs: Disc[], dates: string[], today = new Date()) {
+export interface Hypotheses { resalePct: number; lifetimeViews: number; playerPrice: number; playerMonths: number }
+
+/** « Ça te coûterait tant par mois » : un disque est un actif qui s'amortit.
+ *  coût d'un visionnement = (prix moyen − valeur de revente) ÷ visionnements sur la vie du disque
+ *  coût mensuel = coût d'un visionnement × films regardés par mois + lecteur amorti. */
+export function coutParMois(discs: Disc[], dates: string[], h: Hypotheses, today = new Date()) {
   const prix = prixMoyen(discs), rythme = filmsParMois(dates, today);
-  return { prix, rythme, parMois: prix * rythme };
+  const revente = prix * (h.resalePct / 100);
+  const parVisionnement = (prix - revente) / Math.max(h.lifetimeViews, 1);
+  const lecteur = h.playerPrice / Math.max(h.playerMonths, 1);
+  return { prix, revente, parVisionnement, rythme, lecteur, parMois: parVisionnement * rythme + lecteur };
 }

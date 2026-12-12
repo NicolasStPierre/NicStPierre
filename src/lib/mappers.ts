@@ -73,8 +73,9 @@ export function toWish(r: WishRow): WishItem {
   return item;
 }
 
-export const toSettings = (r: { gaston_monthly: number | string; netflix_monthly: number | string; letterboxd_rss_url: string | null } | null): Settings => ({
+export const toSettings = (r: { gaston_monthly: number | string; netflix_monthly: number | string; letterboxd_rss_url: string | null; resale_pct?: number | string; lifetime_views?: number | string; player_price?: number | string; player_months?: number | string } | null): Settings => ({
   gastonMonthly: num(r?.gaston_monthly) ?? 17, netflixMonthly: num(r?.netflix_monthly) ?? 18, letterboxdRssUrl: r?.letterboxd_rss_url ?? null,
+  resalePct: num(r?.resale_pct) ?? 30, lifetimeViews: num(r?.lifetime_views) ?? 3, playerPrice: num(r?.player_price) ?? 0, playerMonths: num(r?.player_months) ?? 84,
 });
 
 const LETTERBOXD = { letter: "L", accent: "L" as FeedPost["accent"], tag: "Letterboxd" };
