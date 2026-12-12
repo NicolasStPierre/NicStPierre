@@ -56,8 +56,6 @@ function Compte({ settings }: { settings: Settings }) {
       <div className="text-sm leading-snug text-doux">Hypothèses pour « Ce que ça te coûte » (page Stats).</div>
       <label htmlFor="revente" className="text-sm text-doux">Valeur de revente d'un disque (% du prix payé)</label>
       <input id="revente" inputMode="decimal" value={revente} onChange={(e) => setRevente(e.target.value)} className={champ} />
-      <label htmlFor="vues" className="text-sm text-doux">Visionnements d'un disque sur sa vie (moyenne)</label>
-      <input id="vues" inputMode="decimal" value={vues} onChange={(e) => setVues(e.target.value)} className={champ} />
       <label htmlFor="lecteur" className="text-sm text-doux">Prix de ton lecteur Blu-ray / 4K ($, 0 si tu l'avais déjà)</label>
       <input id="lecteur" inputMode="decimal" value={lecteur} onChange={(e) => setLecteur(e.target.value)} className={champ} />
       <label htmlFor="dureeLecteur" className="text-sm text-doux">Durée de vie du lecteur (mois)</label>
