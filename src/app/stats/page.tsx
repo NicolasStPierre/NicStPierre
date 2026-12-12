@@ -1,7 +1,8 @@
 import { Stats } from "@/components/Stats";
-import { discs, settings } from "@/lib/sample-data";
+import { getDiscs, getSettings } from "@/lib/data";
 import { stock, totalDepense } from "@/lib/stats";
 
-export default function Page() {
-  return <Stats stock={stock(discs)} depense={totalDepense(discs)} nbDisques={discs.length} gaston={settings.gastonMonthly} netflix={settings.netflixMonthly} />;
+export default async function Page() {
+  const [discs, s] = await Promise.all([getDiscs(), getSettings()]);
+  return <Stats stock={stock(discs)} depense={totalDepense(discs)} nbDisques={discs.length} gaston={s.gastonMonthly} netflix={s.netflixMonthly} />;
 }

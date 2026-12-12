@@ -1,6 +1,7 @@
 import { Feed } from "@/components/Feed";
-import { feedPosts, wishlist } from "@/lib/sample-data";
+import { getFeed } from "@/lib/data";
 
-export default function Page() {
-  return <Feed posts={feedPosts} wishSlugs={wishlist.map((w) => w.slug)} />;
+export default async function Page() {
+  const { posts, wishFilmIds } = await getFeed();
+  return <Feed posts={posts} wishFilmIds={wishFilmIds} />;
 }

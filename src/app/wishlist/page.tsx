@@ -1,6 +1,6 @@
 import { WishlistListe } from "@/components/WishlistListe";
-import { wishlist } from "@/lib/sample-data";
+import { getWishlist } from "@/lib/data";
 
-export default function Page() {
-  return <WishlistListe items={wishlist} />;
+export default async function Page() {
+  return <WishlistListe items={await getWishlist()} />;
 }

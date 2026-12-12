@@ -2,13 +2,12 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/Footer";
 import { Poster } from "@/components/Poster";
 import { BackHeader, BtnGhost, Row } from "@/components/Ui";
-import { annee, dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
-import { discById, discs } from "@/lib/sample-data";
-
-export const generateStaticParams = () => discs.map((d) => ({ id: String(d.id) }));
+import { dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
+import { RatioEditor } from "@/components/RatioEditor";
+import { getDisc } from "@/lib/data";
 
 export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
-  const d = discById(Number((await params).id));
+  const d = await getDisc((await params).id);
   if (!d) notFound();
   return (
     <>
@@ -19,7 +18,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       <div className="mx-5 mt-1.5 flex flex-col items-center gap-4">
         <Poster title={d.title} accent={d.accent} posterPath={d.posterPath} priority className="w-[72%] rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
         <div className="flex flex-col items-center gap-2 text-center">
-          <div className="text-[15px] font-semibold text-clair">{d.director} · {d.year} · {duree(d.runtime)}</div>
+          <div className="text-[15px] font-semibold text-clair">{[d.director, d.year || null, d.runtime ? duree(d.runtime) : null].filter(Boolean).join(" · ")}</div>
           {d.rating !== null && d.watched ? (
             <>
               <div className="flex items-center gap-3">
@@ -42,18 +41,18 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Sur ce disque</div>
         <Row k="Format" v={d.format} />
-        <Row k="Ratio" v={d.ratio} />
-        <Row k="HDR" v={d.hdr} />
-        <Row k="Son" v={d.sound} />
-        <Row k="Sous-titres" v={d.subs} />
-        <Row k="Région" v={d.region} />
-        <Row k="Bonus" v={d.bonus} />
+        <Row k="Ratio" v={<RatioEditor discId={d.id} ratio={d.ratio} />} />
+        <Row k="HDR" v={d.hdr || "Non renseigné"} />
+        <Row k="Son" v={d.sound || "Non renseigné"} />
+        <Row k="Sous-titres" v={d.subs || "Non renseigné"} />
+        <Row k="Région" v={d.region || "Non renseigné"} />
+        <Row k="Bonus" v={d.bonus || "Non renseigné"} />
       </div>
 
       <div className="mx-5 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
         <div className="text-lg font-semibold">Ta copie</div>
         <Row k="Acheté le" v={dateFr(d.purchased)} />
-        <Row k="Prix payé" v={dollars(d.price)} />
+        <Row k="Prix payé" v={d.price ? dollars(d.price) : "Non renseigné"} />
       </div>
 
       <div className="mx-5 mt-5"><BtnGhost href="/">Retour à l'accueil</BtnGhost></div>

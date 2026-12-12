@@ -1,21 +1,22 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Footer } from "@/components/Footer";
 import { IconBack, IconSearch } from "@/components/Icons";
 import { Poster } from "@/components/Poster";
 import { Title } from "@/components/Ui";
+import { addDisc } from "@/lib/actions";
 import { aujourdhui, duree } from "@/lib/format";
 import type { Accent, Format } from "@/lib/types";
 
 // Catalogue d'exemple : sera remplacé par la recherche TMDB (étape 4).
-const CATALOGUE: { title: string; year: number; runtime: number; accent: Accent; editions: Format[] }[] = [
-  { title: "Blade Runner 2049", year: 2017, runtime: 164, accent: "O", editions: ["4K UHD", "Blu-ray"] },
-  { title: "Blade Runner: The Final Cut", year: 1982, runtime: 117, accent: "Y", editions: ["4K UHD"] },
-  { title: "Arrival", year: 2016, runtime: 116, accent: "D", editions: ["Blu-ray"] },
-  { title: "Sicario", year: 2015, runtime: 121, accent: "B", editions: ["Blu-ray", "4K UHD"] },
+const CATALOGUE: { tmdbId: number; title: string; year: number; runtime: number; accent: Accent; editions: Format[] }[] = [
+  { tmdbId: 335984, title: "Blade Runner 2049", year: 2017, runtime: 164, accent: "O", editions: ["4K UHD", "Blu-ray"] },
+  { tmdbId: 78, title: "Blade Runner: The Final Cut", year: 1982, runtime: 117, accent: "Y", editions: ["4K UHD"] },
+  { tmdbId: 329865, title: "Arrival", year: 2016, runtime: 116, accent: "D", editions: ["Blu-ray"] },
+  { tmdbId: 273481, title: "Sicario", year: 2015, runtime: 121, accent: "B", editions: ["Blu-ray", "4K UHD"] },
 ];
-interface Choix { title: string; year: number; runtime: number; accent: Accent; format: Format }
+interface Choix { tmdbId: number; title: string; year: number; runtime: number; accent: Accent; format: Format }
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const btnGhost = "flex min-h-[52px] w-full items-center justify-center rounded-full border-2 border-trait bg-transparent text-base font-semibold text-white";
@@ -28,6 +29,9 @@ export function Scan() {
   const [parRecherche, setParRecherche] = useState(false);
   const [prix, setPrix] = useState("");
   const [date, setDate] = useState(aujourdhui());
+  const [discId, setDiscId] = useState<string | null>(null);
+  const [erreur, setErreur] = useState("");
+  const [pending, start] = useTransition();
 
   const term = norm(q.trim());
   const results = term ? CATALOGUE.filter((r) => norm(r.title).includes(term)) : [];
@@ -80,7 +84,12 @@ export function Scan() {
             <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-[52px] rounded-[14px] border-2 border-trait bg-carte px-3.5 text-[17px] text-white [color-scheme:dark]" />
           </div>
           <div className="mx-5 mt-5 flex flex-col gap-2.5">
-            <button onClick={() => setStep(2)} className={btnOrange}>Ajouter à ma collection</button>
+            {erreur && <div role="alert" className="rounded-2xl bg-orange p-3.5 text-[15px] font-semibold text-encre">{erreur}</div>}
+            <button disabled={pending} onClick={() => start(async () => {
+              const r = await addDisc({ tmdbId: choix.tmdbId, title: choix.title, year: choix.year, runtime: choix.runtime, format: choix.format, prix, date });
+              if (r.error || !r.id) return setErreur("Impossible d'ajouter ce disque. Réessaie.");
+              setErreur(""); setDiscId(r.id); setStep(2);
+            })} className={`${btnOrange} disabled:opacity-60`}>{pending ? "Ajout…" : "Ajouter à ma collection"}</button>
             <button onClick={() => setStep(parRecherche ? 3 : 0)} className={btnGhost}>Ce n'est pas le bon film</button>
           </div>
         </>
@@ -94,8 +103,8 @@ export function Scan() {
             <div className="text-[17px] font-medium">{choix.title} · {choix.format === "4K UHD" ? "4K" : "Blu-ray"}</div>
           </div>
           <div className="mx-5 mt-4 flex flex-col gap-2.5">
-            <Link href="/disque/1" className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
-            <button onClick={() => setStep(0)} className={btnGhost}>Scanner un autre disque</button>
+            <Link href={discId ? `/disque/${discId}` : "/"} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
+            <button onClick={() => { setPrix(""); setStep(0); }} className={btnGhost}>Scanner un autre disque</button>
           </div>
         </>
       )}

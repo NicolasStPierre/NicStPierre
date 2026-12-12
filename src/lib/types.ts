@@ -2,7 +2,8 @@ export type Format = "4K UHD" | "Blu-ray";
 export type Accent = "O" | "Y" | "B" | "D";
 
 export interface Disc {
-  id: number;
+  id: string;
+  filmId: string;
   title: string;
   year: number;
   director: string;
@@ -27,7 +28,8 @@ export interface Disc {
 }
 
 export interface WishItem {
-  slug: string;
+  id: string;
+  filmId: string;
   title: string;
   year: number;
   director: string;
@@ -45,13 +47,14 @@ export interface WishItem {
 }
 
 export interface FeedPost {
-  id: number;
+  id: string;
   name: string;
   tag: string;
   letter: string;
   accent: Accent | "L";
   time: string;
   text: string;
-  film: { title: string; sub: string; accent: Accent; discId?: number; wishSlug?: string };
-  likes: number;
+  film: { filmId: string; title: string; sub: string; accent: Accent; discId?: string; wishId?: string } | null;
 }
+
+export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null }

@@ -1,0 +1,55 @@
+import "server-only";
+import { toDisc, toFeedPost, toSettings, toWish, type DiscRow, type FeedRow, type WishRow } from "./mappers";
+import { supabaseServer } from "./supabase/server";
+import type { Disc, FeedPost, Settings, WishItem } from "./types";
+
+const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
+
+export async function getDiscs(): Promise<Disc[]> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("discs").select(`*, ${FILM}`).order("purchased_on", { ascending: false });
+  if (error) throw new Error(`discs: ${error.message}`);
+  return (data as unknown as DiscRow[]).map(toDisc);
+}
+
+export async function getDisc(id: string): Promise<Disc | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("discs").select(`*, ${FILM}`).eq("id", id).maybeSingle();
+  if (error) throw new Error(`disc: ${error.message}`);
+  return data ? toDisc(data as unknown as DiscRow) : null;
+}
+
+export async function getWishlist(): Promise<WishItem[]> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("wishlist").select(`*, ${FILM}`);
+  if (error) throw new Error(`wishlist: ${error.message}`);
+  return (data as unknown as WishRow[]).map(toWish);
+}
+
+export async function getWish(id: string): Promise<WishItem | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("wishlist").select(`*, ${FILM}`).eq("id", id).maybeSingle();
+  if (error) throw new Error(`wish: ${error.message}`);
+  return data ? toWish(data as unknown as WishRow) : null;
+}
+
+export async function getSettings(): Promise<Settings> {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("settings").select("*").maybeSingle();
+  return toSettings(data);
+}
+
+export async function getFeed(): Promise<{ posts: FeedPost[]; wishFilmIds: string[] }> {
+  const sb = await supabaseServer();
+  const [feed, discs, wish] = await Promise.all([
+    sb.from("feed_posts").select(`*, ${FILM}`).order("created_at", { ascending: false }).limit(50),
+    getDiscs(),
+    getWishlist(),
+  ]);
+  if (feed.error) throw new Error(`feed: ${feed.error.message}`);
+  const dm = new Map(discs.map((d) => [d.filmId, d]));
+  const wm = new Map(wish.map((w) => [w.filmId, w]));
+  return { posts: (feed.data as unknown as FeedRow[]).map((r) => toFeedPost(r, dm, wm)), wishFilmIds: wish.map((w) => w.filmId) };
+}

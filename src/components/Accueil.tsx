@@ -42,7 +42,13 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
         />
       </div>
 
-      {term ? (
+      {discs.length === 0 ? (
+        <div className="mx-5 mt-5 flex flex-col gap-3.5 rounded-3xl bg-carte p-[22px]">
+          <div className="text-lg font-semibold leading-snug">Ton étagère est vide.</div>
+          <div className="text-base leading-normal text-clair">Scanne un premier disque, ou importe ta collection Dead Media.</div>
+          <Link href="/ajouter" className="flex min-h-[52px] items-center justify-center rounded-full bg-orange text-[17px] font-bold text-encre">Ajouter un disque</Link>
+        </div>
+      ) : term ? (
         <>
           <h2 className="mx-5 mt-7 mb-0 text-xl font-bold">Dans ton étagère</h2>
           <div className="mx-5 mt-3 flex flex-col gap-2.5">

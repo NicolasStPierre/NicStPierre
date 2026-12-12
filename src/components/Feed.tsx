@@ -1,20 +1,29 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Footer } from "@/components/Footer";
 import { IconHeart } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Poster } from "@/components/Poster";
 import { Title } from "@/components/Ui";
 import { look } from "@/lib/accent";
+import { toggleWish } from "@/lib/actions";
 import type { FeedPost } from "@/lib/types";
 
-export function Feed({ posts, wishSlugs }: { posts: FeedPost[]; wishSlugs: string[] }) {
-  const [liked, setLiked] = useState<Record<number, boolean>>({});
-  const [wish, setWish] = useState<Set<string>>(new Set(wishSlugs));
+export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: string[] }) {
+  const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const [, start] = useTransition();
+  const [wish, setWish] = useState<Set<string>>(new Set(wishFilmIds));
   const [msg, setMsg] = useState("");
 
-  const toggle = (slug: string) => setWish((s) => { const n = new Set(s); n.has(slug) ? n.delete(slug) : n.add(slug); return n; });
+  const toggle = (filmId: string) => {
+    const on = !wish.has(filmId);
+    setWish((s) => { const n = new Set(s); if (on) n.add(filmId); else n.delete(filmId); return n; });
+    start(async () => {
+      const r = await toggleWish(filmId, on);
+      if (r.error) { setWish((s) => { const n = new Set(s); if (on) n.delete(filmId); else n.add(filmId); return n; }); setMsg("Impossible de modifier la wishlist."); }
+    });
+  };
 
   return (
     <>
@@ -29,14 +38,16 @@ export function Feed({ posts, wishSlugs }: { posts: FeedPost[]; wishSlugs: strin
         <input type="text" aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" className="h-12 min-w-0 flex-1 rounded-[14px] border-2 border-trait bg-fond px-3.5 text-base text-white" />
         <button type="submit" className="min-h-12 flex-none rounded-[14px] border-0 bg-orange px-[18px] text-base font-bold text-encre">Ajouter</button>
       </form>
+      {posts.length === 0 && <div className="mx-5 mt-4 rounded-3xl bg-carte p-5 text-base leading-snug">Rien dans ton feed pour l'instant. Les publications arrivent avec l'import Letterboxd et les personnages IA.</div>}
       {msg && <div role="status" className="mx-5 mt-2 text-sm text-doux">{msg}</div>}
 
       <div className="mx-5 mt-4 flex flex-col gap-3.5">
         {posts.map((p) => {
           const l = p.accent === "L" ? { a: "#4d494f", fg: "#ffffff" } : { a: look(p.accent).a, fg: look(p.accent).fg };
           const on = !!liked[p.id];
-          const slug = p.film.wishSlug;
-          const wished = slug ? wish.has(slug) : false;
+          const film = p.film;
+          const canWish = !!film && !film.discId;
+          const wished = film ? wish.has(film.filmId) : false;
           return (
             <article key={p.id} className="flex flex-col gap-3 rounded-[22px] bg-carte p-4">
               <div className="flex items-center gap-3">
@@ -47,21 +58,23 @@ export function Feed({ posts, wishSlugs }: { posts: FeedPost[]; wishSlugs: strin
                 </div>
               </div>
               <div className="text-base leading-normal">{p.text}</div>
+              {film && (
               <div className="flex items-center gap-2.5 rounded-[14px] bg-fond p-2.5">
-                <Link href={p.film.discId ? `/disque/${p.film.discId}` : `/wishlist/${slug}`} className="flex min-w-0 flex-1 items-center gap-3">
-                  <Poster title={p.film.title} accent={p.film.accent} sizes="48px" className="w-12 flex-none rounded-lg" />
-                  <div className="min-w-0"><div className="text-base font-semibold">{p.film.title}</div><div className="mt-0.5 text-[13px] text-doux">{p.film.sub}</div></div>
+                <Link href={film.discId ? `/disque/${film.discId}` : film.wishId ? `/wishlist/${film.wishId}` : "/feed"} className="flex min-w-0 flex-1 items-center gap-3">
+                  <Poster title={film.title} accent={film.accent} sizes="48px" className="w-12 flex-none rounded-lg" />
+                  <div className="min-w-0"><div className="text-base font-semibold">{film.title}</div><div className="mt-0.5 text-[13px] text-doux">{film.sub}</div></div>
                 </Link>
-                {p.film.discId && <span className="max-w-[70px] flex-none text-right text-xs font-semibold leading-tight text-doux">Dans ta collection</span>}
-                {slug && (
-                  <button onClick={() => toggle(slug)} aria-pressed={wished} className={`min-h-11 flex-none rounded-full px-3.5 text-sm font-bold ${wished ? "border-2 border-trait bg-transparent text-white" : "border-2 border-orange bg-orange text-encre"}`}>
+                {film.discId && <span className="max-w-[70px] flex-none text-right text-xs font-semibold leading-tight text-doux">Dans ta collection</span>}
+                {canWish && (
+                  <button onClick={() => toggle(film.filmId)} aria-pressed={wished} className={`min-h-11 flex-none rounded-full px-3.5 text-sm font-bold ${wished ? "border-2 border-trait bg-transparent text-white" : "border-2 border-orange bg-orange text-encre"}`}>
                     {wished ? "Ajouté ✓" : "+ Wishlist"}
                   </button>
                 )}
               </div>
+              )}
               <div className="flex gap-2">
                 <button onClick={() => setLiked({ ...liked, [p.id]: !on })} aria-pressed={on} aria-label="J'aime" className="flex min-h-11 items-center gap-2 rounded-full border-2 border-trait bg-transparent px-4 text-[15px] font-semibold text-white">
-                  <IconHeart filled={on} />{p.likes + (on ? 1 : 0)}
+                  <IconHeart filled={on} />{on ? 1 : 0}
                 </button>
               </div>
             </article>

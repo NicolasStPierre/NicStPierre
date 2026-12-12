@@ -42,7 +42,7 @@ export function WishlistListe({ items }: { items: WishItem[] }) {
 
       <div className="mx-5 mt-3 flex flex-col gap-2.5">
         {shown.map(({ w, v }) => (
-          <Link key={w.slug} href={`/wishlist/${w.slug}`} className="flex items-center gap-3.5 rounded-[22px] bg-carte p-3.5">
+          <Link key={w.id} href={`/wishlist/${w.id}`} className="flex items-center gap-3.5 rounded-[22px] bg-carte p-3.5">
             <Poster title={w.title} accent={w.accent} posterPath={w.posterPath} sizes="64px" className="w-16 flex-none rounded-[10px]" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="text-lg font-semibold leading-tight">{w.title}</div>
@@ -52,7 +52,7 @@ export function WishlistListe({ items }: { items: WishItem[] }) {
             <div className="flex-none text-right"><div className="font-display text-4xl leading-none">{scoreFr(v.n)}</div><div className="text-xs text-doux">sur 10</div></div>
           </Link>
         ))}
-        {shown.length === 0 && <div className="rounded-3xl bg-carte p-5 text-base">Aucun film dans ce filtre.</div>}
+        {shown.length === 0 && <div className="rounded-3xl bg-carte p-5 text-base">{items.length === 0 ? "Ta wishlist est vide. Ajoute des films depuis le feed." : "Aucun film dans ce filtre."}</div>}
       </div>
       <Footer />
     </>

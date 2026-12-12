@@ -22,3 +22,10 @@ export const etoiles = (note: number) => "★".repeat(Math.floor(note)) + (note 
 export const accentFr = (iso: string) => iso;
 
 export const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+/** « 28 $ », « 28,50 » → 28.5 ; vide → null. */
+export function parsePrix(s: string): number | null {
+  const m = s.replace(/\s/g, "").replace(",", ".").match(/\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+

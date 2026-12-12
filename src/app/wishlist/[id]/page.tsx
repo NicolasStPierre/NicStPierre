@@ -3,10 +3,8 @@ import { Footer } from "@/components/Footer";
 import { Poster } from "@/components/Poster";
 import { BackHeader, BtnGhost, BtnPrimary } from "@/components/Ui";
 import { duree, etoiles, nombre } from "@/lib/format";
-import { wishBySlug, wishlist } from "@/lib/sample-data";
+import { getWish } from "@/lib/data";
 import { scoreFr, verdict } from "@/lib/scoring";
-
-export const generateStaticParams = () => wishlist.map((w) => ({ slug: w.slug }));
 
 function Critere({ n, titre, valeur, texte }: { n: number; titre: string; valeur: number | null; texte: string }) {
   return (
@@ -21,8 +19,8 @@ function Critere({ n, titre, valeur, texte }: { n: number; titre: string; valeur
   );
 }
 
-export default async function Film({ params }: { params: Promise<{ slug: string }> }) {
-  const w = wishBySlug((await params).slug);
+export default async function Film({ params }: { params: Promise<{ id: string }> }) {
+  const w = await getWish((await params).id);
   if (!w) notFound();
   const v = verdict(w);
   const vu = w.opinion !== null;
