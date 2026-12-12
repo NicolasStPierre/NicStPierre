@@ -26,7 +26,7 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
   const h = hero.length ? hero[idea % hero.length] : null;
 
   const term = norm(q.trim());
-  const results = term ? discs.filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
+  const results = term ? discs.filter((d) => norm(`${d.title} ${d.director} ${d.compilation.map((c) => c.title).join(" ")}`).includes(term)) : [];
 
   return (
     <>
@@ -61,7 +61,7 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
                   <div aria-hidden className="flex aspect-video w-24 flex-none items-center justify-center rounded-[10px] font-display text-[26px]" style={{ background: l.grad, color: l.fg }}>{letter(r.title)}</div>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="text-lg font-semibold leading-tight">{r.title}</div>
-                    <div className="text-sm text-doux">{r.year} · {r.director}</div>
+                    <div className="text-sm text-doux">{r.year} · {r.director}{r.compilation.length > 0 && ` · avec ${r.compilation.map((c) => c.title).join(", ")}`}</div>
                   </div>
                   <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{r.format}</span>
                 </Link>

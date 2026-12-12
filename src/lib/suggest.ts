@@ -52,7 +52,7 @@ const TEMPLATES: Template[] = [
     title: "Pas revus depuis 2 ans",
     films: pool.filter((d) => d.watched && annee(d.watched) <= year - 2),
   }),
-  (pool) => ({ title: "Dans ta pile, pas encore vus", films: pool.filter((d) => !d.seen) }),
+  (pool) => ({ title: "Dans ta pile, pas encore vus", films: pool.filter((d) => !d.seen || d.compilation.some((c) => !c.seen)) }),
   (pool, _a, rand) => {
     const dirs = [...new Set(pool.map((d) => d.director))].filter((n) => pool.filter((d) => d.director === n).length >= 3);
     if (!dirs.length) return null;
