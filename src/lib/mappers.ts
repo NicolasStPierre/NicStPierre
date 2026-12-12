@@ -5,7 +5,7 @@ import { scoreFr, verdict } from "./scoring";
 export interface EntryRow { rating: number | string | null; watched_on: string | null; rewatch: boolean }
 export interface FilmRow {
   id: string; tmdb_id: number; title: string; year: number | null; runtime: number | null; director: string | null;
-  genres: string[]; overview: string | null; poster_path: string | null; backdrop_path: string | null;
+  genres: string[]; overview: string | null; poster_path: string | null; backdrop_path: string | null; logo_path: string | null;
   letterboxd_entries?: EntryRow[];
 }
 export interface DiscRow {
@@ -54,7 +54,7 @@ export function toDisc(r: DiscRow): Disc {
     genres, moods: moodsOf(genres), format: r.format, accent: accentOf(f?.tmdb_id ?? 0),
     price: num(r.price) ?? 0, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating,
     ratio: r.aspect_ratio ?? "", hdr: r.hdr ?? "", sound: r.sound ?? "", subs: r.subtitles ?? "", region: r.region ?? "", bonus: r.extras ?? "",
-    synopsis: f?.overview ?? undefined, posterPath: f?.poster_path, backdropPath: f?.backdrop_path,
+    synopsis: f?.overview ?? undefined, posterPath: f?.poster_path, backdropPath: f?.backdrop_path, logoPath: f?.logo_path,
   };
 }
 

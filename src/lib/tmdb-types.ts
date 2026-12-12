@@ -14,4 +14,5 @@ export interface TmdbFilm extends TmdbHit {
   director: string | null;
   genres: string[];
   overview: string | null;
+  logoPath: string | null;
 }

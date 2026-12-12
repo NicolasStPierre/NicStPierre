@@ -21,7 +21,8 @@ async function get<T>(path: string, params: Record<string, string> = {}): Promis
 }
 
 interface RawMovie {
-  id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null;
+  id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
+  images?: { logos: { file_path: string; iso_639_1: string | null; vote_average: number; width: number }[] };
   overview?: string; runtime?: number | null; genres?: { name: string }[];
   credits?: { crew: { job: string; name: string }[] };
 }
@@ -33,6 +34,15 @@ const latin = (t: string) => /^[\p{Script=Latin}\p{N}\p{P}\p{Z}\p{S}]+$/u.test(t
 /** Titre en version originale : français pour un film français, anglais pour un film anglais, espagnol pour un film espagnol.
  *  Les alphabets que les polices de l'app ne couvrent pas (coréen, japonais, etc.) gardent le titre TMDB en français. */
 export const titreVO = (m: { title: string; original_title: string }) => (m.original_title && latin(m.original_title) ? m.original_title : m.title);
+
+/** Logo de titre : dans la langue d'origine du film d'abord, puis anglais, sans texte, français. Le mieux noté gagne. */
+export function choisirLogo(m: RawMovie): string | null {
+  const logos = m.images?.logos ?? [];
+  if (!logos.length) return null;
+  const ordre = [m.original_language ?? "", "en", null, "fr"];
+  const rang = (l: { iso_639_1: string | null }) => { const i = ordre.indexOf(l.iso_639_1 as never); return i < 0 ? 9 : i; };
+  return [...logos].sort((a, b) => rang(a) - rang(b) || b.vote_average - a.vote_average || b.width - a.width)[0].file_path;
+}
 
 const hit = (m: RawMovie): TmdbHit => ({
   tmdbId: m.id, title: titreVO(m), originalTitle: m.original_title, year: year(m.release_date), posterPath: m.poster_path, backdropPath: m.backdrop_path,
@@ -48,12 +58,12 @@ export async function searchMovies(query: string, anneeFiltre?: number | null): 
 }
 
 export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
-  const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits" });
+  const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits,images", include_image_language: "fr,en,null" });
   let overview = m.overview?.trim() || null;
   if (!overview) overview = (await get<RawMovie>(`/movie/${tmdbId}`, { language: "en-US" })).overview?.trim() || null; // synopsis de repli
   const directors = (m.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name);
   return {
     ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
-    genres: (m.genres ?? []).map((g) => g.name), overview,
+    genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m),
   };
 }

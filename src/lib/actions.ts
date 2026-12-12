@@ -29,7 +29,7 @@ async function upsertFilm(sb: Awaited<ReturnType<typeof supabaseServer>>, tmdbId
   const { data, error } = await sb
     .from("films")
     .upsert(
-      { tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath },
+      { tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath },
       { onConflict: "user_id,tmdb_id" },
     )
     .select("id")

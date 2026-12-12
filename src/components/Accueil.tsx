@@ -114,7 +114,7 @@ export function Accueil({ discs, semaines }: { discs: Disc[]; semaines: number }
                 <div className="rail">
                   {row.films.map((t) => (
                     <Link key={t.id} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col">
-                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} format={t.format} className="w-[190px] rounded-xl" />
+                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl" />
                     </Link>
                   ))}
                 </div>

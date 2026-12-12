@@ -21,7 +21,7 @@ export async function ensureFilm(sb: Sb, userId: string, tmdbId: number): Promis
   const { data, error } = await sb
     .from("films")
     .upsert(
-      { user_id: userId, tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath },
+      { user_id: userId, tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath },
       { onConflict: "user_id,tmdb_id" },
     )
     .select("id, title")

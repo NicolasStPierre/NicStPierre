@@ -26,6 +26,7 @@ export interface Disc {
   synopsis?: string;
   posterPath?: string | null; // TMDB
   backdropPath?: string | null; // TMDB
+  logoPath?: string | null; // TMDB (logo du titre)
 }
 
 export interface WishItem {

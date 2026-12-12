@@ -30,8 +30,8 @@ export function Poster({
 
 /** Image horizontale 16:9 (image de fond TMDB), avec pastille de format. Pas de titre dessous. */
 export function Backdrop({
-  title, accent, backdropPath, format, className = "", letterSize = 76, sizes = "190px",
-}: { title: string; accent: Accent; backdropPath?: string | null; format?: string; className?: string; letterSize?: number; sizes?: string }) {
+  title, accent, backdropPath, logoPath, format, className = "", letterSize = 76, sizes = "190px",
+}: { title: string; accent: Accent; backdropPath?: string | null; logoPath?: string | null; format?: string; className?: string; letterSize?: number; sizes?: string }) {
   const l = look(accent);
   return (
     <div className={`relative aspect-video overflow-hidden ${className}`} style={{ background: backdropPath ? "#0c0910" : l.grad, color: l.fg }}>
@@ -39,6 +39,18 @@ export function Backdrop({
         <Image src={`${TMDB}/w780${backdropPath}`} alt="" fill sizes={sizes} className="object-contain" />
       ) : (
         <div aria-hidden className="absolute bottom-0.5 left-2.5 font-display leading-none" style={{ fontSize: letterSize }}>{letter(title)}</div>
+      )}
+      {backdropPath && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3" style={{ background: "linear-gradient(to top, rgba(12,9,16,.88), transparent)" }} />
+      )}
+      {backdropPath && (
+        <div className="absolute inset-x-3 bottom-2 flex h-[34%] items-end justify-start">
+          {logoPath ? (
+            <Image src={`${TMDB}/${logoPath.endsWith(".svg") ? "original" : "w300"}${logoPath}`} alt={title} width={300} height={100} sizes="120px" className="max-h-full w-auto max-w-[70%] object-contain object-left-bottom drop-shadow-[0_1px_4px_rgba(0,0,0,.7)]" />
+          ) : (
+            <span className="line-clamp-2 font-display text-[15px] uppercase leading-[1.05] text-white">{title}</span>
+          )}
+        </div>
       )}
       {format && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format === "4K UHD" ? "4K" : "BD"}</span>}
     </div>
