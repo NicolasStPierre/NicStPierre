@@ -5,7 +5,6 @@ import { Backdrop, Poster } from "@/components/Poster";
 import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
-import { look, letter } from "@/lib/accent";
 import { GENRES, buildRows, heroes, parFilm } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import type { Disc } from "@/lib/types";
@@ -70,10 +69,9 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
           <h2 className="mx-5 lg:mx-0 mt-7 mb-0 text-xl font-bold">{invite ? "Dans la collection" : "Dans ton étagère"}</h2>
           <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
             {results.map((r) => {
-              const l = look(r.accent);
               return (
                 <Link key={r.id} href={`/disque/${r.id}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
-                  <div aria-hidden className="flex aspect-video w-24 flex-none items-center justify-center rounded-[10px] font-display text-[26px]" style={{ background: l.grad, color: l.fg }}>{letter(r.title)}</div>
+                  <Poster title={r.title} accent={r.accent} posterPath={r.posterPath} sizes="80px" className="w-20 flex-none rounded-[10px]" />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="text-lg font-semibold leading-tight">{r.title}</div>
                     <div className="text-sm text-doux">{r.year} · {r.director}{r.compilation.length > 0 && ` · avec ${r.compilation.map((c) => c.title).join(", ")}`}</div>
@@ -106,10 +104,10 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
           {cat ? (
             <div className="mx-5 lg:mx-0 mt-4">
               <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">{cat === "Tous" ? "Tous les films" : (GENRES[cat] ?? cat)} · {parcourir.length}</h2>
-              <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
+              <div className="mt-3 grid grid-cols-3 gap-3 lg:grid-cols-6 lg:gap-4">
                 {parcourir.map((t) => (
                   <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="block">
-                    <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-full rounded-xl" />
+                    <Poster title={t.title} accent={t.accent} posterPath={t.posterPath} sizes="(max-width: 1024px) 30vw, 200px" className="w-full rounded-xl" />
                   </Link>
                 ))}
               </div>
