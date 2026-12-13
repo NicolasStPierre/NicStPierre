@@ -6,9 +6,9 @@ import { Title } from "@/components/Ui";
 import { dollars, nombre } from "@/lib/format";
 import { SEMAINES_PAR_MOIS } from "@/lib/stats";
 
-interface Props { stock: { films: number; heures: number; semaines: number }; depense: number; nbDisques: number; cout: { prix: number; revente: number; vues: number; parVisionnement: number; rythme: number; lecteur: number; parMois: number }; netflix: number }
+interface Props { stock: { films: number; series?: number; heures: number; semaines: number }; depense: number; nbDisques: number; nbSeries?: number; cout: { prix: number; revente: number; vues: number; parVisionnement: number; rythme: number; lecteur: number; parMois: number }; netflix: number }
 
-export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
+export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix }: Props) {
   const [m, setM] = useState(1);
   const need = SEMAINES_PAR_MOIS[m];
   const ok = need <= stock.semaines;
@@ -24,7 +24,7 @@ export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
       <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-1.5 rounded-[28px] bg-jaune p-6 text-encre">
         <div className="text-[13px] font-bold uppercase tracking-[.1em]">Films à voir chez toi</div>
         <div className="flex items-baseline gap-2.5"><span className="font-display text-[120px] leading-none">{stock.semaines}</span><span className="text-[26px] font-semibold">{stock.semaines > 1 ? "semaines" : "semaine"}</span></div>
-        <div className="text-[17px] font-semibold">{stock.films} film{stock.films > 1 ? "s" : ""} · {stock.heures} h de contenu</div>
+        <div className="text-[17px] font-semibold">{stock.films} film{stock.films > 1 ? "s" : ""}{nbSeries > 0 ? ` · ${nbSeries} série${nbSeries > 1 ? "s" : ""}` : ""} · {stock.heures} h de contenu</div>
       </div>
 
       <h2 className="mx-5 lg:mx-0 mt-8 mb-3 text-[22px] font-semibold">Ce que ça te coûte</h2>
@@ -36,7 +36,7 @@ export function Stats({ stock, depense, nbDisques, cout, netflix }: Props) {
       </div>
       <div className="mx-5 lg:mx-0 mt-2.5 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
         <div className="text-base font-semibold leading-snug">Dépensé<br />en tout</div>
-        <div className="text-right"><div className="font-display text-5xl leading-none">{dollars(depense)}</div><div className="mt-1 text-[13px] text-doux">pour {nbDisques} disque{nbDisques > 1 ? "s" : ""}</div></div>
+        <div className="text-right"><div className="font-display text-5xl leading-none">{dollars(depense)}</div><div className="mt-1 text-[13px] text-doux">pour {nbDisques} disque{nbDisques > 1 ? "s" : ""}{nbSeries > 0 ? ` et ${nbSeries} coffret${nbSeries > 1 ? "s" : ""} de série` : ""}</div></div>
       </div>
 
       </div>

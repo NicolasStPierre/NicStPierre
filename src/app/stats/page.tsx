@@ -1,8 +1,8 @@
 import { Stats } from "@/components/Stats";
-import { getDatesVues, getDiscs, getSettings } from "@/lib/data";
+import { getDatesVues, getDiscs, getSeries, getSettings } from "@/lib/data";
 import { coutParMois, stock, totalDepense } from "@/lib/stats";
 
 export default async function Page() {
-  const [discs, s, dates] = await Promise.all([getDiscs(), getSettings(), getDatesVues()]);
-  return <Stats stock={stock(discs)} depense={totalDepense(discs)} nbDisques={discs.length} cout={coutParMois(discs, dates, s)} netflix={s.netflixMonthly} />;
+  const [discs, series, s, dates] = await Promise.all([getDiscs(), getSeries(), getSettings(), getDatesVues()]);
+  return <Stats stock={stock(discs, series)} depense={totalDepense(discs, series)} nbDisques={discs.length} nbSeries={series.length} cout={coutParMois(discs, dates, s, new Date(), series)} netflix={s.netflixMonthly} />;
 }
