@@ -5,7 +5,7 @@ import { Backdrop, Poster } from "@/components/Poster";
 import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
-import { GENRES, buildRows, heroes, parFilm } from "@/lib/suggest";
+import { GENRES, buildRows, formatsDe, heroes, parFilm } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import type { Disc } from "@/lib/types";
 
@@ -35,12 +35,12 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
   }, [films]);
   const parcourir = useMemo(() => {
     if (!cat) return [];
-    const l = cat === "Tous" ? films : cat === "4K UHD" ? films.filter((d) => d.format === "4K UHD") : films.filter((d) => d.genres.includes(cat));
+    const l = cat === "Tous" ? films : cat === "4K UHD" ? films.filter((d) => formatsDe(d).includes("4K UHD")) : films.filter((d) => d.genres.includes(cat));
     return [...l].sort((a, b) => a.title.localeCompare(b.title, "fr"));
   }, [films, cat]);
 
   const term = norm(q.trim());
-  const results = term ? discs.filter((d) => norm(`${d.title} ${d.director} ${d.compilation.map((c) => c.title).join(" ")}`).includes(term)) : [];
+  const results = term ? films.filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
 
   return (
     <>
@@ -70,13 +70,13 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
           <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
             {results.map((r) => {
               return (
-                <Link key={r.id} href={`/disque/${r.id}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
+                <Link key={r.id} href={`/film/${r.filmId}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
                   <Poster title={r.title} accent={r.accent} posterPath={r.posterPath} sizes="80px" className="w-20 flex-none rounded-[10px]" />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="text-lg font-semibold leading-tight">{r.title}</div>
-                    <div className="text-sm text-doux">{r.year} · {r.director}{r.compilation.length > 0 && ` · avec ${r.compilation.map((c) => c.title).join(", ")}`}</div>
+                    <div className="text-sm text-doux">{[r.year || null, r.director || null].filter(Boolean).join(" · ")}{(r.copies ?? []).some((c) => c.boxTitle) && ` · dans un coffret`}</div>
                   </div>
-                  <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{r.format}</span>
+                  <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{formatsDe(r).map((f) => (f === "4K UHD" ? "4K" : f === "DVD" ? "DVD" : "BD")).join(" · ")}</span>
                 </Link>
               );
             })}
@@ -106,7 +106,7 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
               <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">{cat === "Tous" ? "Tous les films" : (GENRES[cat] ?? cat)} · {parcourir.length}</h2>
               <div className="mt-3 grid grid-cols-3 gap-3 lg:grid-cols-6 lg:gap-4">
                 {parcourir.map((t) => (
-                  <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="block">
+                  <Link key={t.filmId} href={`/film/${t.filmId}`} aria-label={t.title} className="block">
                     <Poster title={t.title} accent={t.accent} posterPath={t.posterPath} sizes="(max-width: 1024px) 30vw, 200px" className="w-full rounded-xl" />
                   </Link>
                 ))}
@@ -122,11 +122,11 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
                 <div className="aspect-[2/3] rounded-[20px] bg-carte" />
               )}
               <div className="flex items-center gap-2 lg:hidden">
-                {h && <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{h.disc.format}</span>}
+                {h && <span className="flex-none rounded-full bg-white px-2.5 py-[5px] text-xs font-bold text-encre">{formatsDe(h.disc).join(" et ")}</span>}
                 <div className="min-w-0 text-xs font-semibold text-clair">{h ? h.meta.split(" · ").slice(1).join(" · ") : " "}</div>
               </div>
               <div className="flex gap-2 lg:hidden">
-                <Link href={h ? `/disque/${h.disc.id}` : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
+                <Link href={h ? `/film/${h.disc.filmId}` : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
                 <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-trait/90 text-[15px] font-semibold text-white">
                   <IconShuffle />Autre idée
                 </button>
@@ -138,12 +138,12 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
                 <div className="text-base font-semibold uppercase tracking-[.1em] text-doux">Pour toi ce soir</div>
                 <h1 className="m-0 font-display text-[72px] font-normal uppercase leading-none">{h.disc.title}</h1>
                 <div className="flex items-center gap-3 text-lg font-semibold text-clair">
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-encre">{h.disc.format}</span>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-encre">{formatsDe(h.disc).join(" et ")}</span>
                   {h.meta.split(" · ").slice(1).join(" · ")}
                 </div>
                 <div className="text-2xl font-medium leading-snug">{h.line}</div>
                 <div className="mt-2 flex gap-3.5">
-                  <Link href={`/disque/${h.disc.id}`} className="flex min-h-14 items-center justify-center rounded-2xl bg-white px-8 text-lg font-bold text-encre">Voir la fiche</Link>
+                  <Link href={`/film/${h.disc.filmId}`} className="flex min-h-14 items-center justify-center rounded-2xl bg-white px-8 text-lg font-bold text-encre">Voir la fiche</Link>
                   <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-0 bg-trait px-7 text-lg font-semibold text-white"><IconShuffle />Autre idée</button>
                 </div>
               </div>
@@ -170,8 +170,8 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">{row.title}</h3>
                 <div className="rail">
                   {row.films.map((t) => (
-                    <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
-                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl lg:w-[232px]" />
+                    <Link key={t.filmId} href={`/film/${t.filmId}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={formatsDe(t)} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}
                 </div>
@@ -181,8 +181,8 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">Vus cette année · {vusAnnee.length}</h3>
                 <div className="rail">
                   {vusAnnee.map((t) => (
-                    <Link key={t.filmId} href={`/disque/${t.id}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
-                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={t.format} className="w-[190px] rounded-xl lg:w-[232px]" />
+                    <Link key={t.filmId} href={`/film/${t.filmId}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                      <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={formatsDe(t)} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}
                 </div>

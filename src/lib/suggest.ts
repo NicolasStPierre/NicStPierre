@@ -1,5 +1,6 @@
 import type { Disc } from "./types";
 import { indexRejouabilite } from "./replay-index";
+import { nbFilms } from "./stats";
 import { annee, duree, nombre } from "./format";
 
 /** Générateur pseudo-aléatoire à graine : mêmes entrées, même tirage. */
@@ -75,11 +76,9 @@ const CATEGORIES: Template[] = [
   ...["Depuis 2020", "Années 2010", "Années 2000", "Années 90", "Années 80", "Avant 1980"].map((t): Template => (pool) => ({ title: t, films: pool.filter((d) => decennie(d.year) === t), chevauche: true })),
   (pool) => ({ title: "Courts, moins de 1 h 40", films: pool.filter((d) => d.runtime > 0 && d.runtime < 100), chevauche: true }),
   (pool) => ({ title: "Longs métrages, plus de 2 h 30", films: pool.filter((d) => d.runtime >= 150), chevauche: true }),
-  (pool) => ({ title: "En 4K UHD", films: pool.filter((d) => d.format === "4K UHD"), chevauche: true }),
+  (pool) => ({ title: "En 4K UHD", films: pool.filter((d) => (d.copies ?? [d]).some((c) => c.format === "4K UHD")), chevauche: true }),
   (pool) => {
-    const nb = new Map<string, number>();
-    pool.forEach((d) => nb.set(d.id, (nb.get(d.id) ?? 0) + 1));
-    return { title: "Sagas et compilations", films: pool.filter((d) => (nb.get(d.id) ?? 0) > 1), chevauche: true, bonus: 0.5 };
+    return { title: "Sagas et compilations", films: pool.filter((d) => (d.copies ?? []).some((c) => c.nbFilms > 1)), chevauche: true, bonus: 0.5 };
   },
   (pool, _a, rand) => {
     const dirs = [...new Set(pool.map((d) => d.director))].filter((n) => n && pool.filter((d) => d.director === n).length >= 2);
@@ -161,22 +160,38 @@ export function heroes(all: Disc[], seed: number, year: number, opt: Options = {
   return [...pool].sort((a, b) => (val.get(b.filmId) ?? 0) - (val.get(a.filmId) ?? 0)).map((disc) => ({
     disc,
     line: accroche(disc, !!opt.invite),
-    meta: [disc.format, disc.year, duree(disc.runtime), opt.invite ? null : disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].filter(Boolean).join(" · "),
+    meta: [formatsDe(disc).join(" et "), disc.year, duree(disc.runtime), opt.invite ? null : disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].filter(Boolean).join(" · "),
   }));
 }
 
-/** Un tuile par film : un disque compilation (Mission: Impossible, Dune 1 et 2…) donne une tuile pour chacun de ses films.
- *  Toutes pointent vers la fiche du disque. */
+/** Une tuile par film, même s'il est sur plusieurs disques (Dune en 4K et en Blu-ray) ou dans un coffret.
+ *  La tuile garde les `copies` : où le trouver, en quel format, dans quel coffret. Le coffret lui-même n'est pas un film. */
 export function parFilm(discs: Disc[]): Disc[] {
-  return discs.flatMap((d) => [
-    d,
-    ...d.compilation.map((c): Disc => ({
-      ...d, filmId: c.filmId, title: c.title, year: c.year, runtime: c.runtime, director: c.director, genres: c.genres,
-      moods: d.moods, posterPath: c.posterPath, backdropPath: c.backdropPath, logoPath: c.logoPath, synopsis: undefined,
-      rating: c.rating, views: c.views, seen: c.seen, watched: c.watched, compilation: [],
-    })),
-  ]);
+  const tuiles = new Map<string, Disc>();
+  const rang = (f: Disc["format"]) => (f === "4K UHD" ? 0 : f === "Blu-ray" ? 1 : 2);
+  const ajouter = (t: Disc, d: Disc) => {
+    const copie = { discId: d.id, format: d.format, boxTitle: d.compilation.length > 0 ? (d.boxTitle ?? d.title) : null, nbFilms: nbFilms(d) };
+    const ex = tuiles.get(t.filmId);
+    if (!ex) return tuiles.set(t.filmId, { ...t, copies: [copie] });
+    const copies = [...(ex.copies ?? []), copie].sort((a, b) => rang(a.format) - rang(b.format));
+    // la tuile prend le meilleur format et la fiche la plus riche
+    tuiles.set(t.filmId, { ...ex, copies, format: copies[0].format, posterPath: ex.posterPath ?? t.posterPath, backdropPath: ex.backdropPath ?? t.backdropPath, logoPath: ex.logoPath ?? t.logoPath, synopsis: ex.synopsis ?? t.synopsis });
+  };
+  for (const d of discs) {
+    if (!d.mainIsBox) ajouter(d, d);
+    for (const c of d.compilation) {
+      ajouter({
+        ...d, filmId: c.filmId, title: c.title, year: c.year, runtime: c.runtime, director: c.director, genres: c.genres,
+        posterPath: c.posterPath, backdropPath: c.backdropPath, logoPath: c.logoPath, synopsis: c.synopsis ?? undefined,
+        rating: c.rating, views: c.views, seen: c.seen, watched: c.watched, compilation: [],
+      }, d);
+    }
+  }
+  return [...tuiles.values()];
 }
+
+/** Formats où on possède le film, du meilleur au moins bon : ["4K UHD", "Blu-ray"]. */
+export const formatsDe = (d: Disc): Disc["format"][] => [...new Set((d.copies ?? [{ format: d.format }]).map((c) => c.format))];
 
 /** Un film qu'on a vu et peu aimé n'est pas une bonne idée de revoyure. */
 export const aimeAssez = (d: Disc) => !d.seen || d.rating === null || d.rating >= 3.5;

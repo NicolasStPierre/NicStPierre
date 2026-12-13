@@ -31,7 +31,7 @@ export function Poster({
 /** Image horizontale 16:9 (image de fond TMDB), avec pastille de format. Pas de titre dessous. */
 export function Backdrop({
   title, accent, backdropPath, logoPath, format, className = "", letterSize = 76, sizes = "190px",
-}: { title: string; accent: Accent; backdropPath?: string | null; logoPath?: string | null; format?: string; className?: string; letterSize?: number; sizes?: string }) {
+}: { title: string; accent: Accent; backdropPath?: string | null; logoPath?: string | null; format?: string[]; className?: string; letterSize?: number; sizes?: string }) {
   const l = look(accent);
   return (
     <div className={`relative aspect-video overflow-hidden ${className}`} style={{ background: backdropPath ? "#0c0910" : l.grad, color: l.fg }}>
@@ -52,7 +52,7 @@ export function Backdrop({
           )}
         </div>
       )}
-      {format && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format === "4K UHD" ? "4K" : format === "DVD" ? "DVD" : "BD"}</span>}
+      {format && format.length > 0 && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format.map((f) => (f === "4K UHD" ? "4K" : f === "DVD" ? "DVD" : "BD")).join(" · ")}</span>}
     </div>
   );
 }

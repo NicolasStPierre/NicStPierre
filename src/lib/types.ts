@@ -1,6 +1,9 @@
 export type Format = "4K UHD" | "Blu-ray" | "DVD";
 export type Accent = "O" | "Y" | "B" | "D";
 
+/** Un exemplaire d'un film : sur quel disque, en quel format, et dans quel coffret. */
+export interface Copy { discId: string; format: Format; boxTitle: string | null; nbFilms: number }
+
 export interface Disc {
   id: string;
   filmId: string;
@@ -18,7 +21,10 @@ export interface Disc {
   seen: boolean; // au moins une entrée Letterboxd (la date peut être inconnue)
   watched: string | null; // dernier visionnement daté, ISO, vient de Letterboxd
   rating: number | null; // 0,5 à 5, vient de Letterboxd
-  compilation: { filmId: string; title: string; year: number; runtime: number; director: string; genres: string[]; posterPath: string | null; backdropPath: string | null; logoPath: string | null; rating: number | null; views: number; seen: boolean; watched: string | null }[]; // autres films du disque (compilation)
+  compilation: { filmId: string; title: string; year: number; runtime: number; director: string; genres: string[]; posterPath: string | null; backdropPath: string | null; logoPath: string | null; synopsis: string | null; rating: number | null; views: number; seen: boolean; watched: string | null }[]; // autres films du disque (compilation)
+  boxTitle: string | null; // nom du coffret, s'il diffère du titre du film principal
+  mainIsBox: boolean; // le « film principal » n'est que le coffret lui-même (pas un film à part)
+  copies?: Copy[]; // tuile par film : tous les disques où on le trouve
   views: number; // nombre de visionnements Letterboxd
   ratio: string;
   hdr: string;

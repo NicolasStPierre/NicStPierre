@@ -95,6 +95,16 @@ export async function retirerFilmDuDisque(discId: string, filmId: string): Promi
   return {};
 }
 
+/** Coffret : nom affiché, et si le « film principal » du disque n'est que le coffret lui-même (pas un film à part). */
+export async function reglerCoffret(discId: string, boxTitle: string, mainIsBox: boolean): Promise<{ error?: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(discId)) return { error: "Disque invalide." };
+  const sb = await supabaseServer();
+  const { error } = await sb.from("discs").update({ box_title: boxTitle.trim().slice(0, 120) || null, main_is_box: mainIsBox }).eq("id", discId);
+  if (error) return { error: "Impossible d'enregistrer le coffret." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
 /** Ajoute un film à la wishlist depuis une recherche TMDB. */
 export async function addWishFromTmdb(tmdbId: number): Promise<{ filmId?: string; error?: string }> {
   const sb = await supabaseServer();

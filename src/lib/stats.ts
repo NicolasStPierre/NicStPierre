@@ -1,12 +1,15 @@
 import { indexRejouabilite } from "./replay-index";
 import type { Disc } from "./types";
 
+/** Nombre de films sur un disque (un coffret dont le « film principal » n'est que le coffret ne compte pas ce film). */
+export const nbFilms = (d: Disc) => d.compilation.length + (d.mainIsBox ? 0 : 1);
+
 export const FILMS_PAR_SEMAINE = 3;
 export const SEMAINES_PAR_MOIS = [4, 9, 13]; // 1, 2 et 3 mois
 
 export function stock(discs: Disc[]) {
   // un disque compilation compte pour tous ses films non vus
-  const films = discs.flatMap((d) => [...(d.seen ? [] : [d.runtime]), ...d.compilation.filter((c) => !c.seen).map((c) => c.runtime)]);
+  const films = discs.flatMap((d) => [...(d.seen || d.mainIsBox ? [] : [d.runtime]), ...d.compilation.filter((c) => !c.seen).map((c) => c.runtime)]);
   return {
     films: films.length,
     heures: Math.round(films.reduce((a, m) => a + m, 0) / 60),
@@ -40,7 +43,7 @@ export interface Hypotheses { resalePct: number; viewsFactor: number; playerPric
  *  coût mensuel = coût d'un visionnement × films regardés par mois + lecteur amorti. */
 export function coutParMois(discs: Disc[], dates: string[], h: Hypotheses, today = new Date()) {
   const payes = discs.filter((d) => d.priceKnown); // un prix de 0 $ saisi compte (cadeau, collection offerte)
-  const nb = (d: Disc) => 1 + d.compilation.length; // films sur le disque : le prix se répartit entre eux
+  const nb = (d: Disc) => nbFilms(d); // films sur le disque : le prix se répartit entre eux
   const films = payes.reduce((a, d) => a + nb(d), 0); // la moyenne se fait par film, pas par disque : un coffret de 25 films pèse 25 fois
   const prix = films ? payes.reduce((a, d) => a + d.price, 0) / films : 0, rythme = filmsParMois(dates, today);
   const revente = prix * (h.resalePct / 100);
