@@ -1,9 +1,9 @@
 import "server-only";
-import { toDisc, toFeedPost, toSettings, toWish, type DiscRow, type FeedRow, type WishRow } from "./mappers";
-import { estInvite, pourInvite } from "./profil";
+import { toDisc, toFeedPost, toSerie, toSettings, toWish, type DiscRow, type SerieRow, type FeedRow, type WishRow } from "./mappers";
+import { estInvite, pourInvite, serieInvite } from "./profil";
 import { supabaseAdmin } from "./supabase/admin";
 import { supabaseServer } from "./supabase/server";
-import type { Disc, FeedPost, Settings, WishItem } from "./types";
+import type { Disc, FeedPost, Serie, Settings, WishItem } from "./types";
 
 const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
 // Un disque a un film principal (film_id) et, pour une compilation, d'autres films (disc_films) : on précise la relation à suivre.
@@ -33,6 +33,26 @@ export async function getDisc(id: string): Promise<Disc | null> {
   const { data, error } = await sb.from("discs").select(DISC).eq("id", id).maybeSingle();
   if (error) throw new Error(`disc: ${error.message}`);
   return data ? toDisc(data as unknown as DiscRow) : null;
+}
+
+export async function getSeries(): Promise<Serie[]> {
+  const invite = await estInvite();
+  const sb = invite ? supabaseAdmin() : await supabaseServer();
+  const { data, error } = await sb.from("series").select("*").order("purchased_on", { ascending: false });
+  if (error) throw new Error(`series: ${error.message}`);
+  const l = (data as unknown as SerieRow[]).map(toSerie);
+  return invite ? l.map(serieInvite) : l;
+}
+
+export async function getSerie(id: string): Promise<Serie | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const invite = await estInvite();
+  const sb = invite ? supabaseAdmin() : await supabaseServer();
+  const { data, error } = await sb.from("series").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`serie: ${error.message}`);
+  if (!data) return null;
+  const s = toSerie(data as unknown as SerieRow);
+  return invite ? serieInvite(s) : s;
 }
 
 export async function getWishlist(): Promise<WishItem[]> {

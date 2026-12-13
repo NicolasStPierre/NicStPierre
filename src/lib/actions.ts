@@ -7,7 +7,7 @@ import { parsePrix } from "./format";
 import { importerDeadMedia, importExportBatch, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
 import type { DeadRow } from "./deadmedia";
 import type { LbEntry } from "./letterboxd";
-import { movieDetails } from "./tmdb";
+import { movieDetails, tvDetails } from "./tmdb";
 import { recalculerWishlist } from "./wish-score";
 import type { Format } from "./types";
 
@@ -93,6 +93,39 @@ export async function retirerFilmDuDisque(discId: string, filmId: string): Promi
   if (error) return { error: "Impossible de retirer ce film." };
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Ajoute un coffret de série avec les saisons qu'il contient. */
+export async function addSerie(i: { tmdbId: number; format: Format; prix: string; date: string; discs: number; saisons: number[]; barcode?: string | null }): Promise<{ id?: string; error?: string }> {
+  const sb = await supabaseServer();
+  let t;
+  try { t = await tvDetails(i.tmdbId); } catch { return { error: "TMDB ne répond pas." }; }
+  const connues = new Set(t.seasons.map((s) => s.n));
+  const owned = [...new Set(i.saisons)].filter((n) => connues.has(n)).sort((a, b) => a - b);
+  if (!owned.length) return { error: "Choisis au moins une saison." };
+  const { data, error } = await sb.from("series").insert({
+    tmdb_id: t.tmdbId, title: t.title, creator: t.creator, first_year: t.firstYear, last_year: t.lastYear, overview: t.overview, genres: t.genres,
+    poster_path: t.posterPath, backdrop_path: t.backdropPath, logo_path: t.logoPath, seasons: t.seasons, owned_seasons: owned, seen_seasons: [],
+    format: i.format, discs_count: Math.min(60, Math.max(1, Math.round(i.discs) || 1)), price: parsePrix(i.prix), barcode: i.barcode ?? null,
+    purchased_on: /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : undefined,
+  }).select("id").single();
+  if (error) return { error: "Impossible d'ajouter cette série. Réessaie." };
+  revalidatePath("/", "layout");
+  return { id: data.id };
+}
+
+/** Coche ou décoche une saison vue (Letterboxd ne suit pas les séries). */
+export async function basculerSaisonVue(serieId: string, saison: number): Promise<{ seen?: number[]; error?: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(serieId) || !Number.isInteger(saison)) return { error: "Saison invalide." };
+  const sb = await supabaseServer();
+  const { data } = await sb.from("series").select("seen_seasons").eq("id", serieId).maybeSingle();
+  if (!data) return { error: "Série introuvable." };
+  const cur: number[] = data.seen_seasons ?? [];
+  const seen = cur.includes(saison) ? cur.filter((n) => n !== saison) : [...cur, saison].sort((a, b) => a - b);
+  const { error } = await sb.from("series").update({ seen_seasons: seen }).eq("id", serieId);
+  if (error) return { error: "Impossible d'enregistrer." };
+  revalidatePath("/", "layout");
+  return { seen };
 }
 
 /** Coffret : nom affiché, et si le « film principal » du disque n'est que le coffret lui-même (pas un film à part). */

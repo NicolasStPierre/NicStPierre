@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import type { Disc } from "./types";
+import type { Disc, Serie } from "./types";
 
 export const COOKIE_PROFIL = "gc_profil";
 
@@ -8,6 +8,8 @@ export const COOKIE_PROFIL = "gc_profil";
 export async function estInvite(): Promise<boolean> {
   return (await cookies()).get(COOKIE_PROFIL)?.value === "invite";
 }
+
+export const serieInvite = (s: Serie): Serie => ({ ...s, price: 0, priceKnown: false, purchased: "", seen: [] });
 
 /** Retire tout ce qui est personnel : prix, date d'achat, notes et visionnements Letterboxd. */
 export function pourInvite(d: Disc): Disc {

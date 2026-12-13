@@ -7,11 +7,12 @@ import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { GENRES, buildRows, formatsDe, heroes, parFilm } from "@/lib/suggest";
 import { annee } from "@/lib/format";
-import type { Disc } from "@/lib/types";
+import { anneesSerie } from "@/lib/series";
+import type { Disc, Serie } from "@/lib/types";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; semaines: number; invite?: boolean }) {
+export function Accueil({ discs, series = [], semaines, invite = false }: { discs: Disc[]; series?: Serie[]; semaines: number; invite?: boolean }) {
   const [q, setQ] = useState("");
   const [seed, setSeed] = useState<number | null>(null); // tiré au hasard à chaque visite, côté client
   const [idea, setIdea] = useState(0);
@@ -40,6 +41,7 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
   }, [films, cat]);
 
   const term = norm(q.trim());
+  const resultsSeries = term ? series.filter((x) => norm(`${x.title} ${x.creator}`).includes(term)) : [];
   const results = term ? films.filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
 
   return (
@@ -68,6 +70,16 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
         <>
           <h2 className="mx-5 lg:mx-0 mt-7 mb-0 text-xl font-bold">{invite ? "Dans la collection" : "Dans ton étagère"}</h2>
           <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
+            {resultsSeries.map((x) => (
+              <Link key={x.id} href={`/serie/${x.id}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
+                <Poster title={x.title} accent={x.accent} posterPath={x.posterPath} sizes="80px" className="w-20 flex-none rounded-[10px]" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="text-lg font-semibold leading-tight">{x.title}</div>
+                  <div className="text-sm text-doux">{[anneesSerie(x), x.creator, `${x.owned.length} saison${x.owned.length > 1 ? "s" : ""}`].filter(Boolean).join(" · ")}</div>
+                </div>
+                <span className="flex-none rounded-full bg-jaune px-2.5 py-[5px] text-xs font-bold text-encre">Série</span>
+              </Link>
+            ))}
             {results.map((r) => {
               return (
                 <Link key={r.id} href={`/film/${r.filmId}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
@@ -176,6 +188,18 @@ export function Accueil({ discs, semaines, invite = false }: { discs: Disc[]; se
                   ))}
                 </div>
               </section>
+            {i === 0 && series.length > 0 && (
+              <section className="flex flex-col gap-2.5">
+                <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">Tes séries · {series.length}</h3>
+                <div className="rail">
+                  {series.map((x) => (
+                    <Link key={x.id} href={`/serie/${x.id}`} aria-label={x.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                      <Backdrop title={x.title} accent={x.accent} backdropPath={x.backdropPath} logoPath={x.logoPath} format={["Série"]} className="w-[190px] rounded-xl lg:w-[232px]" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
             {i === 0 && vusAnnee.length > 0 && (
               <section className="flex flex-col gap-2.5">
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">Vus cette année · {vusAnnee.length}</h3>

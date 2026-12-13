@@ -69,3 +69,13 @@ export interface FeedPost {
 }
 
 export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null; resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }
+
+/** Coffret de série : une ligne par coffret acheté, avec les saisons qu'il contient et celles qu'on a vues (cochées à la main). */
+export interface Serie {
+  id: string; tmdbId: number; title: string; creator: string; firstYear: number | null; lastYear: number | null; overview: string;
+  genres: string[]; posterPath: string | null; backdropPath: string | null; logoPath: string | null; accent: Accent;
+  seasons: { n: number; episodes: number; year: number | null; minutes: number }[]; // toutes les saisons de la série
+  owned: number[]; // saisons contenues dans le coffret
+  seen: number[]; // saisons vues
+  format: Format; discsCount: number; price: number; priceKnown: boolean; purchased: string; ratio: string;
+}

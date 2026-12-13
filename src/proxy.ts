@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Profil invité : seulement l'accueil et les fiches de disques.
   const invite = request.cookies.get("gc_profil")?.value === "invite";
-  if (invite && !(path === "/" || path.startsWith("/disque/") || path.startsWith("/film/") || path.startsWith("/connexion") || path.startsWith("/auth"))) {
+  if (invite && !(path === "/" || path.startsWith("/disque/") || path.startsWith("/film/") || path.startsWith("/serie/") || path.startsWith("/connexion") || path.startsWith("/auth"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

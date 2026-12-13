@@ -16,3 +16,12 @@ export interface TmdbFilm extends TmdbHit {
   overview: string | null;
   logoPath: string | null;
 }
+
+export interface SaisonTmdb { n: number; episodes: number; year: number | null; minutes: number }
+
+/** Fiche complète d'une série TMDB. */
+export interface TmdbSerie {
+  tmdbId: number; title: string; year: number | null; posterPath: string | null; backdropPath: string | null;
+  creator: string | null; firstYear: number | null; lastYear: number | null; overview: string | null; genres: string[]; logoPath: string | null;
+  seasons: SaisonTmdb[];
+}

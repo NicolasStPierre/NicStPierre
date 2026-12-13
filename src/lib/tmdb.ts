@@ -1,5 +1,5 @@
 import "server-only";
-import type { TmdbFilm, TmdbHit } from "./tmdb-types";
+import type { SaisonTmdb, TmdbFilm, TmdbHit, TmdbSerie } from "./tmdb-types";
 
 const BASE = "https://api.themoviedb.org/3";
 const LANG = "fr-CA";
@@ -65,5 +65,47 @@ export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
   return {
     ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
     genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m),
+  };
+}
+
+interface RawTv {
+  id: number; name: string; original_name: string; first_air_date?: string | null; last_air_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
+  overview?: string; genres?: { name: string }[]; created_by?: { name: string }[]; episode_run_time?: number[];
+  seasons?: { season_number: number; episode_count: number; air_date: string | null }[];
+  images?: RawMovie["images"];
+}
+interface RawSeason { episodes?: { runtime: number | null }[] }
+
+const hitSerie = (m: RawTv): TmdbHit => ({
+  tmdbId: m.id, title: titreVO({ title: m.name, original_title: m.original_name }), originalTitle: m.original_name, year: year(m.first_air_date), posterPath: m.poster_path, backdropPath: m.backdrop_path,
+});
+
+export async function searchSeries(query: string): Promise<TmdbHit[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const data = await get<{ results: RawTv[] }>("/search/tv", { query: q, language: LANG, include_adult: "false" });
+  return data.results.slice(0, 8).map(hitSerie);
+}
+
+/** Série : détails, et pour chaque saison le nombre d'épisodes et la durée totale (somme des épisodes). Les saisons spéciales (n° 0) sont ignorées. */
+export async function tvDetails(tmdbId: number): Promise<TmdbSerie> {
+  const m = await get<RawTv>(`/tv/${tmdbId}`, { language: LANG, append_to_response: "images", include_image_language: "fr,en,null" });
+  let overview = m.overview?.trim() || null;
+  if (!overview) overview = (await get<RawTv>(`/tv/${tmdbId}`, { language: "en-US" })).overview?.trim() || null;
+  const parDefaut = m.episode_run_time?.[0] || 45;
+  const liste = (m.seasons ?? []).filter((x) => x.season_number > 0 && x.episode_count > 0).slice(0, 40);
+  const seasons: SaisonTmdb[] = await Promise.all(liste.map(async (x) => {
+    let minutes = x.episode_count * parDefaut;
+    try {
+      const d = await get<RawSeason>(`/tv/${tmdbId}/season/${x.season_number}`, { language: LANG });
+      const eps = d.episodes ?? [];
+      if (eps.length) minutes = eps.reduce((a, e) => a + (e.runtime || parDefaut), 0);
+    } catch { /* durée estimée */ }
+    return { n: x.season_number, episodes: x.episode_count, year: year(x.air_date), minutes };
+  }));
+  return {
+    ...hitSerie(m), creator: (m.created_by ?? []).map((c) => c.name).join(", ") || null,
+    firstYear: year(m.first_air_date), lastYear: year(m.last_air_date), overview, genres: (m.genres ?? []).map((g) => g.name),
+    logoPath: choisirLogo(m as unknown as RawMovie), seasons,
   };
 }

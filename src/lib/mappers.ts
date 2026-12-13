@@ -1,5 +1,5 @@
 // Conversion des lignes Supabase (jointures PostgREST) vers les types de l'app. Fonctions pures.
-import type { Accent, Disc, FeedPost, Format, Settings, WishItem } from "./types";
+import type { Accent, Disc, FeedPost, Format, Serie, Settings, WishItem } from "./types";
 import { scoreFr, verdict } from "./scoring";
 
 export interface EntryRow { rating: number | string | null; watched_on: string | null; rewatch: boolean }
@@ -65,6 +65,19 @@ export function toDisc(r: DiscRow): Disc {
     synopsis: f?.overview ?? undefined, posterPath: f?.poster_path, backdropPath: f?.backdrop_path, logoPath: f?.logo_path,
   };
 }
+
+export interface SerieRow {
+  id: string; tmdb_id: number; title: string; creator: string | null; first_year: number | null; last_year: number | null; overview: string | null; genres: string[];
+  poster_path: string | null; backdrop_path: string | null; logo_path: string | null; seasons: Serie["seasons"]; owned_seasons: number[]; seen_seasons: number[];
+  format: Format; discs_count: number; price: number | string | null; purchased_on: string; aspect_ratio: string | null;
+}
+
+export const toSerie = (r: SerieRow): Serie => ({
+  id: r.id, tmdbId: r.tmdb_id, title: r.title, creator: r.creator ?? "", firstYear: r.first_year, lastYear: r.last_year, overview: r.overview ?? "",
+  genres: r.genres ?? [], posterPath: r.poster_path, backdropPath: r.backdrop_path, logoPath: r.logo_path, accent: accentOf(r.tmdb_id),
+  seasons: [...(r.seasons ?? [])].sort((a, b) => a.n - b.n), owned: [...(r.owned_seasons ?? [])].sort((a, b) => a - b), seen: r.seen_seasons ?? [],
+  format: r.format, discsCount: r.discs_count, price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, ratio: r.aspect_ratio ?? "",
+});
 
 export function toWish(r: WishRow): WishItem {
   const f = r.films;

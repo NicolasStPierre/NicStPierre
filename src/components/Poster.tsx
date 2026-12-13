@@ -52,7 +52,7 @@ export function Backdrop({
           )}
         </div>
       )}
-      {format && format.length > 0 && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format.map((f) => (f === "4K UHD" ? "4K" : f === "DVD" ? "DVD" : "BD")).join(" · ")}</span>}
+      {format && format.length > 0 && <span className="absolute left-2 top-2 rounded-full bg-encre px-2 py-[3px] text-[11px] font-bold text-white">{format.map((f) => (f === "4K UHD" ? "4K" : f === "DVD" ? "DVD" : f === "Série" ? "Série" : "BD")).join(" · ")}</span>}
     </div>
   );
 }

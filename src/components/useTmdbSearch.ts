@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { TmdbHit } from "@/lib/tmdb-types";
 
 /** Recherche TMDB avec délai de frappe et annulation des requêtes périmées. */
-export function useTmdbSearch(q: string) {
+export function useTmdbSearch(q: string, kind: "films" | "series" = "films") {
   const [results, setResults] = useState<TmdbHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -15,7 +15,7 @@ export function useTmdbSearch(q: string) {
     setLoading(true);
     const t = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/tmdb/search?q=${encodeURIComponent(term)}`, { signal: ctl.signal });
+        const r = await fetch(`/api/tmdb/search?q=${encodeURIComponent(term)}&kind=${kind}`, { signal: ctl.signal });
         if (!r.ok) throw new Error();
         setResults((await r.json()).results);
         setError(false);
@@ -26,7 +26,7 @@ export function useTmdbSearch(q: string) {
       }
     }, 350);
     return () => { clearTimeout(t); ctl.abort(); };
-  }, [term]);
+  }, [term, kind]);
 
   return { results, loading, error, term };
 }
