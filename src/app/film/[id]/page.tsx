@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/Footer";
 import { Poster } from "@/components/Poster";
 import { BackHeader, BtnGhost } from "@/components/Ui";
-import { dateFr, duree, etoiles, nombre } from "@/lib/format";
+import { AjouterFilms } from "@/components/AjouterFilms";
+import { RatioEditor } from "@/components/RatioEditor";
+import { Row } from "@/components/Ui";
+import { dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
 import { getDiscs } from "@/lib/data";
 import { indexRejouabilite } from "@/lib/replay-index";
 import { estInvite } from "@/lib/profil";
@@ -14,7 +17,8 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
   const id = (await params).id;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const invite = await estInvite();
-  const tuiles = parFilm(await getDiscs());
+  const discs = await getDiscs();
+  const tuiles = parFilm(discs);
   const f = tuiles.find((t) => t.filmId === id);
   if (!f) notFound();
   const ir = invite ? null : indexRejouabilite(f, tuiles);
@@ -46,27 +50,41 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
         </div>
 
         <div>
-          <div className="mx-5 lg:mx-0 mt-3.5 lg:mt-0 flex flex-col gap-3 rounded-3xl bg-carte p-5">
-            <div className="text-lg font-semibold">Dans ta collection</div>
-            {copies.map((c) => (
-              <div key={c.discId} className="flex items-center justify-between gap-3 rounded-2xl bg-fond px-3.5 py-3">
-                <div className="min-w-0">
-                  <div className="text-base font-semibold leading-tight">{c.format}</div>
-                  <div className="text-[13px] text-doux">{c.boxTitle ? `Dans le coffret ${c.boxTitle} · ${c.nbFilms} films` : "Disque à lui seul"}</div>
-                </div>
-                {c.boxTitle ? (
-                  <Link href={`/disque/${c.discId}`} className="flex min-h-11 flex-none items-center rounded-full bg-orange px-4 text-sm font-bold text-encre">Voir le coffret</Link>
-                ) : (
-                  <Link href={`/disque/${c.discId}`} className="flex min-h-11 flex-none items-center rounded-full border-2 border-trait px-4 text-sm font-semibold text-white">Détails du disque</Link>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-2 rounded-3xl bg-carte p-5">
+          <div className="mx-5 lg:mx-0 mt-3.5 lg:mt-0 flex flex-col gap-2 rounded-3xl bg-carte p-5">
             <div className="text-lg font-semibold">Synopsis</div>
             <div className="text-base leading-normal text-clair">{f.synopsis ?? "Le synopsis arrivera avec les données TMDB."}</div>
           </div>
+
+          {copies.map((c) => {
+            const d = discs.find((x) => x.id === c.discId);
+            if (!d) return null;
+            if (c.boxTitle) {
+              return (
+                <div key={c.discId} className="mx-5 lg:mx-0 mt-3 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
+                  <div className="min-w-0">
+                    <div className="text-lg font-semibold">{c.format}</div>
+                    <div className="text-sm text-doux">Dans le coffret {c.boxTitle} · {c.nbFilms} films</div>
+                  </div>
+                  <Link href={`/disque/${c.discId}`} className="flex min-h-11 flex-none items-center rounded-full bg-orange px-4 text-sm font-bold text-encre">Voir le coffret</Link>
+                </div>
+              );
+            }
+            return (
+              <div key={c.discId} className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3.5 rounded-3xl bg-carte p-5">
+                <div className="text-lg font-semibold">Le disque</div>
+                <Row k="Format" v={d.format} />
+                <Row k="Ratio" v={invite ? (d.ratio || "Non renseigné") : <RatioEditor discId={d.id} ratio={d.ratio} />} />
+                <Row k="HDR" v={d.hdr || "Non renseigné"} />
+                <Row k="Son" v={d.sound || "Non renseigné"} />
+                <Row k="Sous-titres" v={d.subs || "Non renseigné"} />
+                <Row k="Région" v={d.region || "Non renseigné"} />
+                <Row k="Bonus" v={d.bonus || "Non renseigné"} />
+                {!invite && <Row k="Acheté le" v={dateFr(d.purchased)} />}
+                {!invite && <Row k="Prix payé" v={d.priceKnown ? dollars(d.price) : "Non renseigné"} />}
+                {!invite && <div className="mt-1"><AjouterFilms discId={d.id} existants={[]} /></div>}
+              </div>
+            );
+          })}
 
           {ir && (
             <div className="mx-5 lg:mx-0 mt-3 flex flex-col gap-3 rounded-3xl bg-carte p-5">

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AjouterFilms } from "@/components/AjouterFilms";
 import { Footer } from "@/components/Footer";
 import { Poster } from "@/components/Poster";
@@ -14,6 +14,7 @@ import { estInvite } from "@/lib/profil";
 export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
   const d = await getDisc((await params).id);
   if (!d) notFound();
+  if (d.compilation.length === 0) redirect(`/film/${d.filmId}`); // un disque, un film : tout est sur la fiche du film
   const invite = await estInvite();
   const coffret = d.compilation.length > 0;
   const nom = d.boxTitle ?? d.title;
