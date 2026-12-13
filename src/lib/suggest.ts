@@ -77,6 +77,7 @@ const CATEGORIES: Template[] = [
   ...["Depuis 2020", "Années 2010", "Années 2000", "Années 90", "Années 80", "Avant 1980"].map((t): Template => (pool) => ({ title: t, films: pool.filter((d) => decennie(d.year) === t), chevauche: true })),
   (pool) => ({ title: "Courts, moins de 1 h 40", films: pool.filter((d) => d.runtime > 0 && d.runtime < 100), chevauche: true }),
   (pool) => ({ title: "Longs métrages, plus de 2 h 30", films: pool.filter((d) => d.runtime >= 150), chevauche: true }),
+  (pool) => ({ title: "Séries de ta collection", films: pool.filter((d) => !!d.serieId), chevauche: true, bonus: 0.3 }),
   (pool) => ({ title: "En 4K UHD", films: pool.filter((d) => (d.copies ?? [d]).some((c) => c.format === "4K UHD")), chevauche: true }),
   (pool) => {
     return { title: "Sagas et compilations", films: pool.filter((d) => (d.copies ?? []).some((c) => c.nbFilms > 1)), chevauche: true, bonus: 0.5 };

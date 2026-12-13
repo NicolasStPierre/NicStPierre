@@ -72,9 +72,17 @@ export interface SerieRow {
   format: Format; discs_count: number; price: number | string | null; purchased_on: string; aspect_ratio: string | null;
 }
 
+/** Les genres de séries chez TMDB sont parfois doubles (« Action & Adventure ») : on les ramène aux genres des films pour partager les catégories. */
+const GENRES_TV: Record<string, string[]> = {
+  "Action & Adventure": ["Action", "Aventure"], "Sci-Fi & Fantasy": ["Science-Fiction", "Fantastique"], "War & Politics": ["Guerre"],
+  "Action et aventure": ["Action", "Aventure"], "Science-fiction et fantastique": ["Science-Fiction", "Fantastique"], "Guerre et politique": ["Guerre"],
+  Kids: ["Famille"], Enfants: ["Famille"],
+};
+const genresSerie = (g: string[]) => [...new Set((g ?? []).flatMap((x) => GENRES_TV[x] ?? [x]))].filter((x) => !["Soap", "Talk", "Reality", "Téléréalité", "Talk-show", "Feuilleton"].includes(x));
+
 export const toSerie = (r: SerieRow): Serie => ({
   id: r.id, tmdbId: r.tmdb_id, title: r.title, creator: r.creator ?? "", firstYear: r.first_year, lastYear: r.last_year, overview: r.overview ?? "",
-  genres: r.genres ?? [], posterPath: r.poster_path, backdropPath: r.backdrop_path, logoPath: r.logo_path, accent: accentOf(r.tmdb_id),
+  genres: genresSerie(r.genres), posterPath: r.poster_path, backdropPath: r.backdrop_path, logoPath: r.logo_path, accent: accentOf(r.tmdb_id),
   seasons: [...(r.seasons ?? [])].sort((a, b) => a.n - b.n), owned: [...(r.owned_seasons ?? [])].sort((a, b) => a - b), seen: r.seen_seasons ?? [],
   format: r.format, discsCount: r.discs_count, price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, ratio: r.aspect_ratio ?? "",
 });

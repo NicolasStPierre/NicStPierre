@@ -32,11 +32,11 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
     const n = new Map<string, number>();
     films.forEach((d) => d.genres.forEach((g) => n.set(g, (n.get(g) ?? 0) + 1)));
     const genres = [...n.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).map(([g]) => g);
-    return ["Tous", ...genres, "4K UHD"];
+    return ["Tous", ...(films.some((d) => d.serieId) ? ["Séries"] : []), ...genres, "4K UHD"];
   }, [films]);
   const parcourir = useMemo(() => {
     if (!cat) return [];
-    const l = cat === "Tous" ? films : cat === "4K UHD" ? films.filter((d) => formatsDe(d).includes("4K UHD")) : films.filter((d) => d.genres.includes(cat));
+    const l = cat === "Tous" ? films : cat === "Séries" ? films.filter((d) => !!d.serieId) : cat === "4K UHD" ? films.filter((d) => formatsDe(d).includes("4K UHD")) : films.filter((d) => d.genres.includes(cat));
     return [...l].sort((a, b) => a.title.localeCompare(b.title, "fr"));
   }, [films, cat]);
 
