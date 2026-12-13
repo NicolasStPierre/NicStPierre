@@ -1,19 +1,18 @@
 "use client";
-import { useState } from "react";
 import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { Title } from "@/components/Ui";
 import { dollars, nombre } from "@/lib/format";
-import { SEMAINES_PAR_MOIS } from "@/lib/stats";
+import { FILMS_PAR_SEMAINE } from "@/lib/stats";
+
+const SEM_PAR_MOIS = 4.345;
 
 interface Props { stock: { films: number; series?: number; heures: number; semaines: number }; depense: number; nbDisques: number; nbSeries?: number; cout: { prix: number; revente: number; vues: number; parVisionnement: number; rythme: number; lecteur: number; parMois: number }; netflix: number }
 
 export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix }: Props) {
-  const [m, setM] = useState(1);
-  const need = SEMAINES_PAR_MOIS[m];
-  const ok = need <= stock.semaines;
-  const gap = stock.semaines - need;
-  const margin = gap > 0 ? `+${gap} sem.` : `${gap} sem.`;
+  const mois = stock.semaines / SEM_PAR_MOIS; // le stock couvre combien de mois sans Netflix
+  const moisArrondi = Math.round(mois * 10) / 10;
+  const cases = Math.min(26, stock.semaines);
 
   return (
     <>
@@ -41,35 +40,25 @@ export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix }
 
       </div>
       <div>
-      <h2 className="mx-5 lg:mx-0 mt-8 mb-3 text-[22px] font-semibold">Et si tu annulais Netflix ?</h2>
-      <div role="group" aria-label="Durée de la pause" className="mx-5 lg:mx-0 flex gap-2">
-        {["1 mois", "2 mois", "3 mois"].map((label, i) => (
-          <button key={label} aria-pressed={m === i} onClick={() => setM(i)} className={`min-h-12 flex-1 rounded-[14px] border-0 text-base font-semibold ${m === i ? "bg-white text-encre" : "bg-carte text-white"}`}>{label}</button>
-        ))}
-      </div>
-      <div className={`mx-5 lg:mx-0 mt-3 flex items-center justify-between gap-3 rounded-3xl p-5 text-encre ${ok ? "bg-bleu" : "bg-orange"}`}>
-        <div className="font-display text-[52px] uppercase leading-none">{ok ? "Oui" : "Pas encore"}</div>
-        <div className="max-w-[150px] text-right text-base font-semibold leading-snug">{ok ? "Tu as de quoi tenir." : `Il manque ${need - stock.semaines} semaine${need - stock.semaines > 1 ? "s" : ""} de films.`}</div>
+      <h2 className="mx-5 lg:mx-0 mt-8 mb-3 text-[22px] font-semibold">Combien de mois sans Netflix ?</h2>
+      <div className={`mx-5 lg:mx-0 flex flex-col gap-1 rounded-[28px] p-6 text-encre ${mois >= 1 ? "bg-bleu" : "bg-orange"}`}>
+        <div className="text-[13px] font-bold uppercase tracking-[.1em]">Tu peux l'annuler pendant</div>
+        <div className="flex items-baseline gap-2.5"><span className="font-display text-[96px] leading-none">{nombre(moisArrondi)}</span><span className="text-[26px] font-semibold">mois</span></div>
+        <div className="text-[15px] font-medium leading-snug">{stock.semaines} semaine{stock.semaines > 1 ? "s" : ""} de stock à {FILMS_PAR_SEMAINE} films par semaine{mois < 1 ? ". Pas encore un mois complet." : "."}</div>
       </div>
       <div className="mx-5 lg:mx-0 mt-2.5 flex items-center justify-between gap-3 rounded-3xl bg-carte p-5">
         <div className="text-base font-semibold leading-snug">Tu économises<br /><span className="text-[13px] font-normal text-doux">Netflix à {nombre(netflix)} $ par mois</span></div>
-        <div className="font-display text-[64px] leading-none">{dollars((m + 1) * netflix)}</div>
+        <div className="font-display text-[64px] leading-none">{dollars(moisArrondi * netflix)}</div>
       </div>
-      <div role="img" aria-label="Semaines couvertes" className="mx-5 lg:mx-0 mt-3 flex gap-1">
-        {Array.from({ length: 13 }, (_, i) => {
-          const c = i < need ? (i < stock.semaines ? "#3f88c5" : "#ff7a33") : "transparent";
-          return <div key={i} className="h-9 flex-1 rounded-md border-2" style={{ background: c, borderColor: i < need ? c : "#4d494f" }} />;
-        })}
+      <div role="img" aria-label={`${stock.semaines} semaines de stock`} className="mx-5 lg:mx-0 mt-3 flex flex-wrap gap-1">
+        {Array.from({ length: cases }, (_, i) => (
+          <div key={i} className="h-7 flex-none rounded-md bg-bleu" style={{ width: "calc((100% - 25 * 4px) / 26)", marginRight: Math.floor((i + 1) / SEM_PAR_MOIS) > Math.floor(i / SEM_PAR_MOIS) ? 6 : 0 }} />
+        ))}
       </div>
       <div className="mx-5 lg:mx-0 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-doux">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-bleu" />Couvert</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-orange" />Il manque</span>
         <span>1 case = 1 semaine</span>
-      </div>
-      <div className="mx-5 lg:mx-0 mt-3.5 flex gap-2.5">
-        {[[`${need} sem.`, "à couvrir"], [`${stock.semaines} sem.`, "en stock"], [margin, "de marge"]].map(([v, l]) => (
-          <div key={l} className="flex-1 rounded-[20px] bg-carte p-4"><div className="whitespace-nowrap font-display text-[30px] leading-none">{v}</div><div className="mt-1.5 text-[13px] text-doux">{l}</div></div>
-        ))}
+        <span>Un petit espace = un mois de plus</span>
+        {stock.semaines > cases && <span>Seulement les 26 premières semaines sont dessinées</span>}
       </div>
       </div>
       </div>
