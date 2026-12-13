@@ -24,6 +24,8 @@ export interface Disc {
   compilation: { filmId: string; title: string; year: number; runtime: number; director: string; genres: string[]; posterPath: string | null; backdropPath: string | null; logoPath: string | null; synopsis: string | null; rating: number | null; views: number; seen: boolean; watched: string | null }[]; // autres films du disque (compilation)
   boxTitle: string | null; // nom du coffret, s'il diffère du titre du film principal
   mainIsBox: boolean; // le « film principal » n'est que le coffret lui-même (pas un film à part)
+  serieId?: string; // tuile d'une série : id du coffret
+  saisons?: number; // nombre de saisons du coffret (séries)
   copies?: Copy[]; // tuile par film : tous les disques où on le trouve
   views: number; // nombre de visionnements Letterboxd
   ratio: string;

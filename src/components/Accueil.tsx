@@ -5,7 +5,7 @@ import { Backdrop, Poster } from "@/components/Poster";
 import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
-import { GENRES, buildRows, formatsDe, heroes, parFilm } from "@/lib/suggest";
+import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import { anneesSerie } from "@/lib/series";
 import type { Disc, Serie } from "@/lib/types";
@@ -20,7 +20,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
   useEffect(() => setSeed(Math.floor(Math.random() * 1e9)), []);
 
   const year = new Date().getFullYear();
-  const films = useMemo(() => parFilm(discs), [discs]); // un tuile par film, compilations dépliées
+  const films = useMemo(() => [...parFilm(discs), ...series.map(serieEnTuile)], [discs, series]); // un tuile par film, compilations dépliées
   const hero = useMemo(() => (seed === null ? [] : heroes(films, seed, year, { invite })), [films, seed, year, invite]);
   const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year, 9, { invite })), [films, seed, year, invite]);
   // Les films vus cette année ne sont jamais suggérés, mais ils restent visibles sur l'étagère.
@@ -42,7 +42,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
 
   const term = norm(q.trim());
   const resultsSeries = term ? series.filter((x) => norm(`${x.title} ${x.creator}`).includes(term)) : [];
-  const results = term ? films.filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
+  const results = term ? films.filter((d) => !d.serieId).filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
 
   return (
     <>
@@ -82,7 +82,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
             ))}
             {results.map((r) => {
               return (
-                <Link key={r.id} href={`/film/${r.filmId}`} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
+                <Link key={r.id} href={lien(r)} className="flex items-center gap-3.5 rounded-[20px] bg-carte p-3">
                   <Poster title={r.title} accent={r.accent} posterPath={r.posterPath} sizes="80px" className="w-20 flex-none rounded-[10px]" />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="text-lg font-semibold leading-tight">{r.title}</div>
@@ -118,7 +118,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
               <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">{cat === "Tous" ? "Tous les films" : (GENRES[cat] ?? cat)} · {parcourir.length}</h2>
               <div className="mt-3 grid grid-cols-3 gap-3 lg:grid-cols-6 lg:gap-4">
                 {parcourir.map((t) => (
-                  <Link key={t.filmId} href={`/film/${t.filmId}`} aria-label={t.title} className="block">
+                  <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="block">
                     <Poster title={t.title} accent={t.accent} posterPath={t.posterPath} sizes="(max-width: 1024px) 30vw, 200px" className="w-full rounded-xl" />
                   </Link>
                 ))}
@@ -138,7 +138,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
                 <div className="min-w-0 text-xs font-semibold text-clair">{h ? h.meta.split(" · ").slice(1).join(" · ") : " "}</div>
               </div>
               <div className="flex gap-2 lg:hidden">
-                <Link href={h ? `/film/${h.disc.filmId}` : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
+                <Link href={h ? lien(h.disc) : "#"} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-encre">Voir la fiche</Link>
                 <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-trait/90 text-[15px] font-semibold text-white">
                   <IconShuffle />Autre idée
                 </button>
@@ -155,7 +155,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
                 </div>
                 <div className="text-2xl font-medium leading-snug">{h.line}</div>
                 <div className="mt-2 flex gap-3.5">
-                  <Link href={`/film/${h.disc.filmId}`} className="flex min-h-14 items-center justify-center rounded-2xl bg-white px-8 text-lg font-bold text-encre">Voir la fiche</Link>
+                  <Link href={lien(h.disc)} className="flex min-h-14 items-center justify-center rounded-2xl bg-white px-8 text-lg font-bold text-encre">Voir la fiche</Link>
                   <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-0 bg-trait px-7 text-lg font-semibold text-white"><IconShuffle />Autre idée</button>
                 </div>
               </div>
@@ -182,7 +182,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">{row.title}</h3>
                 <div className="rail">
                   {row.films.map((t) => (
-                    <Link key={t.filmId} href={`/film/${t.filmId}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                    <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
                       <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={formatsDe(t)} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}
@@ -205,7 +205,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">Vus cette année · {vusAnnee.length}</h3>
                 <div className="rail">
                   {vusAnnee.map((t) => (
-                    <Link key={t.filmId} href={`/film/${t.filmId}`} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                    <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
                       <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={formatsDe(t)} className="w-[190px] rounded-xl lg:w-[232px]" />
                     </Link>
                   ))}

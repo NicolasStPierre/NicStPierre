@@ -1,4 +1,5 @@
-import type { Disc } from "./types";
+import { moodsOf } from "./mappers";
+import type { Disc, Serie } from "./types";
 import { indexRejouabilite } from "./replay-index";
 import { nbFilms } from "./stats";
 import { annee, duree, nombre } from "./format";
@@ -146,6 +147,7 @@ function accroche(d: Disc, invite: boolean): string {
   if (d.seen && (d.rating ?? 0) >= 5) return "Tu lui avais donné 5 étoiles. Il se revoit autrement.";
   if (d.watched) return `Tu ne l'as pas revu depuis ${annee(d.watched)}. Il attend une revoyure.`;
   if (d.seen) return "Tu l'as déjà vu. Il attend une revoyure.";
+  if (d.serieId) return `${d.saisons} saison${(d.saisons ?? 0) > 1 ? "s" : ""} qui t'attendent. Une série pour plusieurs soirées.`;
   if (d.moods.includes("pluie")) return "Néons et silence, la recette que tu aimes.";
   if (d.moods.includes("adrénaline")) return "Deux heures sans respirer. Il dort dans ta pile.";
   return `Dans ta pile depuis ${annee(d.purchased)}. C'est peut-être ce soir.`;
@@ -160,7 +162,7 @@ export function heroes(all: Disc[], seed: number, year: number, opt: Options = {
   return [...pool].sort((a, b) => (val.get(b.filmId) ?? 0) - (val.get(a.filmId) ?? 0)).map((disc) => ({
     disc,
     line: accroche(disc, !!opt.invite),
-    meta: [formatsDe(disc).join(" et "), disc.year, duree(disc.runtime), opt.invite ? null : disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].filter(Boolean).join(" · "),
+    meta: [formatsDe(disc).join(" et "), disc.year, disc.runtime ? duree(disc.runtime) : null, opt.invite ? null : disc.serieId ? `Série · ${disc.saisons} saison${(disc.saisons ?? 0) > 1 ? "s" : ""}` : disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].filter(Boolean).join(" · "),
   }));
 }
 
@@ -192,6 +194,21 @@ export function parFilm(discs: Disc[]): Disc[] {
 
 /** Formats où on possède le film, du meilleur au moins bon : ["4K UHD", "Blu-ray"]. */
 export const formatsDe = (d: Disc): Disc["format"][] => [...new Set((d.copies ?? [{ format: d.format }]).map((c) => c.format))];
+
+/** Une série se présente comme une tuile : même rangées, même suggestions (« vue » = toutes les saisons du coffret cochées). */
+export function serieEnTuile(s: Serie): Disc {
+  const toutVu = s.owned.length > 0 && s.owned.every((n) => s.seen.includes(n));
+  return {
+    id: s.id, filmId: s.id, serieId: s.id, saisons: s.owned.length, title: s.title, year: s.firstYear ?? 0, director: s.creator,
+    runtime: 0, genres: s.genres, moods: moodsOf(s.genres), format: s.format, accent: s.accent, price: s.price, priceKnown: s.priceKnown,
+    purchased: s.purchased, seen: toutVu, watched: null, rating: null, views: 0, compilation: [], boxTitle: null, mainIsBox: false,
+    ratio: s.ratio, hdr: "", sound: "", subs: "", region: "", bonus: "", synopsis: s.overview, posterPath: s.posterPath, backdropPath: s.backdropPath, logoPath: s.logoPath,
+    copies: [{ discId: s.id, format: s.format, boxTitle: null, nbFilms: 1 }],
+  };
+}
+
+/** Où mène une tuile : la fiche du film ou celle de la série. */
+export const lien = (t: Disc) => (t.serieId ? `/serie/${t.serieId}` : `/film/${t.filmId}`);
 
 /** Un film qu'on a vu et peu aimé n'est pas une bonne idée de revoyure. */
 export const aimeAssez = (d: Disc) => !d.seen || d.rating === null || d.rating >= 3.5;
