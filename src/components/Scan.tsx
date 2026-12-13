@@ -21,9 +21,9 @@ const btnOrange = "flex min-h-[52px] w-full items-center justify-center rounded-
 type Etape = "scan" | "recherche-code" | "probleme" | "reco" | "serie" | "fait" | "recherche";
 interface Choix { hit: TmdbHit; format: Format; film: TmdbFilm | null }
 interface ChoixSerie { hit: TmdbHit; format: Format; data: TmdbSerie | null }
-interface Probleme { titre: string; texte: string; discId?: string }
+interface Probleme { titre: string; texte: string; discId?: string; serie?: boolean }
 interface ReponseScan {
-  already?: { id: string; title: string }; found?: boolean; dvd?: boolean; upcTitle?: string; cleaned?: string;
+  already?: { id: string; title: string; serie?: boolean }; serie?: boolean; found?: boolean; dvd?: boolean; upcTitle?: string; cleaned?: string;
   format?: Format | null; candidates?: TmdbHit[]; error?: string;
 }
 
@@ -89,9 +89,10 @@ export function Scan() {
     try {
       const res = await fetch(`/api/scan?code=${c}`);
       const d = (await res.json()) as ReponseScan;
-      if (d.already) return setProbleme({ titre: "Déjà dans ta collection", texte: `${d.already.title} est déjà sur ton étagère (code ${c}).`, discId: d.already.id }), setEtape("probleme");
+      if (d.already) return setProbleme({ titre: "Déjà dans ta collection", texte: `${d.already.title} est déjà sur ton étagère (code ${c}).`, discId: d.already.id, serie: d.already.serie }), setEtape("probleme");
       if (d.error === "limite") return setProbleme({ titre: "Limite atteinte", texte: "UPCitemdb a atteint sa limite du jour. Cherche le film par son titre." }), setEtape("probleme");
       if (d.error || !res.ok) return setProbleme({ titre: "Recherche impossible", texte: "Le code-barres n'a pas pu être vérifié. Réessaie, ou cherche le film par son titre." }), setEtape("probleme");
+      if (d.found && d.serie && d.candidates?.length) return setKind("series"), choisirSerie(d.candidates[0], d.format ?? "Blu-ray"), setQ(d.cleaned ?? "");
       if (d.found && d.candidates?.length) return choisir(d.candidates[0], d.format ?? "4K UHD", false), setQ(d.cleaned ?? "");
       setProbleme({ titre: "Disque non reconnu", texte: d.found ? `« ${d.upcTitle} » n'a pas de correspondance sur TMDB.` : `Le code ${c} est inconnu. Cherche le film par son titre.` });
       setQ(d.cleaned ?? "");
@@ -147,7 +148,7 @@ export function Scan() {
           <div role="alert" className="mx-5 lg:mx-0 mt-4 rounded-3xl bg-carte p-5 text-base leading-snug text-clair">{probleme.texte}</div>
           <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-2.5">
             {probleme.discId ? (
-              <Link href={`/disque/${probleme.discId}`} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
+              <Link href={probleme.serie ? `/serie/${probleme.discId}` : `/disque/${probleme.discId}`} className="flex min-h-[52px] items-center justify-center rounded-full bg-jaune text-[17px] font-bold text-encre">Voir la fiche</Link>
             ) : (
               <button onClick={() => versRecherche(q)} className={btnOrange}>Cherche le film</button>
             )}
@@ -251,7 +252,7 @@ export function Scan() {
             <button
               disabled={pending || !serie.data || saisons.length === 0}
               onClick={() => start(async () => {
-                const r = await addSerie({ tmdbId: serie.hit.tmdbId, format: serie.format, prix, date, discs: Number(disques) || 1, saisons });
+                const r = await addSerie({ tmdbId: serie.hit.tmdbId, format: serie.format, prix, date, discs: Number(disques) || 1, saisons, barcode: code });
                 if (r.error || !r.id) return setErreur(r.error ?? "Impossible d'ajouter cette série. Réessaie.");
                 setErreur(""); setFait({ titre: `${serie.hit.title} · ${serie.format === "4K UHD" ? "4K" : serie.format}`, href: `/serie/${r.id}` }); setEtape("fait");
               })}

@@ -19,3 +19,16 @@ export function nettoyerTitre(brut: string): { titre: string; annee: number | nu
   if (!t) t = brut.trim();
   return { titre: t, annee: annee ? Number(annee) : null };
 }
+
+/** Le titre du produit parle-t-il d'une série (« Complete Series », « Seasons 1-5 », « Saison 2 »…) ? */
+export const ressembleSerie = (brut: string) => /\b(complete\s+(series|collection)|the\s+complete|seasons?|saisons?|series|s[eé]rie|intégrale|integrale|box\s*set|tv\s+series)\b/i.test(brut);
+
+/** Retire « Season 1-5 », « The Complete Series », « Saison 2 »… pour ne garder que le nom de la série. */
+export function titreSerie(brut: string): string {
+  const t = nettoyerTitre(brut).titre
+    .replace(/\b(the\s+)?complete\s+(series|collection)\b/gi, " ")
+    .replace(/\b(seasons?|saisons?)\s*\d+(\s*[-–à&,]\s*\d+)*/gi, " ")
+    .replace(/\b(intégrale|integrale|box\s*set|tv\s+series|series|série|serie)\b/gi, " ")
+    .replace(/\s+/g, " ").replace(/^[\s\-–:,]+|[\s\-–:,]+$/g, "");
+  return t || nettoyerTitre(brut).titre;
+}
