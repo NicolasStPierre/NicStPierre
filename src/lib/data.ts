@@ -74,7 +74,7 @@ export async function getSuggestionsAchat(): Promise<Achat[]> {
   ]);
   if (films.error) throw new Error(`films: ${films.error.message}`);
   const exclus = new Set<string>([...discs.flatMap((d) => [d.filmId, ...d.compilation.map((c) => c.filmId)]), ...wish.map((w) => w.filmId)]);
-  return suggestionsAchat(films.data as unknown as FilmRow[], discs, exclus);
+  return suggestionsAchat(films.data as unknown as FilmRow[], exclus);
 }
 
 export async function getWish(id: string): Promise<WishItem | null> {
