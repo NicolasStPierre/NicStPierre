@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
@@ -126,6 +127,28 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
             </div>
           ) : (
           <>
+          {h && (
+            <div className="relative mt-8 hidden aspect-video overflow-hidden rounded-[32px] bg-encre shadow-[0_24px_50px_rgba(12,9,16,.5)] lg:block">
+              {h.disc.backdropPath && <Image src={`https://image.tmdb.org/t/p/w1280${h.disc.backdropPath}`} alt="" fill sizes="1184px" priority className="object-cover" />}
+              <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(12,9,16,.9) 0%, rgba(12,9,16,.15) 45%, rgba(12,9,16,.55) 100%)" }} />
+              <div className="absolute left-8 top-7 flex items-center gap-3 text-lg font-semibold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,.7)]">
+                <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-encre">{formatsDe(h.disc).join(" et ")}</span>
+                {h.meta.split(" · ").slice(1).join(" · ")}
+              </div>
+              <div className="absolute bottom-8 left-8 flex max-w-[55%] items-end">
+                {h.disc.logoPath ? (
+                  <Image src={`https://image.tmdb.org/t/p/${h.disc.logoPath.endsWith(".svg") ? "original" : "w500"}${h.disc.logoPath}`} alt={h.disc.title} width={500} height={200} className="max-h-40 w-auto max-w-full object-contain object-left-bottom drop-shadow-[0_2px_10px_rgba(0,0,0,.7)]" />
+                ) : (
+                  <h1 className="m-0 font-display text-[64px] font-normal uppercase leading-none drop-shadow-[0_2px_10px_rgba(0,0,0,.7)]">{h.disc.title}</h1>
+                )}
+              </div>
+              <div className="absolute bottom-8 right-8 flex gap-3.5">
+                <Link href={lien(h.disc)} className="flex min-h-14 items-center justify-center rounded-2xl bg-white px-8 text-lg font-bold text-encre">Voir la fiche</Link>
+                <button onClick={() => setIdea((i) => i + 1)} className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-0 bg-trait/90 px-7 text-lg font-semibold text-white"><IconShuffle />Autre idée</button>
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
           <div className="lg:mx-0 lg:mt-8 lg:flex lg:items-center lg:gap-14 lg:rounded-[32px] lg:bg-[linear-gradient(120deg,#3a373b_0%,#232125_100%)] lg:p-10">
             <div className="mx-5 lg:mx-0 mt-3.5 flex flex-col gap-3 lg:mt-0 lg:w-[340px] lg:flex-none">
               {h ? (
@@ -160,6 +183,8 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
                 </div>
               </div>
             )}
+          </div>
+
           </div>
 
           {!invite && <Link href="/ajouter" className="mx-5 lg:mx-0 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
