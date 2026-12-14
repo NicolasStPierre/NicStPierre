@@ -33,12 +33,14 @@ export default async function Film({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <BackHeader href="/wishlist" label="Wishlist" ariaLabel="Retour à la wishlist" />
-      <div className="mx-5 lg:mx-0 mt-1 flex flex-col items-center gap-3.5">
-        <Poster title={w.title} accent={w.accent} posterPath={w.posterPath} priority className="w-[72%] rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
-        <h1 className="m-0 text-center text-[15px] font-semibold text-clair">{w.director} · {w.year} · {duree(w.runtime)} · {w.genre}</h1>
+      <div className="lg:mt-4 lg:grid lg:grid-cols-[360px_1fr] lg:items-start lg:gap-12">
+      <div className="mx-5 lg:mx-0 mt-1.5 flex flex-col items-center gap-4 lg:sticky lg:top-24">
+        <Poster title={w.title} accent={w.accent} posterPath={w.posterPath} priority className="w-[72%] lg:w-full rounded-[18px] shadow-[0_18px_40px_rgba(12,9,16,.45)]" />
+        <h1 className="m-0 text-center text-[15px] font-semibold text-clair">{[w.director, w.year || null, w.runtime ? duree(w.runtime) : null, w.genre || null].filter(Boolean).join(" · ")}</h1>
       </div>
 
-      <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-2 rounded-[28px] bg-jaune p-[22px] text-encre">
+      <div>
+      <div className="mx-5 lg:mx-0 mt-4 lg:mt-0 flex flex-col gap-2 rounded-[28px] bg-jaune p-[22px] text-encre">
         <div className="text-[13px] font-bold uppercase tracking-[.1em]">Vaut-il l'achat ?</div>
         <div className="font-display text-[52px] uppercase leading-none">{v.label}</div>
         <div className="flex items-baseline gap-2"><span className="font-display text-[56px] leading-none">{scoreFr(v.n)}</span><span className="text-base font-semibold">sur 10</span></div>
@@ -61,6 +63,8 @@ export default async function Film({ params }: { params: Promise<{ id: string }>
       <div className="mx-5 lg:mx-0 mt-5 flex flex-col gap-2.5">
         <BtnPrimary href="/ajouter">Je l'ai acheté : scanner le disque</BtnPrimary>
         <BtnGhost href="/wishlist">Retour à la wishlist</BtnGhost>
+      </div>
+      </div>
       </div>
       <Footer />
     </>

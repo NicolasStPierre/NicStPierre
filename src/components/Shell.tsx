@@ -7,7 +7,7 @@ import { IconBarcode } from "./Icons";
 import { TABS } from "./TabBar";
 
 /** Pages qui profitent de toute la largeur sur ordinateur ; les autres restent en colonne centrée. */
-const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p === "/wishlist" || p.startsWith("/disque");
+const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p.startsWith("/wishlist") || p.startsWith("/disque") || p.startsWith("/film") || p.startsWith("/serie");
 
 export function Shell({ children, invite = false }: { children: ReactNode; invite?: boolean }) {
   const path = usePathname();
