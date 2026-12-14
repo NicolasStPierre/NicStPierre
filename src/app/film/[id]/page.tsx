@@ -31,7 +31,11 @@ async function notesDuFilm(filmId: string, invite: boolean): Promise<NotesPubliq
   await sb.from("films").update({ tmdb_rating: n.tmdb, tmdb_votes: n.tmdbVotes, lb_rating: n.lb, lb_votes: n.lbVotes, ratings_at: new Date().toISOString() }).eq("id", filmId);
   return n;
 }
-const milliers = (n: number | null) => (n === null ? "" : n >= 1000 ? ` · ${Math.round(n / 100) / 10} k notes`.replace(".", ",") : ` · ${n} notes`);
+const milliers = (n: number | null) => {
+  if (n === null) return "";
+  const fr = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",");
+  return ` · ${n >= 1e6 ? `${fr(n / 1e6)} M notes` : n >= 1000 ? `${fr(n / 1e3)} k notes` : `${n} notes`}`;
+};
 
 /** Fiche d'un film : un seul exemplaire affiché, même s'il est sur plusieurs disques ou dans un coffret. */
 export default async function FicheFilm({ params }: { params: Promise<{ id: string }> }) {
