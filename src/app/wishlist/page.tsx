@@ -1,6 +1,7 @@
 import { WishlistListe } from "@/components/WishlistListe";
-import { getWishlist } from "@/lib/data";
+import { getSuggestionsAchat, getWishlist } from "@/lib/data";
 
 export default async function Page() {
-  return <WishlistListe items={await getWishlist()} />;
+  const [items, achats] = await Promise.all([getWishlist(), getSuggestionsAchat()]);
+  return <WishlistListe items={items} achats={achats} />;
 }

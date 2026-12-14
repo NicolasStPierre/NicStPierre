@@ -6,12 +6,14 @@ import { Logo } from "@/components/Logo";
 import { Poster } from "@/components/Poster";
 import { Title } from "@/components/Ui";
 import { scoreFr, verdict } from "@/lib/scoring";
+import { AchatsSuggeres } from "@/components/AchatsSuggeres";
+import type { Achat } from "@/lib/achats";
 import type { WishItem } from "@/lib/types";
 
 const FILTRES = ["Tous", "Oui, fonce", "À voir d'abord"];
 const PUCE = { go: "bg-jaune", maybe: "bg-bleu", wait: "bg-white", see: "bg-white" } as const;
 
-export function WishlistListe({ items }: { items: WishItem[] }) {
+export function WishlistListe({ items, achats = [] }: { items: WishItem[]; achats?: Achat[] }) {
   const [f, setF] = useState(0);
   const all = items
     .map((w) => ({ w, v: verdict(w) }))
@@ -54,6 +56,7 @@ export function WishlistListe({ items }: { items: WishItem[] }) {
         ))}
         {shown.length === 0 && <div className="rounded-3xl bg-carte p-5 text-base">{items.length === 0 ? "Ta wishlist est vide. Ajoute des films depuis le feed." : "Aucun film dans ce filtre."}</div>}
       </div>
+      <AchatsSuggeres achats={achats} />
       <Footer />
     </>
   );

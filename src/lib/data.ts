@@ -3,6 +3,8 @@ import { toDisc, toFeedPost, toSerie, toSettings, toWish, type DiscRow, type Ser
 import { estInvite, pourInvite, serieInvite } from "./profil";
 import { supabaseAdmin } from "./supabase/admin";
 import { supabaseServer } from "./supabase/server";
+import { suggestionsAchat, type Achat } from "./achats";
+import type { FilmRow } from "./mappers";
 import type { Disc, FeedPost, Serie, Settings, WishItem } from "./types";
 
 const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
@@ -60,6 +62,19 @@ export async function getWishlist(): Promise<WishItem[]> {
   const { data, error } = await sb.from("wishlist").select(`*, ${FILM}`);
   if (error) throw new Error(`wishlist: ${error.message}`);
   return (data as unknown as WishRow[]).map(toWish);
+}
+
+/** Films vus sur Letterboxd qui vaudraient un achat, du meilleur au moins bon. */
+export async function getSuggestionsAchat(): Promise<Achat[]> {
+  const sb = await supabaseServer();
+  const [films, discs, wish] = await Promise.all([
+    sb.from("films").select("*, letterboxd_entries(rating, watched_on, rewatch)").limit(2000),
+    getDiscs(),
+    getWishlist(),
+  ]);
+  if (films.error) throw new Error(`films: ${films.error.message}`);
+  const exclus = new Set<string>([...discs.flatMap((d) => [d.filmId, ...d.compilation.map((c) => c.filmId)]), ...wish.map((w) => w.filmId)]);
+  return suggestionsAchat(films.data as unknown as FilmRow[], discs, exclus);
 }
 
 export async function getWish(id: string): Promise<WishItem | null> {
