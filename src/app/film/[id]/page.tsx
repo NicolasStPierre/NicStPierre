@@ -11,6 +11,27 @@ import { getDiscs } from "@/lib/data";
 import { indexRejouabilite } from "@/lib/replay-index";
 import { estInvite } from "@/lib/profil";
 import { parFilm } from "@/lib/suggest";
+import { chargerNotes, type NotesPubliques } from "@/lib/notes-publiques";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { supabaseServer } from "@/lib/supabase/server";
+
+const MOIS30 = 30 * 864e5;
+
+/** Notes publiques (Letterboxd, TMDB) : lues en base, rafraîchies au plus une fois par mois quand c'est toi qui ouvres la fiche. */
+async function notesDuFilm(filmId: string, invite: boolean): Promise<NotesPubliques> {
+  const sb = invite ? supabaseAdmin() : await supabaseServer();
+  const { data } = await sb.from("films").select("tmdb_id, tmdb_rating, tmdb_votes, lb_rating, lb_votes, ratings_at").eq("id", filmId).maybeSingle();
+  if (!data) return { tmdb: null, tmdbVotes: null, lb: null, lbVotes: null };
+  const dep = (x: number | string | null) => (x === null ? null : Number(x));
+  const cur: NotesPubliques = { tmdb: dep(data.tmdb_rating), tmdbVotes: data.tmdb_votes, lb: dep(data.lb_rating), lbVotes: data.lb_votes };
+  const perime = !data.ratings_at || Date.now() - Date.parse(data.ratings_at) > MOIS30;
+  if (invite || !perime) return cur;
+  const n = await chargerNotes(data.tmdb_id);
+  if (n.tmdb === null && n.lb === null) return cur;
+  await sb.from("films").update({ tmdb_rating: n.tmdb, tmdb_votes: n.tmdbVotes, lb_rating: n.lb, lb_votes: n.lbVotes, ratings_at: new Date().toISOString() }).eq("id", filmId);
+  return n;
+}
+const milliers = (n: number | null) => (n === null ? "" : n >= 1000 ? ` · ${Math.round(n / 100) / 10} k notes`.replace(".", ",") : ` · ${n} notes`);
 
 /** Fiche d'un film : un seul exemplaire affiché, même s'il est sur plusieurs disques ou dans un coffret. */
 export default async function FicheFilm({ params }: { params: Promise<{ id: string }> }) {
@@ -23,6 +44,7 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
   if (!f) notFound();
   const ir = invite ? null : indexRejouabilite(f, tuiles);
   const copies = f.copies ?? [];
+  const notes = await notesDuFilm(f.filmId, invite);
 
   return (
     <>
@@ -55,6 +77,24 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
             <div className="text-base leading-normal text-clair">{f.synopsis ?? "Le synopsis arrivera avec les données TMDB."}</div>
           </div>
 
+          {(notes.lb !== null || notes.tmdb !== null) && (
+            <div className="mx-5 lg:mx-0 mt-3 flex gap-2.5">
+              {notes.lb !== null && (
+                <div className="flex-1 rounded-3xl bg-carte p-5">
+                  <div className="text-[13px] font-semibold uppercase tracking-[.08em] text-doux">Letterboxd</div>
+                  <div className="mt-1 flex items-baseline gap-1.5"><span className="font-display text-[40px] leading-none">{nombre(notes.lb, 1)}</span><span className="text-sm text-doux">sur 5</span></div>
+                  <div className="mt-1 text-[13px] text-doux">{milliers(notes.lbVotes).replace(/^ · /, "")}</div>
+                </div>
+              )}
+              {notes.tmdb !== null && (
+                <div className="flex-1 rounded-3xl bg-carte p-5">
+                  <div className="text-[13px] font-semibold uppercase tracking-[.08em] text-doux">TMDB</div>
+                  <div className="mt-1 flex items-baseline gap-1.5"><span className="font-display text-[40px] leading-none">{nombre(notes.tmdb, 1)}</span><span className="text-sm text-doux">sur 10</span></div>
+                  <div className="mt-1 text-[13px] text-doux">{milliers(notes.tmdbVotes).replace(/^ · /, "")}</div>
+                </div>
+              )}
+            </div>
+          )}
           {copies.map((c) => {
             const d = discs.find((x) => x.id === c.discId);
             if (!d) return null;
