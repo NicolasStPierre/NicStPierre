@@ -20,7 +20,8 @@ function filmEnTuile(f: FilmRow): Disc {
  *  indice d'achat = moyenne de ta note (sur 10) et de la rejouabilité du film (sur 10). Seuls les films notés 3,5 étoiles ou plus passent. */
 export function suggestionsAchat(films: FilmRow[], possedes: Disc[], exclus: Set<string>, n = 12): Achat[] {
   const vus = films.filter((f) => (f.letterboxd_entries?.length ?? 0) > 0).map(filmEnTuile);
-  const contexte = [...possedes, ...vus]; // les goûts se lisent sur tout ce qui est vu, possédé ou non
+  const ids = new Set(possedes.flatMap((d) => [d.filmId, ...d.compilation.map((c) => c.filmId)]));
+  const contexte = [...possedes, ...vus.filter((t) => !ids.has(t.filmId))]; // les goûts se lisent sur tout ce qui est vu, possédé ou non, sans compter deux fois
   return vus
     .filter((t) => !exclus.has(t.filmId) && t.rating !== null && t.rating >= 3.5)
     .map((t) => {
