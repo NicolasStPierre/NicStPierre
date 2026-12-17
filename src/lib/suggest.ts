@@ -159,8 +159,11 @@ export function heroes(all: Disc[], seed: number, year: number, opt: Options = {
   const now = opt.now ?? Date.now();
   const rand = rng(seed + 7919);
   const pool = opt.invite ? all : all.filter((d) => suggestible(d, year));
-  const val = new Map(pool.map((d) => [d.filmId, (opt.invite ? 0 : score(d, all, now)) + rand() * (opt.invite ? 1.5 : 4)]));
-  return [...pool].sort((a, b) => (val.get(b.filmId) ?? 0) - (val.get(a.filmId) ?? 0)).map((disc) => ({
+  const val = new Map(pool.map((d) => [d.filmId, (opt.invite ? 0 : score(d, all, now)) + rand() * 1.5]));
+  const classes = [...pool].sort((a, b) => (val.get(b.filmId) ?? 0) - (val.get(a.filmId) ?? 0));
+  // Un seul film peut avoir un score bien plus haut que les autres et sortir à chaque visite : on tire donc au sort parmi les 15 meilleurs.
+  const ordre = opt.invite ? classes : [...shuffle(classes.slice(0, 15), rand), ...classes.slice(15)];
+  return ordre.map((disc) => ({
     disc,
     line: accroche(disc, !!opt.invite),
     meta: [formatsDe(disc).join(" et "), disc.year, disc.runtime ? duree(disc.runtime) : null, opt.invite ? null : disc.serieId ? `Série · ${disc.saisons} saison${(disc.saisons ?? 0) > 1 ? "s" : ""}` : disc.rating ? `Ta note ★ ${nombre(disc.rating, 1)}` : disc.seen ? "Déjà vu" : "Pas encore vu"].filter(Boolean).join(" · "),
