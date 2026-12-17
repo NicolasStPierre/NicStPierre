@@ -11,7 +11,7 @@ const barre = (j: Jeu) => {
 export function CartePoints({ jeu }: { jeu: Jeu }) {
   const { points, niveau, semaine } = jeu;
   return (
-    <Link href="/stats#points" className="mx-5 lg:mx-0 mt-5 flex items-center gap-4 rounded-3xl bg-carte p-4">
+    <Link href="/niveaux" className="mx-5 lg:mx-0 mt-5 flex items-center gap-4 rounded-3xl bg-carte p-4">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <div className="truncate text-base font-semibold">Niv. {niveau.n} · {niveau.nom}</div>
@@ -39,6 +39,7 @@ export function Progression({ jeu }: { jeu: Jeu }) {
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={barre(jeu)} className="h-3 overflow-hidden rounded-full bg-encre/25"><div className="h-full rounded-full bg-encre" style={{ width: `${barre(jeu)}%` }} /></div>
         <div className="text-[15px] font-medium">{niveau.suivant === null ? "Niveau maximum." : `Encore ${niveau.suivant - points} pts pour devenir ${niveau.suivantNom}.`} {visionnements} visionnement{visionnements > 1 ? "s" : ""} sur disque.{jeu.perdu < 0 ? ` ${jeu.perdu} pts perdus ailleurs ce mois-ci.` : ""}</div>
       </div>
+      <Link href="/niveaux" className="mx-5 lg:mx-0 mt-2.5 flex min-h-12 items-center justify-center rounded-full border-2 border-trait text-base font-semibold">Voir tous les niveaux</Link>
       <div className="mx-5 lg:mx-0 mt-2.5 rounded-3xl bg-carte p-5">
         <div className="text-[13px] font-bold uppercase tracking-[.1em] text-doux">Comment gagner des points</div>
         <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-[15px]">

@@ -16,7 +16,7 @@ export interface Entree { filmId: string; titre: string; date: string }
 
 export interface Gain { filmId: string; titre: string; date: string; points: number; raisons: string[] }
 
-const NIVEAUX = [
+export const NIVEAUX = [
   { nom: "Spectateur du dimanche", min: 0 },
   { nom: "Habitué du salon", min: 50 },
   { nom: "Rat de vidéoclub", min: 150 },

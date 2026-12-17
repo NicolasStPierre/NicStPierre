@@ -6,6 +6,7 @@ import { Backdrop, Poster } from "@/components/Poster";
 import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
+import { NiveauAtteint } from "@/components/NiveauAtteint";
 import { CartePoints } from "@/components/Points";
 import type { Jeu } from "@/lib/jeu";
 import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
@@ -129,7 +130,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
             </div>
           ) : (
           <>
-          {jeu && <CartePoints jeu={jeu} />}
+          {jeu && <><NiveauAtteint niveau={jeu.niveau} /><CartePoints jeu={jeu} /></>}
           {h && (
             <div className="relative mt-8 hidden aspect-video overflow-hidden rounded-[32px] bg-encre shadow-[0_24px_50px_rgba(12,9,16,.5)] lg:block">
               {h.disc.backdropPath && <Image src={`https://image.tmdb.org/t/p/w1280${h.disc.backdropPath}`} alt="" fill sizes="1184px" priority className="object-cover" />}
