@@ -1,15 +1,17 @@
 "use client";
+import { Progression } from "@/components/Defi";
 import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { Title } from "@/components/Ui";
 import { dollars, nombre } from "@/lib/format";
+import type { Jeu } from "@/lib/jeu";
 import { FILMS_PAR_SEMAINE } from "@/lib/stats";
 
 const SEM_PAR_MOIS = 4.345;
 
-interface Props { stock: { films: number; series?: number; heures: number; semaines: number }; depense: number; nbDisques: number; nbSeries?: number; cout: { prix: number; revente: number; vues: number; parVisionnement: number; rythme: number; lecteur: number; parMois: number }; netflix: number }
+interface Props { stock: { films: number; series?: number; heures: number; semaines: number }; depense: number; nbDisques: number; nbSeries?: number; cout: { prix: number; revente: number; vues: number; parVisionnement: number; rythme: number; lecteur: number; parMois: number }; netflix: number; jeu: Jeu }
 
-export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix }: Props) {
+export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix, jeu }: Props) {
   const mois = stock.semaines / SEM_PAR_MOIS; // le stock couvre combien de mois sans Netflix
   const moisArrondi = Math.round(mois * 10) / 10;
   const cases = Math.min(26, stock.semaines);
@@ -60,6 +62,7 @@ export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix }
         <span>Un petit espace = un mois de plus</span>
         {stock.semaines > cases && <span>Seulement les 26 premières semaines sont dessinées</span>}
       </div>
+      <Progression jeu={jeu} />
       </div>
       </div>
       <Footer />
