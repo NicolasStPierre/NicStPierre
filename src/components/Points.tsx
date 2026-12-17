@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Poster } from "@/components/Poster";
 import { dateFr } from "@/lib/format";
 import type { Jeu } from "@/lib/jeu";
 
@@ -26,6 +27,24 @@ export function CartePoints({ jeu }: { jeu: Jeu }) {
   );
 }
 
+/** À prendre : les films qui rapportent le plus, ceux que tu devrais voir en premier. */
+export function PlusGrosPoints({ jeu }: { jeu: Jeu }) {
+  if (jeu.aGagner.length === 0) return null;
+  return (
+    <section aria-label="Points à gagner" className="mt-6">
+      <h2 className="mx-5 lg:mx-0 m-0 text-xl font-bold">Les plus gros points à prendre</h2>
+      <div className="rail mx-5 lg:mx-0 mt-3 gap-3">
+        {jeu.aGagner.map((f) => (
+          <Link key={f.filmId} href={`/film/${f.filmId}`} aria-label={`${f.titre}, ${f.points} points`} className="relative block w-[112px] flex-none lg:w-[150px]">
+            <Poster title={f.titre} accent={f.accent} posterPath={f.posterPath} sizes="150px" className="w-full rounded-xl" />
+            <span className="absolute left-1.5 top-1.5 rounded-full bg-jaune px-2.5 py-1 text-sm font-bold text-encre">+{f.points}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Stats : niveau, barème et derniers points gagnés. */
 export function Progression({ jeu }: { jeu: Jeu }) {
   const { points, niveau, visionnements, recents } = jeu;
@@ -43,13 +62,13 @@ export function Progression({ jeu }: { jeu: Jeu }) {
       <div className="mx-5 lg:mx-0 mt-2.5 rounded-3xl bg-carte p-5">
         <div className="text-[13px] font-bold uppercase tracking-[.1em] text-doux">Comment gagner des points</div>
         <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-[15px]">
-          <li className="flex justify-between gap-3"><span>Regarder un film de ta collection</span><b className="text-jaune">+10</b></li>
-          <li className="flex justify-between gap-3"><span>Le revoir</span><b className="text-jaune">+15</b></li>
+          <li className="flex justify-between gap-3"><span>Voir un film de ta collection pour la première fois</span><b className="text-jaune">+3 à +10</b></li>
+          <li className="flex justify-between gap-3"><span>Le revoir</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Dans la semaine de l'achat</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Un disque qui attendait depuis un an</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Un film regardé ailleurs que sur disque</span><b className="text-orange">−5</b></li>
         </ul>
-        <div className="mt-2 text-[13px] leading-snug text-doux">Tout vient de ton journal Letterboxd. Un film vu avant l'achat du disque, ou pas dans ta collection, te coûte 5 pts. Seuls les 30 derniers jours comptent pour les pertes.</div>
+        <div className="mt-2 text-[13px] leading-snug text-doux">Les films que tu as le plus intérêt à aimer, d'après tes notes Letterboxd, valent 10. Les autres descendent jusqu'à 3. Tout vient de ton journal Letterboxd. Un film vu avant l'achat du disque, ou pas dans ta collection, te coûte 5 pts. Seuls les 30 derniers jours comptent pour les pertes.</div>
       </div>
       {recents.length > 0 && (
         <ul className="mx-5 lg:mx-0 m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">
