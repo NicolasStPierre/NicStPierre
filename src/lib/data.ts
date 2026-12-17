@@ -5,6 +5,7 @@ import { supabaseAdmin } from "./supabase/admin";
 import { supabaseServer } from "./supabase/server";
 import { suggestionsAchat, type Achat } from "./achats";
 import type { FilmRow } from "./mappers";
+import type { Entree } from "./jeu";
 import type { Disc, FeedPost, Serie, Settings, WishItem } from "./types";
 
 const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
@@ -90,6 +91,16 @@ export async function getDatesVues(): Promise<string[]> {
   const { data, error } = await sb.from("letterboxd_entries").select("watched_on").not("watched_on", "is", null).limit(5000);
   if (error) throw new Error(`entrées: ${error.message}`);
   return (data ?? []).map((r) => r.watched_on as string);
+}
+
+/** Tous les visionnements datés du journal Letterboxd, avec leur film : sert à repérer ceux qui n'ont pas eu lieu sur disque. */
+export async function getEntrees(): Promise<Entree[]> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("letterboxd_entries").select("film_id, watched_on, films(title)").not("watched_on", "is", null).limit(5000);
+  if (error) throw new Error(`entrées: ${error.message}`);
+  return (data as unknown as { film_id: string; watched_on: string; films: { title: string } | { title: string }[] | null }[]).map((r) => ({
+    filmId: r.film_id, date: r.watched_on, titre: (Array.isArray(r.films) ? r.films[0]?.title : r.films?.title) ?? "Sans titre",
+  }));
 }
 
 export async function getSettings(): Promise<Settings> {

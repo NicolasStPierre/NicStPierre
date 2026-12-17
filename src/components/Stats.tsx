@@ -1,5 +1,6 @@
 "use client";
-import { Progression } from "@/components/Defi";
+import { Abonnement } from "@/components/Abonnement";
+import { Progression } from "@/components/Points";
 import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { Title } from "@/components/Ui";
@@ -22,7 +23,8 @@ export function Stats({ stock, depense, nbDisques, nbSeries = 0, cout, netflix, 
       <Title>Ton stock</Title>
       <div className="lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10">
       <div>
-      <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-1.5 rounded-[28px] bg-jaune p-6 text-encre">
+      <Abonnement netflix={netflix} parMois={cout.parMois} rythme={cout.rythme} prixFilm={cout.prix} revente={cout.revente} semaines={stock.semaines} lecteur={cout.lecteur} />
+      <div className="mx-5 lg:mx-0 mt-8 flex flex-col gap-1.5 rounded-[28px] bg-jaune p-6 text-encre">
         <div className="text-[13px] font-bold uppercase tracking-[.1em]">Films à voir chez toi</div>
         <div className="flex items-baseline gap-2.5"><span className="font-display text-[120px] leading-none">{stock.semaines}</span><span className="text-[26px] font-semibold">{stock.semaines > 1 ? "semaines" : "semaine"}</span></div>
         <div className="text-[17px] font-semibold">{stock.films} film{stock.films > 1 ? "s" : ""}{nbSeries > 0 ? ` · ${nbSeries} série${nbSeries > 1 ? "s" : ""}` : ""} · {stock.heures} h de contenu</div>

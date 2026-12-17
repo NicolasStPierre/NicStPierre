@@ -42,6 +42,7 @@ export function lastSeen(entries: EntryRow[] = []) {
   return {
     watched: byDate.find((e) => e.watched_on)?.watched_on ?? null,
     rating: num(byDate.find((e) => e.rating !== null)?.rating),
+    dates: byDate.flatMap((e) => (e.watched_on ? [e.watched_on] : [])).reverse(), // tous les visionnements datés, du plus ancien au plus récent
   };
 }
 
@@ -53,12 +54,12 @@ export function toDisc(r: DiscRow): Disc {
     id: r.id, filmId: r.film_id,
     title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genres, moods: moodsOf(genres), format: r.format, accent: accentOf(f?.tmdb_id ?? 0),
-    price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating, views: f?.letterboxd_entries?.length ?? 0,
+    price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, seen: (f?.letterboxd_entries?.length ?? 0) > 0, watched: seen.watched, rating: seen.rating, views: f?.letterboxd_entries?.length ?? 0, dates: seen.dates,
     compilation: [...(r.disc_films ?? [])].sort((a, b) => a.position - b.position).flatMap((x) => {
       const c = x.films;
       if (!c) return [];
       const v = lastSeen(c.letterboxd_entries);
-      return [{ filmId: c.id, title: c.title, year: c.year ?? 0, runtime: c.runtime ?? 0, director: c.director ?? "", genres: c.genres ?? [], posterPath: c.poster_path, backdropPath: c.backdrop_path, logoPath: c.logo_path, synopsis: c.overview, rating: v.rating, views: c.letterboxd_entries?.length ?? 0, seen: (c.letterboxd_entries?.length ?? 0) > 0, watched: v.watched }];
+      return [{ filmId: c.id, title: c.title, year: c.year ?? 0, runtime: c.runtime ?? 0, director: c.director ?? "", genres: c.genres ?? [], posterPath: c.poster_path, backdropPath: c.backdrop_path, logoPath: c.logo_path, synopsis: c.overview, rating: v.rating, views: c.letterboxd_entries?.length ?? 0, dates: v.dates, seen: (c.letterboxd_entries?.length ?? 0) > 0, watched: v.watched }];
     }),
     boxTitle: r.box_title ?? null, mainIsBox: r.main_is_box ?? false,
     ratio: r.aspect_ratio ?? "", hdr: r.hdr ?? "", sound: r.sound ?? "", subs: r.subtitles ?? "", region: r.region ?? "", bonus: r.extras ?? "",

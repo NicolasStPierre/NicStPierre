@@ -6,8 +6,8 @@ import { Backdrop, Poster } from "@/components/Poster";
 import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
-import { Defi } from "@/components/Defi";
-import { jeu as calculerJeu } from "@/lib/jeu";
+import { CartePoints } from "@/components/Points";
+import type { Jeu } from "@/lib/jeu";
 import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import { anneesSerie } from "@/lib/series";
@@ -15,13 +15,12 @@ import type { Disc, Serie } from "@/lib/types";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function Accueil({ discs, series = [], semaines, invite = false }: { discs: Disc[]; series?: Serie[]; semaines: number; invite?: boolean }) {
+export function Accueil({ discs, series = [], semaines, invite = false, jeu = null }: { discs: Disc[]; series?: Serie[]; semaines: number; invite?: boolean; jeu?: Jeu | null }) {
   const [q, setQ] = useState("");
   const [seed, setSeed] = useState<number | null>(null); // tiré au hasard à chaque visite, côté client
   const [idea, setIdea] = useState(0);
   const [cat, setCat] = useState<string | null>(null); // catégorie choisie : genre TMDB, « 4K UHD » ou « Tous »
-  const [now, setNow] = useState<Date | null>(null); // la date vient du navigateur, pas du serveur
-  useEffect(() => { setSeed(Math.floor(Math.random() * 1e9)); setNow(new Date()); }, []);
+  useEffect(() => { setSeed(Math.floor(Math.random() * 1e9)); }, []);
 
   const year = new Date().getFullYear();
   const films = useMemo(() => [...parFilm(discs), ...series.map(serieEnTuile)], [discs, series]); // un tuile par film, compilations dépliées
@@ -29,7 +28,6 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
   const rows = useMemo(() => (seed === null ? [] : buildRows(films, seed, year, 9, { invite })), [films, seed, year, invite]);
   // Les films vus cette année ne sont jamais suggérés, mais ils restent visibles sur l'étagère.
   const vusAnnee = useMemo(() => films.filter((d) => d.watched && annee(d.watched) === year).sort((a, b) => (b.watched ?? "").localeCompare(a.watched ?? "")), [films, year]);
-  const jeu = useMemo(() => (now && !invite ? calculerJeu(films, now) : null), [films, now, invite]);
   const h = hero.length ? hero[idea % hero.length] : null;
 
   // Catégories à parcourir : genres présents dans la collection (au moins 2 films) et formats.
@@ -131,7 +129,7 @@ export function Accueil({ discs, series = [], semaines, invite = false }: { disc
             </div>
           ) : (
           <>
-          {jeu && <Defi jeu={jeu} />}
+          {jeu && <CartePoints jeu={jeu} />}
           {h && (
             <div className="relative mt-8 hidden aspect-video overflow-hidden rounded-[32px] bg-encre shadow-[0_24px_50px_rgba(12,9,16,.5)] lg:block">
               {h.disc.backdropPath && <Image src={`https://image.tmdb.org/t/p/w1280${h.disc.backdropPath}`} alt="" fill sizes="1184px" priority className="object-cover" />}
