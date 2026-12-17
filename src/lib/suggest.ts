@@ -159,7 +159,7 @@ export function heroes(all: Disc[], seed: number, year: number, opt: Options = {
   const now = opt.now ?? Date.now();
   const rand = rng(seed + 7919);
   const pool = opt.invite ? all : all.filter((d) => suggestible(d, year));
-  const val = new Map(pool.map((d) => [d.filmId, (opt.invite ? 0 : score(d, all, now)) + rand() * 1.5]));
+  const val = new Map(pool.map((d) => [d.filmId, (opt.invite ? 0 : score(d, all, now)) + rand() * (opt.invite ? 1.5 : 4)]));
   return [...pool].sort((a, b) => (val.get(b.filmId) ?? 0) - (val.get(a.filmId) ?? 0)).map((disc) => ({
     disc,
     line: accroche(disc, !!opt.invite),
