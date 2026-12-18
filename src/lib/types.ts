@@ -58,6 +58,10 @@ export interface WishItem {
   tastesNote: string;
   replayNote: string;
   posterPath?: string | null;
+  backdropPath?: string | null;
+  logoPath?: string | null;
+  genres?: string[];
+  overview?: string | null;
 }
 
 export interface FeedPost {

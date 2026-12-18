@@ -97,7 +97,7 @@ export function toWish(r: WishRow): WishItem {
     genre: f?.genres?.[0] ?? "", accent: accentOf(f?.tmdb_id ?? 0),
     tastes: num(r.taste_score), opinion, rating: seen.rating, replay: num(r.replay_score),
     why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Pas assez de films vus pour estimer la rejouabilité.",
-    posterPath: f?.poster_path,
+    posterPath: f?.poster_path, backdropPath: f?.backdrop_path ?? null, logoPath: f?.logo_path ?? null, genres: f?.genres ?? [], overview: f?.overview ?? null,
   };
   item.why = opinion === null ? "Pas encore vu. Regarde-le avant d'acheter." : item.tastesNote;
   return item;

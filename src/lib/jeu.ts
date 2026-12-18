@@ -176,15 +176,36 @@ function offresDuJour(films: Disc[], c: Contexte, date: string): Record<string, 
   return out;
 }
 
-/** Ce que vaut un film aujourd'hui, pour sa fiche : null s'il est déjà vu sur disque. Un film vu récemment ne reçoit pas de promo. */
-export function pointsAujourdhui(films: Disc[], filmId: string, now = new Date()): { points: number; base: number; speciaux: string[] } | null {
+export interface LignePoints { libelle: string; points: number; restant?: number }
+export interface PointsDuJour { points: number; base: number; speciaux: string[]; lignes: LignePoints[] }
+
+/** Ce que vaut un film aujourd'hui, pour sa fiche : null s'il est déjà vu sur disque. Un film vu récemment ne reçoit pas de promo.
+ *  `lignes` détaille le total : valeur du film, bonus du disque, puis l'apport de chaque promo (leur somme = `points`). */
+export function pointsAujourdhui(films: Disc[], filmId: string, now = new Date()): PointsDuJour | null {
   const d = films.find((x) => x.filmId === filmId);
   if (!d || !pasVuSurDisque(d)) return null;
   const c = contexte(films), date = jourLocal(now), o = optionsDe(d, date, true, c);
+  const sansBonus = { ...o, bonusFrais: 0, bonusOublie: 0 };
+  const valeur = appliquer(d, sansBonus, []).points;
+  const lignes: LignePoints[] = [{ libelle: "Valeur du film", points: valeur }];
+  if (o.bonusFrais) lignes.push({ libelle: "Disque neuf · vu dans la semaine", points: o.bonusFrais });
+  if (o.bonusOublie) lignes.push({ libelle: "Disque oublié · il attendait depuis plus d'un an", points: o.bonusOublie });
   const base = appliquer(d, o, []).points;
-  if (vuRecemment(d, date)) return { points: base, base, speciaux: [] };
-  const r = appliquer(d, o, c.sp(date));
-  return { points: r.points, base, speciaux: r.raisons };
+  if (vuRecemment(d, date)) return { points: base, base, speciaux: [], lignes };
+  const sp = c.sp(date);
+  let avant = base;
+  sp.forEach((s, i) => {
+    const r = appliquer(d, o, sp.slice(0, i + 1));
+    if (r.raisons.length > (i === 0 ? 0 : appliquer(d, o, sp.slice(0, i)).raisons.length)) {
+      lignes.push({ libelle: s.titre, points: r.points - avant, restant: Math.max(0, ecart(s.fin, date)) });
+      avant = r.points;
+    }
+  });
+  const r = appliquer(d, o, sp);
+  // un multiplicateur plafonné peut décaler l'arrondi : on garde la somme exacte
+  const ecartTotal = r.points - lignes.reduce((t, l) => t + l.points, 0);
+  if (ecartTotal && lignes.length > 1) lignes[lignes.length - 1].points += ecartTotal;
+  return { points: r.points, base, speciaux: r.raisons, lignes };
 }
 
 export interface Gain { filmId: string; titre: string; date: string; points: number; raisons: string[] }
