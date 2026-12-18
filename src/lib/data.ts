@@ -6,6 +6,7 @@ import { supabaseServer } from "./supabase/server";
 import { suggestionsAchat, type Achat } from "./achats";
 import { parFilm } from "./suggest";
 import type { FilmRow } from "./mappers";
+import { visionnementsEnSalle } from "./cinema";
 import type { Entree } from "./jeu";
 import type { Disc, FeedPost, Serie, Settings, WishItem } from "./types";
 
@@ -97,11 +98,16 @@ export async function getDatesVues(): Promise<string[]> {
 /** Tous les visionnements datés du journal Letterboxd, avec leur film : sert à repérer ceux qui n'ont pas eu lieu sur disque. */
 export async function getEntrees(): Promise<Entree[]> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("letterboxd_entries").select("film_id, watched_on, films(title)").not("watched_on", "is", null).limit(5000);
+  const { data, error } = await sb.from("letterboxd_entries").select("film_id, watched_on, films(title, tmdb_id, year)").not("watched_on", "is", null).limit(5000);
   if (error) throw new Error(`entrées: ${error.message}`);
-  return (data as unknown as { film_id: string; watched_on: string; films: { title: string } | { title: string }[] | null }[]).map((r) => ({
-    filmId: r.film_id, date: r.watched_on, titre: (Array.isArray(r.films) ? r.films[0]?.title : r.films?.title) ?? "Sans titre",
-  }));
+  type Film = { title: string; tmdb_id: number; year: number | null };
+  const l = (data as unknown as { film_id: string; watched_on: string; films: Film | Film[] | null }[]).map((r) => {
+    const f = Array.isArray(r.films) ? r.films[0] : r.films;
+    return { filmId: r.film_id, date: r.watched_on, titre: f?.title ?? "Sans titre", tmdbId: f?.tmdb_id ?? 0, annee: f?.year ?? null };
+  });
+  // les films vus au cinéma ne coûtent pas de points : on repère ceux qui étaient à l'affiche au Canada ce jour-là
+  const salle = await visionnementsEnSalle(l.filter((x) => x.tmdbId));
+  return l.map((x) => ({ filmId: x.filmId, titre: x.titre, date: x.date, salle: salle.has(`${x.tmdbId}:${x.date}`) }));
 }
 
 export async function getSettings(): Promise<Settings> {

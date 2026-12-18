@@ -1,4 +1,5 @@
 import "server-only";
+import { NB_AFFICHE, type DatesTmdb, type FilmAffiche } from "./salle";
 import type { SaisonTmdb, TmdbFilm, TmdbHit, TmdbSerie } from "./tmdb-types";
 
 const BASE = "https://api.themoviedb.org/3";
@@ -11,11 +12,11 @@ function auth(): { headers: Record<string, string>; query: Record<string, string
   return k.startsWith("eyJ") ? { headers: { Authorization: `Bearer ${k}` }, query: {} } : { headers: {}, query: { api_key: k } };
 }
 
-async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+async function get<T>(path: string, params: Record<string, string> = {}, revalidate = 60 * 60 * 24): Promise<T> {
   const a = auth();
   const url = new URL(BASE + path);
   Object.entries({ ...params, ...a.query }).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url, { headers: { Accept: "application/json", ...a.headers }, next: { revalidate: 60 * 60 * 24 } });
+  const res = await fetch(url, { headers: { Accept: "application/json", ...a.headers }, next: { revalidate } });
   if (!res.ok) throw new Error(`TMDB ${path} : ${res.status}`);
   return (await res.json()) as T;
 }
@@ -23,7 +24,7 @@ async function get<T>(path: string, params: Record<string, string> = {}): Promis
 interface RawMovie {
   id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
   images?: { logos: { file_path: string; iso_639_1: string | null; vote_average: number; width: number }[] };
-  overview?: string; runtime?: number | null; genres?: { name: string }[];
+  overview?: string; runtime?: number | null; genres?: { name: string }[]; popularity?: number; adult?: boolean;
   credits?: { crew: { job: string; name: string }[] };
 }
 
@@ -108,4 +109,21 @@ export async function tvDetails(tmdbId: number): Promise<TmdbSerie> {
     firstYear: year(m.first_air_date), lastYear: year(m.last_air_date), overview, genres: (m.genres ?? []).map((g) => g.name),
     logoPath: choisirLogo(m as unknown as RawMovie), seasons,
   };
+}
+
+/** Dates de sortie d'un film (dont les dates canadiennes), pour savoir quand il était en salle. */
+export async function datesSortie(tmdbId: number): Promise<DatesTmdb> {
+  return get<DatesTmdb>(`/movie/${tmdbId}`, { append_to_response: "release_dates" });
+}
+
+/** Les films les plus populaires à l'affiche au Canada en ce moment : alphabet latin seulement (les polices de l'app), affiche obligatoire. */
+export async function aLAffiche(nb = NB_AFFICHE): Promise<FilmAffiche[]> {
+  const pages = await Promise.all([1, 2, 3, 4, 5].map((page) =>
+    get<{ results: RawMovie[] }>("/movie/now_playing", { region: "CA", language: LANG, page: String(page) }, 60 * 60 * 6).then((r) => r.results).catch(() => [] as RawMovie[])));
+  const vus = new Set<number>();
+  return pages.flat()
+    .filter((m) => m.poster_path && !m.adult && !vus.has(m.id) && vus.add(m.id) && latin(titreVO(m)))
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, nb)
+    .map((m) => ({ tmdbId: m.id, titre: titreVO(m), posterPath: m.poster_path! }));
 }

@@ -10,6 +10,8 @@ import type { Disc } from "./types";
 
 const JOUR = 864e5;
 const PTS_OUBLIE_JOURS = 180;
+/** Un film vu au cinéma : peu, parce que le but est de dépenser le moins possible. Les spéciaux « cinéma » le boostent. */
+export const PTS_CINEMA = 5;
 
 export type Critere = "genre" | "format" | "decennie" | "realisateur" | "court" | "long" | "oublie" | "coffret" | "classique" | "decouverte" | "annee" | "recent";
 
@@ -21,7 +23,8 @@ export type Effet =
   | { t: "frais"; x: number } // le bonus « disque neuf » vaut x fois plus
   | { t: "seuil"; films: number; bonus: number } // au moins N films dans la journée : bonus
   | { t: "serie"; jours: number; bonus: number } // un film sur disque chaque jour de la promo : bonus le dernier jour
-  | { t: "grace" }; // aucun point perdu pour un film vu ailleurs
+  | { t: "grace" } // aucun point perdu pour un film vu ailleurs
+  | { t: "cinema"; pts: number }; // un film vu au cinéma vaut `pts` au lieu de PTS_CINEMA
 
 export type Portee = "jour" | "3j" | "2s" | "mois" | "evenement";
 
@@ -64,6 +67,7 @@ const TOUTES: Portee[] = ["jour", "3j", "2s", "mois"];
 const filtre = (c: Critere, plus: number, v?: string | number): Effet => ({ t: "filtre", c, v, plus });
 
 // ——— Promos qui se tirent au hasard ———
+const CINEMA_POIDS_LONG = 4, CINEMA_POIDS_SOIR = 3;
 const DEFS: Def[] = [
   // Un film précis
   { cle: "film-double", poids: 5, portees: ["jour"], faire: (c) => { const f = unFilm(c); if (!f) return null; const v = valDe(c, f); return { titre: `${f.title} double ses points`, court: "Film du jour ×2", desc: `Regarde-le aujourd'hui : ${v} pts deviennent ${v * 2}.`, effets: [{ t: "film", filmId: f.filmId, x: 2 }] }; } },
@@ -102,6 +106,9 @@ const DEFS: Def[] = [
   { cle: "grace", poids: 3, portees: ["jour", "3j"], rare: true, faire: () => ({ titre: "Jours de grâce", court: "Jour de grâce", desc: "Un film vu ailleurs que sur disque ne te coûte aucun point.", effets: [{ t: "grace" }] }) },
   // Les grosses promos du jour
   { cle: "double", poids: 3, portees: ["jour"], rare: true, faire: () => ({ titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", effets: [{ t: "mult", x: 2 }] }) },
+  // Le cinéma : un coup de pouce rare sur les sorties en salle. S'ajoute aux autres promos du moment.
+  { cle: "cinema", poids: CINEMA_POIDS_LONG, portees: ["3j", "2s"], faire: () => ({ titre: "Sortie au cinéma", court: "Cinéma 25 pts", desc: `Un film vu en salle vaut 25 pts au lieu de ${PTS_CINEMA}. Prends ton billet.`, effets: [{ t: "cinema", pts: 25 }] }) },
+  { cle: "cinema-soir", poids: CINEMA_POIDS_SOIR, portees: ["jour"], rare: true, faire: () => ({ titre: "Soirée cinéma", court: "Cinéma 30 pts", desc: `Un film vu en salle aujourd'hui vaut 30 pts au lieu de ${PTS_CINEMA}.`, effets: [{ t: "cinema", pts: 30 }] }) },
   { cle: "weekend", poids: 12, portees: ["jour"], rare: true, faire: (c) => [0, 6].includes(jourSemaine(c.date)) ? { titre: "Week-end cinéma", court: "Week-end ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }] } : null },
 ];
 
@@ -139,7 +146,7 @@ const EVENEMENTS: Evenement[] = [
 
 // ——— Assemblage ———
 const ECHELLE: Record<Portee, number> = { jour: 1, "3j": 0.67, "2s": 0.4, mois: 0.25, evenement: 1 };
-const EXCLUSIFS = new Set<Effet["t"]>(["mult", "seuil", "serie", "grace"]); // un seul de ces types à la fois, sinon ça devient trop gros
+const EXCLUSIFS = new Set<Effet["t"]>(["mult", "seuil", "serie", "grace", "cinema"]); // un seul de ces types à la fois, sinon ça devient trop gros
 const sig = (e: Effet) => (e.t === "filtre" ? `f:${e.c}:${e.v ?? ""}` : e.t === "film" ? `m:${e.filmId}` : e.t);
 
 /** Les blocs de temps dans lesquels une promo peut tomber : le jour, 3 jours, 2 semaines (du lundi au dimanche), le mois. */
@@ -262,6 +269,23 @@ export function bonusSerie(speciaux: Special[], date: string, jours: Set<string>
   return null;
 }
 
+/** Points d'un film vu au cinéma un jour donné : PTS_CINEMA, relevé par un spécial « cinéma », multiplié par un spécial qui touche tout. */
+export function appliquerSalle(speciaux: Special[]): { points: number; raisons: string[] } {
+  let base = PTS_CINEMA, mult = 1;
+  const raisons: string[] = [];
+  for (const s of speciaux) {
+    let touche = false;
+    for (const e of s.effets) {
+      if (e.t === "cinema") { base = Math.max(base, e.pts); touche = true; }
+      else if (e.t === "mult") { mult *= e.x; touche = true; }
+    }
+    if (touche) raisons.push(s.court);
+  }
+  return { points: Math.round(base * Math.min(mult, 3)), raisons };
+}
+
+export const cinemaDe = (speciaux: Special[]) => speciaux.find((s) => s.effets.some((e) => e.t === "cinema"));
+
 export const aGrace = (speciaux: Special[]) => speciaux.some((s) => s.effets.some((e) => e.t === "grace"));
 
 /** Le gros chiffre de la bannière : « +3 pts », « ×2 », « 20 pts »… */
@@ -278,6 +302,8 @@ export function accroche(s: Special): string {
   if (r && r.t === "revoyure") return `Revoyure ×${fr(r.x)}`;
   const fr2 = e.find((x) => x.t === "frais");
   if (fr2 && fr2.t === "frais") return `Disque neuf ×${fr(fr2.x)}`;
+  const ci = e.find((x) => x.t === "cinema");
+  if (ci && ci.t === "cinema") return `${ci.pts} pts`;
   if (e.some((x) => x.t === "grace")) return "Zéro perte";
   const plus = Math.max(0, ...e.map((x) => (x.t === "filtre" ? x.plus : 0)));
   return `${e.filter((x) => x.t === "filtre").length > 1 ? "Jusqu'à " : ""}+${plus} pts`;
@@ -297,6 +323,7 @@ export function pourquoi(s: Special, n: number): string {
     };
     return `${films} de ta collection : ${crit[f.c]}.`;
   }
+  if (s.effets.some((e) => e.t === "cinema")) return "Les films à l'affiche au Canada : les plus populaires sont ici, mais tout film vu en salle compte.";
   if (s.effets.some((e) => e.t === "mult")) return `Toute ta collection est touchée, pas seulement ces films. Voici ${n > 1 ? `les ${n}` : "celui"} qui rapporte${n > 1 ? "nt" : ""} le plus.`;
   if (s.effets.some((e) => e.t === "seuil")) return `${films} choisis dans ta pile : regarde-les ce soir pour décrocher le bonus.`;
   if (s.effets.some((e) => e.t === "revoyure")) return `${films} que tu as déjà vus, à revoir.`;

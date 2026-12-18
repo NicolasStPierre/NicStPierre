@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
 import type { Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
+import type { FilmAffiche } from "@/lib/salle";
 
 const TMDB = "https://image.tmdb.org/t/p";
 const FOND: Record<Teinte, string> = { O: "bg-orange", Y: "bg-jaune", B: "bg-bleu" };
@@ -180,12 +181,54 @@ function Notice({ jeu, total }: { jeu: Jeu; total: number }) {
   );
 }
 
-export function Bande({ p, index, jeu }: { p: Promo; index: number; jeu: Jeu }) {
+/* ——— Le cinéma : les films à l'affiche au Canada, pas dans ta collection. Un tap ouvre le film sur Letterboxd, là où les points se gagnent. ——— */
+function TuileSalle({ f, pts, sur }: { f: FilmAffiche; pts: number; sur: boolean }) {
+  return (
+    <a href={`https://letterboxd.com/tmdb/${f.tmdbId}`} target="_blank" rel="noopener noreferrer" aria-label={`${f.titre}, ${pts} points au cinéma, ouvrir sur Letterboxd`} className="flex min-w-0 w-[112px] flex-none flex-col lg:w-auto">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w500${f.posterPath}`} alt="" fill sizes="(max-width: 1024px) 40vw, 240px" className="object-cover" /></div>
+      <span className={`mt-2 font-display text-sm uppercase leading-[1.1] lg:mt-2.5 lg:text-[17px] ${sur ? "text-encre" : "text-white"}`}>{f.titre}</span>
+    </a>
+  );
+}
+
+/** La rangée : défile de côté sur mobile, 5 colonnes sur 2 lignes sur ordinateur (10 affiches sur une seule ligne seraient minuscules). */
+function RangeeAffiche({ films, jeu, sur }: { films: FilmAffiche[]; jeu: Jeu; sur: boolean }) {
+  const { points } = jeu.cinema;
+  return (
+    <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-x-3.5 lg:gap-y-7 lg:overflow-visible lg:px-0 lg:pt-5">
+      {films.map((f) => <TuileSalle key={f.tmdbId} f={f} pts={points} sur={sur} />)}
+    </div>
+  );
+}
+
+/** La bande du cinéma quand aucun spécial cinéma n'est en cours : sobre, dans la couleur des cartes. */
+export function BandeAffiche({ films, jeu }: { films: FilmAffiche[]; jeu: Jeu }) {
+  if (!films.length) return null;
+  return (
+    <section aria-label="À l'affiche au cinéma" id="affiche" className="relative ml-[calc(50%-50vw)] mt-[34px] w-screen scroll-mt-3 bg-carte lg:mt-12">
+      <div className="mx-auto max-w-[430px] px-5 pb-[30px] pt-7 lg:max-w-[1280px] lg:px-12 lg:pb-[52px] lg:pt-12">
+        <div className="relative lg:grid lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
+          <div className="min-w-0">
+            <span className="inline-block rounded-full bg-encre px-[11px] py-[5px] text-[11px] font-extrabold uppercase tracking-[.08em] text-white">Au cinéma · au Canada</span>
+            <h2 className="m-0 mt-3.5 max-w-[62%] font-display text-[42px] font-normal uppercase leading-none lg:max-w-none lg:text-[80px]">À l'affiche</h2>
+            <p className="m-0 mt-2 text-[15px] font-semibold text-clair lg:text-[19px]">Un film vu en salle rapporte {jeu.cinema.points} pts et ne te coûte jamais de points. Une sortie, ça se mérite.</p>
+          </div>
+          <span className="absolute right-0 top-0 rounded-2xl bg-encre px-3 py-1.5 font-display text-[44px] leading-none text-white lg:hidden">+{jeu.cinema.points} pts</span>
+          <div className="hidden text-right font-display text-[72px] uppercase leading-none lg:block">+{jeu.cinema.points} pts</div>
+        </div>
+        <RangeeAffiche films={films} jeu={jeu} sur={false} />
+        <p className="m-0 mt-3.5 text-[13px] text-doux lg:text-sm">Les 10 films les plus populaires à l'affiche. Les points arrivent quand tu le notes sur <b className="text-white">Letterboxd</b>, peu importe le film.</p>
+      </div>
+    </section>
+  );
+}
+
+export function Bande({ p, index, jeu, affiche = [] }: { p: Promo; index: number; jeu: Jeu; affiche?: FilmAffiche[] }) {
   const s = p.special;
   const nj = nbJours(s.debut, s.fin);
   const multi = s.portee !== "jour" && nj > 1 && nj <= 7;
   const pos = multi ? Math.min(nj, Math.max(1, nbJours(s.debut, jeu.aujourdhui))) : 0;
-  const gros = p.accroche.startsWith("×");
+  const gros = p.accroche.startsWith("×") || p.disposition === "affiche";
   const variante = index % 2; // une bande sur deux met le grand format en premier
   return (
     <section id={`promo-${index}`} aria-label={s.titre} className={`relative ml-[calc(50%-50vw)] w-screen scroll-mt-3 text-encre ${FOND[p.teinte]}`}>
@@ -206,14 +249,15 @@ export function Bande({ p, index, jeu }: { p: Promo; index: number; jeu: Jeu }) 
           <div className="hidden text-right font-display text-[72px] uppercase leading-none lg:block">{p.accroche}</div>
         </div>
         <Pourquoi texte={p.pourquoi} />
-        <Corps p={p} variante={variante} jeu={jeu} />
+        <Corps p={p} variante={variante} jeu={jeu} affiche={affiche} />
       </div>
     </section>
   );
 }
 
-function Corps({ p, variante, jeu }: { p: Promo; variante: number; jeu: Jeu }) {
+function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu: Jeu; affiche: FilmAffiche[] }) {
   const f = p.films;
+  if (p.disposition === "affiche") return affiche.length ? <RangeeAffiche films={affiche} jeu={jeu} sur /> : null;
   if (p.disposition === "serie" && p.jours) {
     const reste = p.jours.filter((j) => j.etat !== "ok").length;
     return (

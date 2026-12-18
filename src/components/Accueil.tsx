@@ -7,8 +7,9 @@ import { IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { NiveauAtteint } from "@/components/NiveauAtteint";
-import { Bande, MeilleuresAffaires, Prix, PucesPromos, Tuile, Vedette, type VedetteDonnees } from "@/components/Promos";
+import { Bande, BandeAffiche, MeilleuresAffaires, Prix, PucesPromos, Tuile, Vedette, type VedetteDonnees } from "@/components/Promos";
 import type { Jeu, Offre } from "@/lib/jeu";
+import type { FilmAffiche } from "@/lib/salle";
 import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
 import { annee } from "@/lib/format";
 import { anneesSerie } from "@/lib/series";
@@ -16,7 +17,7 @@ import type { Disc, Serie } from "@/lib/types";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function Accueil({ discs, series = [], semaines, invite = false, jeu = null }: { discs: Disc[]; series?: Serie[]; semaines: number; invite?: boolean; jeu?: Jeu | null }) {
+export function Accueil({ discs, series = [], semaines, invite = false, jeu = null, affiche = [] }: { discs: Disc[]; series?: Serie[]; semaines: number; invite?: boolean; jeu?: Jeu | null; affiche?: FilmAffiche[] }) {
   const [q, setQ] = useState("");
   const [seed, setSeed] = useState<number | null>(null); // tiré au hasard à chaque visite, côté client
   const [idea, setIdea] = useState(0);
@@ -163,7 +164,8 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
           {jeu && <NiveauAtteint niveau={jeu.niveau} />}
           {vedette && <Vedette v={vedette} />}
           {jeu && <MeilleuresAffaires films={jeu.meilleures} />}
-          {jeu?.promos.map((p, i) => <Bande key={p.special.id} p={p} index={i} jeu={jeu} />)}
+          {jeu?.promos.map((p, i) => <Bande key={p.special.id} p={p} index={i} jeu={jeu} affiche={affiche} />)}
+          {jeu && !jeu.promos.some((p) => p.disposition === "affiche") && <BandeAffiche films={affiche} jeu={jeu} />}
 
           <div className="mx-5 mt-[34px] flex items-start justify-between gap-3 lg:mx-0 lg:mt-12">
             <div>
