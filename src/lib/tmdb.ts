@@ -24,7 +24,7 @@ async function get<T>(path: string, params: Record<string, string> = {}, revalid
 interface RawMovie {
   id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
   images?: { logos: { file_path: string; iso_639_1: string | null; vote_average: number; width: number }[] };
-  overview?: string; runtime?: number | null; genres?: { name: string }[]; popularity?: number; adult?: boolean;
+  overview?: string; runtime?: number | null; genres?: { name: string }[]; popularity?: number; adult?: boolean; vote_average?: number; vote_count?: number; release_dates?: DatesTmdb["release_dates"];
   credits?: { crew: { job: string; name: string }[] };
 }
 
@@ -126,4 +126,19 @@ export async function aLAffiche(nb = NB_AFFICHE): Promise<FilmAffiche[]> {
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .slice(0, nb)
     .map((m) => ({ tmdbId: m.id, titre: titreVO(m), posterPath: m.poster_path! }));
+}
+
+export interface FicheSalle extends TmdbFilm { note: number | null; votes: number | null; dates: DatesTmdb }
+
+/** Tout ce qu'il faut pour la fiche d'un film à l'affiche : détails, logo, note TMDB et dates de sortie, en un seul appel. */
+export async function ficheSalle(tmdbId: number): Promise<FicheSalle> {
+  const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits,images,release_dates", include_image_language: "fr,en,null" }, 60 * 60 * 6);
+  let overview = m.overview?.trim() || null;
+  if (!overview) overview = (await get<RawMovie>(`/movie/${tmdbId}`, { language: "en-US" }, 60 * 60 * 6)).overview?.trim() || null;
+  const directors = (m.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name);
+  return {
+    ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null, genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m),
+    note: m.vote_count ? Math.round((m.vote_average ?? 0) * 10) / 10 : null, votes: m.vote_count || null,
+    dates: { release_date: m.release_date, release_dates: m.release_dates },
+  };
 }

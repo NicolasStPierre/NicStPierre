@@ -219,6 +219,24 @@ export function pointsAujourdhui(films: Disc[], filmId: string, now = new Date()
   return { points: r.points, base, speciaux: r.raisons, lignes };
 }
 
+/** Ce que vaut un film vu au cinéma aujourd'hui, pour sa fiche : PTS_CINEMA, puis l'apport de chaque spécial qui le touche (leur somme = `points`). */
+export function pointsSalle(films: Disc[], now = new Date()): PointsDuJour {
+  const date = jourLocal(now), sp = contexte(films).sp(date);
+  const lignes: LignePoints[] = [{ libelle: "Film vu au cinéma", points: PTS_CINEMA }];
+  let avant = PTS_CINEMA;
+  sp.forEach((s, i) => {
+    const r = appliquerSalle(sp.slice(0, i + 1));
+    if (r.raisons.length > (i === 0 ? 0 : appliquerSalle(sp.slice(0, i)).raisons.length)) {
+      lignes.push({ libelle: s.titre, points: r.points - avant, restant: Math.max(0, ecart(s.fin, date)) });
+      avant = r.points;
+    }
+  });
+  const r = appliquerSalle(sp);
+  const ecartTotal = r.points - lignes.reduce((t, l) => t + l.points, 0); // un multiplicateur plafonné peut décaler l'arrondi
+  if (ecartTotal && lignes.length > 1) lignes[lignes.length - 1].points += ecartTotal;
+  return { points: r.points, base: PTS_CINEMA, speciaux: r.raisons, lignes };
+}
+
 export interface Gain { filmId: string; titre: string; date: string; points: number; raisons: string[]; salle?: boolean }
 
 export const NIVEAUX = [

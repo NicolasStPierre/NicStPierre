@@ -105,7 +105,7 @@ export function Synopsis({ titre = "Synopsis", texte, carte, className }: { titr
 const restantTxt = (n: number) => (n <= 0 ? "aujourd'hui seulement" : `encore ${n} jour${n > 1 ? "s" : ""}`);
 
 /** Ce que rapporte le film (ou le coffret) ce soir : un grand nombre, le détail, puis où ça te mène dans les niveaux. */
-export function CartePoints({ kicker, total, lignes, actuel, note }: { kicker: string; total: number; lignes: LignePoints[]; actuel: number; note: string }) {
+export function CartePoints({ kicker, total, lignes, actuel, note, explication }: { kicker: string; total: number; lignes: LignePoints[]; actuel: number; note: string; explication?: string }) {
   const n = niveauDe(actuel), apres = niveauDe(actuel + total);
   const cible = n.suivant;
   const pctA = cible ? Math.min(100, (actuel / cible) * 100) : 100;
@@ -115,7 +115,8 @@ export function CartePoints({ kicker, total, lignes, actuel, note }: { kicker: s
     <section className="flex flex-col rounded-[28px] bg-orange p-[22px] text-encre">
       <div className="text-[13px] font-bold uppercase tracking-[.1em]">{kicker}</div>
       <div className="mt-1.5 flex items-baseline gap-2"><span className="font-display text-[80px] leading-none">+{total}</span><span className="text-xl font-extrabold uppercase">pts</span></div>
-      {lignes.length <= 1 && <p className="m-0 mt-2 text-[15px] leading-snug">Ce que vaut {kicker.toLowerCase().includes("coffret") ? "ce coffret" : "ce film"} dans ta collection, selon tes goûts. Une promo du jour peut l'augmenter.</p>}
+      {lignes.length <= 1 && explication && <p className="m-0 mt-2 text-[15px] leading-snug">{explication}</p>}
+      {lignes.length <= 1 && !explication && <p className="m-0 mt-2 text-[15px] leading-snug">Ce que vaut {kicker.toLowerCase().includes("coffret") ? "ce coffret" : "ce film"} dans ta collection, selon tes goûts. Une promo du jour peut l'augmenter.</p>}
       {lignes.length > 1 && (
         <div className="mt-3">
           {lignes.map((l) => (

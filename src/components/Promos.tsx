@@ -184,10 +184,10 @@ function Notice({ jeu, total }: { jeu: Jeu; total: number }) {
 /* ——— Le cinéma : les films à l'affiche au Canada, pas dans ta collection. Un tap ouvre le film sur Letterboxd, là où les points se gagnent. ——— */
 function TuileSalle({ f, pts, sur }: { f: FilmAffiche; pts: number; sur: boolean }) {
   return (
-    <a href={`https://letterboxd.com/tmdb/${f.tmdbId}`} target="_blank" rel="noopener noreferrer" aria-label={`${f.titre}, ${pts} points au cinéma, ouvrir sur Letterboxd`} className="flex min-w-0 w-[112px] flex-none flex-col lg:w-[212px]">
+    <Link href={`/cinema/${f.tmdbId}`} aria-label={`${f.titre}, ${pts} points au cinéma`} className="flex min-w-0 w-[112px] flex-none flex-col lg:w-[212px]">
       <div className="relative aspect-[2/3] overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w500${f.posterPath}`} alt="" fill sizes="(max-width: 1024px) 40vw, 240px" className="object-cover" /></div>
       <span className={`mt-2 font-display text-sm uppercase leading-[1.1] lg:mt-2.5 lg:text-[17px] ${sur ? "text-encre" : "text-white"}`}>{f.titre}</span>
-    </a>
+    </Link>
   );
 }
 
@@ -217,7 +217,7 @@ export function BandeAffiche({ films, jeu }: { films: FilmAffiche[]; jeu: Jeu })
           <div className="hidden text-right font-display text-[72px] uppercase leading-none lg:block">+{jeu.cinema.points} pts</div>
         </div>
         <RangeeAffiche films={films} jeu={jeu} sur={false} />
-        <p className="m-0 mt-3.5 text-[13px] text-doux lg:text-sm">Les 10 films les plus populaires à l'affiche. Les points arrivent quand tu le notes sur <b className="text-white">Letterboxd</b>, peu importe le film.</p>
+        <p className="m-0 mt-3.5 text-[13px] text-doux lg:text-sm">Les 10 films les plus populaires à l'affiche. Un tap sur une affiche ouvre sa fiche. Les points arrivent quand tu notes le film sur <b className="text-white">Letterboxd</b>.</p>
       </div>
     </section>
   );
