@@ -286,8 +286,10 @@ export function pertes(films: Disc[], entrees: Entree[], now = new Date(), c: Co
 export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date()): Jeu {
   const c = contexte(films), auj = jourLocal(now), dem = jourLocal(new Date(now.getTime() + JOUR));
   const g = gains(films, c), p = pertes(films, entrees, now, c);
-  const gagne = g.reduce((a, x) => a + x.points, 0), perdu = p.reduce((a, x) => a + x.points, 0);
-  const points = Math.max(0, gagne + perdu);
+  const perdu = p.reduce((a, x) => a + x.points, 0);
+  // Le total ne descend jamais sous 0, jour après jour : une perte ne peut pas creuser un trou, et les points gagnés ensuite comptent en entier.
+  let points = 0;
+  for (const x of [...g, ...p].sort((a, b) => a.date.localeCompare(b.date) || b.points - a.points)) points = Math.max(0, points + x.points);
   const depuis = new Date(now.getTime() - 7 * JOUR).toISOString().slice(0, 10);
   const tout = [...g, ...p].sort((a, b) => b.date.localeCompare(a.date));
   const offres = offresDuJour(films, c, auj), { vedette, meilleures } = enAvant(offres, c, auj);
