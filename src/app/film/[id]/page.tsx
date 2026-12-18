@@ -74,7 +74,16 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
             ) : (
               <div className="text-sm text-doux">{f.seen ? (f.watched ? `Vu le ${dateFr(f.watched)}.` : "Vu sur Letterboxd, sans note ni date.") : "Pas encore vu sur Letterboxd."}</div>
             )}
-            {pts && <div className={`rounded-full px-3.5 py-1.5 text-sm font-bold text-encre ${pts.points > pts.base ? "bg-orange" : "bg-jaune"}`}>Vaut +{pts.points} pts sur disque{pts.points > pts.base ? ` au lieu de ${pts.base} (spécial du jour)` : ""}</div>}
+            {pts && (
+              <div className={`flex w-full flex-col items-center gap-2 rounded-3xl p-4 text-encre ${pts.points > pts.base ? "bg-orange" : "bg-jaune"}`}>
+                <div className="text-[12px] font-bold uppercase tracking-[.1em]">{pts.points > pts.base ? "Promo en cours" : "À gagner sur disque"}</div>
+                <div className="flex items-baseline gap-2">
+                  {pts.points > pts.base && <s className="text-xl font-semibold opacity-60">{pts.base}</s>}
+                  <span className="font-display text-[56px] leading-none">{pts.points}</span><span className="text-lg font-bold uppercase">pts</span>
+                </div>
+                {pts.speciaux.length > 0 && <div className="flex flex-wrap justify-center gap-1.5">{pts.speciaux.map((x) => <span key={x} className="rounded-full bg-encre px-2.5 py-1 text-xs font-bold text-white">{x}</span>)}</div>}
+              </div>
+            )}
           </div>
         </div>
 

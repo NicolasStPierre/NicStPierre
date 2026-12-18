@@ -30,43 +30,70 @@ export function CartePoints({ jeu }: { jeu: Jeu }) {
 
 const mois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const court = (iso: string) => `${Number(iso.slice(8))} ${mois[Number(iso.slice(5, 7)) - 1]}`;
-const duree = (s: Special) => ({ jour: "Aujourd'hui seulement", "3j": `3 jours · jusqu'au ${court(s.fin)}`, "2s": `2 semaines · jusqu'au ${court(s.fin)}`, mois: `Tout le mois · jusqu'au ${court(s.fin)}`, evenement: s.debut === s.fin ? "Événement · aujourd'hui seulement" : `Événement · jusqu'au ${court(s.fin)}` })[s.portee];
 
-/** Spéciaux en vigueur : événements du calendrier, promos du mois, de 2 semaines, de 3 jours, puis le spécial du jour. Les événements et grosses promos sont en orange. */
-export function SpeciauxDuJour({ jeu }: { jeu: Jeu }) {
-  const carte = (s: Special) => {
-    const fort = s.rare || s.portee === "evenement";
-    return (
-      <li key={s.id} className={`flex flex-col gap-1 rounded-3xl p-4 ${fort ? "bg-orange text-encre" : "bg-carte"}`}>
-        <div className={`text-[12px] font-bold uppercase tracking-[.1em] ${fort ? "" : "text-jaune"}`}>{duree(s)}</div>
-        <div className="text-lg font-semibold leading-tight">{s.titre}</div>
-        <div className={`text-[15px] leading-snug ${fort ? "text-encre/80" : "text-doux"}`}>{s.desc}</div>
-      </li>
-    );
-  };
+const GENRE: Record<Special["portee"], string> = { jour: "Spécial du jour", "3j": "Promo de 3 jours", "2s": "Promo de 2 semaines", mois: "Promo du mois", evenement: "Événement" };
+
+/** Combien de temps il reste, en toutes lettres : ça pousse à agir. */
+const restant = (s: Special, n: number) => (n <= 0 ? "Se termine ce soir" : n === 1 ? "Plus qu'un jour" : s.portee === "jour" ? "Aujourd'hui seulement" : `Plus que ${n} jours · jusqu'au ${court(s.fin)}`);
+
+/** Étiquette de prix sur une carte : l'ancien prix barré, le nouveau en gros. */
+export function Etiquette({ o, className = "" }: { o: { base: number; points: number }; className?: string }) {
   return (
-    <section aria-label="Spéciaux" className="mt-6">
-      <h2 className="mx-5 lg:mx-0 m-0 text-xl font-bold">Spéciaux en cours</h2>
-      <ul className="m-0 mx-5 lg:mx-0 mt-3 grid list-none gap-2.5 p-0 lg:grid-cols-3">{jeu.speciaux.map(carte)}</ul>
-      {jeu.demain.length > 0 && <div className="mx-5 lg:mx-0 mt-2.5 text-sm text-doux">Demain : {jeu.demain.map((s) => s.titre).join(" · ")}</div>}
-    </section>
+    <span aria-label={`${o.points} points au lieu de ${o.base}`} className={`pointer-events-none absolute right-2 top-2 flex items-baseline gap-1 rounded-full bg-orange px-2.5 py-1 font-bold leading-none text-encre shadow-[0_4px_12px_rgba(12,9,16,.45)] ${className}`}>
+      <s className="text-[11px] font-semibold opacity-60">{o.base}</s><span className="text-[15px]">{o.points}</span><span className="text-[10px] uppercase">pts</span>
+    </span>
   );
 }
 
-/** À prendre : les films qui rapportent le plus, ceux que tu devrais voir en premier. */
-export function PlusGrosPoints({ jeu }: { jeu: Jeu }) {
-  if (jeu.aGagner.length === 0) return null;
+/** Promotions en cours, une bannière par promo avec les films qu'elle touche. Les événements et grosses promos sont en orange. */
+export function Promotions({ jeu }: { jeu: Jeu }) {
   return (
-    <section aria-label="Points à gagner" className="mt-6">
-      <h2 className="mx-5 lg:mx-0 m-0 text-xl font-bold">Les plus gros points à prendre aujourd'hui</h2>
-      <div className="rail mx-5 lg:mx-0 mt-3 gap-3">
-        {jeu.aGagner.map((f) => (
-          <Link key={f.filmId} href={`/film/${f.filmId}`} aria-label={`${f.titre}, ${f.points} points`} className="relative block w-[112px] flex-none lg:w-[150px]">
-            <Poster title={f.titre} accent={f.accent} posterPath={f.posterPath} sizes="150px" className="w-full rounded-xl" />
-            <span className={`absolute left-1.5 top-1.5 rounded-full px-2.5 py-1 text-sm font-bold text-encre ${f.points > f.base ? "bg-orange" : "bg-jaune"}`}>{f.points > f.base ? <><s className="mr-1 font-medium opacity-60">{f.base}</s>+{f.points}</> : `+${f.points}`}</span>
-          </Link>
-        ))}
+    <section aria-label="Promotions" className="mt-8">
+      <div className="mx-5 lg:mx-0 flex items-baseline justify-between gap-3">
+        <h2 className="m-0 font-display text-[34px] font-normal uppercase leading-none tracking-[.02em]">Promotions</h2>
+        <span className="text-sm font-semibold text-doux">{jeu.promos.length} en cours</span>
       </div>
+      <div className="mt-4 flex flex-col gap-7">
+        {jeu.promos.map((p) => {
+          const s = p.special, fort = s.rare || s.portee === "evenement", urgent = p.restant <= 0;
+          return (
+            <article key={s.id} aria-label={s.titre} className="flex flex-col gap-3">
+              <div className={`mx-5 lg:mx-0 flex flex-col gap-2 rounded-[28px] p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:p-7 ${fort ? "bg-orange text-encre" : s.portee === "jour" ? "bg-jaune text-encre" : "bg-bleu text-encre"}`}>
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-encre px-2.5 py-1 text-[11px] font-bold uppercase tracking-[.1em] text-white">{GENRE[s.portee]}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[.1em] ${urgent ? "bg-white text-encre" : "bg-encre/15"}`}>{restant(s, p.restant)}</span>
+                  </div>
+                  <h3 className="m-0 font-display text-[30px] font-normal uppercase leading-none lg:text-[40px]">{s.titre}</h3>
+                  <p className="m-0 max-w-[560px] text-[15px] font-medium leading-snug">{s.desc}</p>
+                </div>
+                <div className="font-display text-[56px] uppercase leading-none lg:text-[72px] lg:text-right">{p.accroche}</div>
+              </div>
+              {p.films.length > 0 ? (
+                <div className="rail mx-5 lg:mx-0 gap-3">
+                  {p.films.map((f) => (
+                    <Link key={f.filmId} href={`/film/${f.filmId}`} aria-label={`${f.titre}, ${f.points} points`} className="flex w-[116px] flex-none flex-col gap-1.5 lg:w-[150px]">
+                      <div className="relative">
+                        <Poster title={f.titre} accent={f.accent} posterPath={f.posterPath} sizes="150px" className="w-full rounded-xl" />
+                        {f.points > f.base && <span className="absolute left-1.5 top-1.5 rounded-full bg-orange px-2 py-0.5 text-[11px] font-bold uppercase text-encre">Promo</span>}
+                      </div>
+                      <div className="truncate text-sm font-semibold leading-tight">{f.titre}</div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="font-display text-[26px] leading-none text-jaune">{f.points}</span>
+                        <span className="text-xs font-semibold uppercase text-doux">pts</span>
+                        {f.points > f.base && <s className="text-sm text-indice">{f.base}</s>}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="mx-5 lg:mx-0 text-sm text-doux">Aucun disque de ta pile n'en profite pour l'instant.</div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      {jeu.demain.length > 0 && <div className="mx-5 lg:mx-0 mt-5 rounded-2xl border-2 border-dashed border-trait p-4 text-[15px] text-doux"><b className="text-white">Demain :</b> {jeu.demain.map((x) => `${x.titre} (${GENRE[x.portee].toLowerCase()})`).join(" · ")}</div>}
     </section>
   );
 }

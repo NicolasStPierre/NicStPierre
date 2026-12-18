@@ -7,7 +7,7 @@ import { IconBarcode, IconNext, IconSearch, IconShuffle } from "@/components/Ico
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { NiveauAtteint } from "@/components/NiveauAtteint";
-import { CartePoints, PlusGrosPoints, SpeciauxDuJour } from "@/components/Points";
+import { CartePoints, Etiquette, Promotions } from "@/components/Points";
 import type { Jeu } from "@/lib/jeu";
 import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
 import { annee } from "@/lib/format";
@@ -122,15 +122,15 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
               <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">{cat === "Tous" ? "Tous les films" : (GENRES[cat] ?? cat)} · {parcourir.length}</h2>
               <div className="mt-3 grid grid-cols-3 gap-3 lg:grid-cols-6 lg:gap-4">
                 {parcourir.map((t) => (
-                  <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="block">
+                  <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="relative block">
                     <Poster title={t.title} accent={t.accent} posterPath={t.posterPath} sizes="(max-width: 1024px) 30vw, 200px" className="w-full rounded-xl" />
+                    {jeu?.offres[t.filmId] && <Etiquette o={jeu.offres[t.filmId]} />}
                   </Link>
                 ))}
               </div>
             </div>
           ) : (
           <>
-          {jeu && <><NiveauAtteint niveau={jeu.niveau} /><CartePoints jeu={jeu} /><SpeciauxDuJour jeu={jeu} /><PlusGrosPoints jeu={jeu} /></>}
           {h && (
             <div className="relative mt-8 hidden aspect-video overflow-hidden rounded-[32px] bg-encre shadow-[0_24px_50px_rgba(12,9,16,.5)] lg:block">
               {h.disc.backdropPath && <Image src={`https://image.tmdb.org/t/p/w1280${h.disc.backdropPath}`} alt="" fill sizes="1184px" priority className="object-cover" />}
@@ -191,6 +191,8 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
 
           </div>
 
+          {jeu && <><NiveauAtteint niveau={jeu.niveau} /><CartePoints jeu={jeu} /><Promotions jeu={jeu} /></>}
+
           {!invite && <Link href="/ajouter" className="mx-5 lg:mx-0 mt-3.5 flex min-h-16 items-center gap-3.5 rounded-[20px] bg-carte px-[18px]">
             <IconBarcode size={26} />
             <div className="flex-1 text-base font-semibold leading-snug">Un nouveau disque ? Scanne son code-barres.</div>
@@ -211,8 +213,9 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
                 <h3 className="mx-5 lg:mx-0 my-0 text-[17px] font-bold leading-tight lg:text-[22px]">{row.title}</h3>
                 <div className="rail">
                   {row.films.map((t) => (
-                    <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="flex w-[190px] flex-none flex-col lg:w-[232px]">
+                    <Link key={t.filmId} href={lien(t)} aria-label={t.title} className="relative flex w-[190px] flex-none flex-col lg:w-[232px]">
                       <Backdrop title={t.title} accent={t.accent} backdropPath={t.backdropPath} logoPath={t.logoPath} format={formatsDe(t)} className="w-[190px] rounded-xl lg:w-[232px]" />
+                      {jeu?.offres[t.filmId] && <Etiquette o={jeu.offres[t.filmId]} />}
                     </Link>
                   ))}
                 </div>

@@ -237,3 +237,20 @@ export function bonusSeuil(speciaux: Special[], nbFilms: number): { points: numb
 }
 
 export const aGrace = (speciaux: Special[]) => speciaux.some((s) => s.effets.some((e) => e.t === "grace"));
+
+/** Le gros chiffre de la bannière : « +3 pts », « ×2 », « 20 pts »… */
+export function accroche(s: Special): string {
+  const e = s.effets, m = e.find((x) => x.t === "mult");
+  if (m && m.t === "mult") return `×${fr(m.x)} points`;
+  const sg = e.find((x) => x.t === "seuil");
+  if (sg && sg.t === "seuil") return `+${sg.bonus} pts · ${sg.films} films`;
+  const f = e.find((x) => x.t === "film");
+  if (f && f.t === "film") return f.fixe !== undefined ? `${f.fixe} pts` : f.x ? `×${fr(f.x)} points` : `+${f.plus ?? 0} pts`;
+  const r = e.find((x) => x.t === "revoyure");
+  if (r && r.t === "revoyure") return `Revoyure ×${fr(r.x)}`;
+  const fr2 = e.find((x) => x.t === "frais");
+  if (fr2 && fr2.t === "frais") return `Disque neuf ×${fr(fr2.x)}`;
+  if (e.some((x) => x.t === "grace")) return "Zéro perte";
+  const plus = Math.max(0, ...e.map((x) => (x.t === "filtre" ? x.plus : 0)));
+  return `${e.filter((x) => x.t === "filtre").length > 1 ? "Jusqu'à " : ""}+${plus} pts`;
+}
