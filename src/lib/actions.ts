@@ -216,6 +216,21 @@ export async function syncNow(): Promise<{ resume?: SyncResume; error?: string }
   }
 }
 
+/** Synchronisation discrète à l'ouverture de l'app : ne recalcule et ne rafraîchit que s'il y a du nouveau. */
+export async function syncAuto(): Promise<{ ajoutees: number }> {
+  const u = await utilisateur();
+  if (!u) return { ajoutees: 0 };
+  const { data } = await u.sb.from("settings").select("letterboxd_rss_url").maybeSingle();
+  if (!data?.letterboxd_rss_url) return { ajoutees: 0 };
+  try {
+    const r = await syncRss(u.sb, u.userId, data.letterboxd_rss_url);
+    if (r.ajoutees > 0) { await recalculer(); revalidatePath("/", "layout"); }
+    return { ajoutees: r.ajoutees };
+  } catch {
+    return { ajoutees: 0 };
+  }
+}
+
 export async function importLetterboxdBatch(entries: LbEntry[]): Promise<ResumeExport & { error?: string }> {
   const vide = { ajoutees: 0, doublons: 0, introuvables: [] as string[] };
   const u = await utilisateur();

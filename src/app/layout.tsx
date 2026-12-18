@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Grain } from "@/components/Grain";
 import { estInvite } from "@/lib/profil";
 import { Shell } from "@/components/Shell";
+import { SyncAuto } from "@/components/SyncAuto";
 import { TabBar } from "@/components/TabBar";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Grain />
         <Shell invite={invite}>{children}</Shell>
         <TabBar invite={invite} />
+        {!invite && <SyncAuto />}
       </body>
     </html>
   );
