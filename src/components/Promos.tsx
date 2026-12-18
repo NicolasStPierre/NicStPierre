@@ -184,18 +184,18 @@ function Notice({ jeu, total }: { jeu: Jeu; total: number }) {
 /* ——— Le cinéma : les films à l'affiche au Canada, pas dans ta collection. Un tap ouvre le film sur Letterboxd, là où les points se gagnent. ——— */
 function TuileSalle({ f, pts, sur }: { f: FilmAffiche; pts: number; sur: boolean }) {
   return (
-    <a href={`https://letterboxd.com/tmdb/${f.tmdbId}`} target="_blank" rel="noopener noreferrer" aria-label={`${f.titre}, ${pts} points au cinéma, ouvrir sur Letterboxd`} className="flex min-w-0 w-[112px] flex-none flex-col lg:w-auto">
+    <a href={`https://letterboxd.com/tmdb/${f.tmdbId}`} target="_blank" rel="noopener noreferrer" aria-label={`${f.titre}, ${pts} points au cinéma, ouvrir sur Letterboxd`} className="flex min-w-0 w-[112px] flex-none flex-col lg:w-[212px]">
       <div className="relative aspect-[2/3] overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w500${f.posterPath}`} alt="" fill sizes="(max-width: 1024px) 40vw, 240px" className="object-cover" /></div>
       <span className={`mt-2 font-display text-sm uppercase leading-[1.1] lg:mt-2.5 lg:text-[17px] ${sur ? "text-encre" : "text-white"}`}>{f.titre}</span>
     </a>
   );
 }
 
-/** La rangée : défile de côté sur mobile, 5 colonnes sur 2 lignes sur ordinateur (10 affiches sur une seule ligne seraient minuscules). */
+/** La rangée : une seule ligne qui défile de côté, sur mobile comme sur ordinateur. */
 function RangeeAffiche({ films, jeu, sur }: { films: FilmAffiche[]; jeu: Jeu; sur: boolean }) {
   const { points } = jeu.cinema;
   return (
-    <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-x-3.5 lg:gap-y-7 lg:overflow-visible lg:px-0 lg:pt-5">
+    <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-5">
       {films.map((f) => <TuileSalle key={f.tmdbId} f={f} pts={points} sur={sur} />)}
     </div>
   );
