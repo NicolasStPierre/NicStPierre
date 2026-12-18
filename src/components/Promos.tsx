@@ -1,0 +1,308 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
+import { Backdrop, Poster } from "@/components/Poster";
+import type { Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
+
+const TMDB = "https://image.tmdb.org/t/p";
+const FOND: Record<Teinte, string> = { O: "bg-orange", Y: "bg-jaune", B: "bg-bleu" };
+const mois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const jours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const dateCourte = (iso: string) => `${Number(iso.slice(8))} ${mois[Number(iso.slice(5, 7)) - 1]}`;
+const jourDe = (iso: string) => jours[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+const nbJours = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5) + 1;
+
+/* ——— L'étiquette de points : par-dessus l'image, en haut à droite, sans la cacher ——— */
+export type Ton = "fond" | "bande" | "neutre";
+const TON: Record<Ton, string> = { fond: "bg-orange text-encre", bande: "bg-encre text-white", neutre: "bg-neutre text-white" };
+
+export function Prix({ pts, avant, plus, ton, grand, etroit, affiche, dedans }: { pts: number; avant?: number; plus?: boolean; ton: Ton; grand?: boolean; etroit?: boolean; affiche?: boolean; dedans?: boolean }) {
+  const place = dedans ? "right-1.5 top-1.5" : `right-[-12px] lg:right-[-13px] ${affiche ? "top-[-20px] lg:top-[-22px]" : "top-[-12px] lg:top-[-13px]"}`;
+  return (
+    <span aria-label={`${plus ? "plus " : ""}${pts} points${avant ? ` au lieu de ${avant}` : ""}`}
+      className={`pointer-events-none absolute z-10 flex flex-col items-end rounded-[10px] px-2 pb-[5px] pt-1 leading-none shadow-[0_3px_10px_rgba(12,9,16,.5)] lg:rounded-xl lg:px-2.5 lg:pb-1.5 lg:pt-[5px] ${place} ${TON[ton]}`}>
+      <span aria-hidden className="flex items-baseline gap-[3px]">
+        <b className={`font-display font-normal leading-[.95] ${grand ? "text-[32px] lg:text-[46px]" : "text-[22px] lg:text-[30px]"}`}>{plus ? "+" : ""}{pts}</b>
+        <span className={`font-extrabold uppercase ${grand ? "text-xs lg:text-[15px]" : "text-[10px] lg:text-xs"}`}>pts</span>
+      </span>
+      {avant !== undefined && avant < pts && (
+        <span aria-hidden className="mt-0.5 whitespace-nowrap text-[10px] font-semibold opacity-80 lg:text-[11px]">{etroit ? "avant" : "au lieu de"} <s>{avant}</s></span>
+      )}
+    </span>
+  );
+}
+
+/* ——— Une image de film, jamais recadrée : affiche 2:3 ou image 16:9 ——— */
+function Vignette({ o, forme, remplir }: { o: Pick<Offre, "titre" | "posterPath" | "backdropPath" | "accent">; forme: "p" | "w"; remplir?: boolean | "lg" }) {
+  if (remplir) {
+    const src = forme === "p" ? o.posterPath : o.backdropPath;
+    return (
+      <div className={`relative overflow-hidden rounded-[14px] bg-encre ${remplir === "lg" ? "aspect-video lg:aspect-auto lg:min-h-0 lg:flex-1" : "min-h-0 flex-1"}`}>
+        {src && <Image src={`${TMDB}/${forme === "p" ? "w500" : "w780"}${src}`} alt="" fill sizes="(max-width: 1024px) 50vw, 400px" className="object-cover" />}
+      </div>
+    );
+  }
+  if (forme === "p") {
+    return o.posterPath
+      ? <div className="relative aspect-[2/3] overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w500${o.posterPath}`} alt="" fill sizes="(max-width: 1024px) 40vw, 280px" className="object-cover" /></div>
+      : <Poster title={o.titre} accent={o.accent} posterPath={null} className="rounded-[14px]" />;
+  }
+  return o.backdropPath
+    ? <div className="relative aspect-video overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w780${o.backdropPath}`} alt="" fill sizes="(max-width: 1024px) 90vw, 640px" className="object-cover" /></div>
+    : <Backdrop title={o.titre} accent={o.accent} backdropPath={null} className="rounded-[14px]" />;
+}
+
+const PASTILLE = "rounded-full px-2 py-[3px] font-sans text-[11px] font-bold normal-case leading-none";
+
+/** Une tuile : l'image, l'étiquette de points par-dessus, le nom et ses pastilles dessous. */
+export function Tuile({ o, forme, ton, grand, remplir, format, etiquette, plus, pts, avant, sansPrix, className = "" }: {
+  o: Offre; forme: "p" | "w"; ton: Ton; grand?: boolean; remplir?: boolean | "lg"; format?: boolean; etiquette?: string; plus?: boolean; pts?: number; avant?: number; sansPrix?: boolean; className?: string;
+}) {
+  const sur = ton === "bande";
+  const quatreK = format && o.formats.includes("4K UHD");
+  const valeur = pts ?? o.points;
+  return (
+    <Link href={`/film/${o.filmId}`} aria-label={sansPrix ? o.titre : `${o.titre}, ${valeur} points`} className={`flex min-w-0 flex-col ${remplir ? "min-h-0" : ""} ${className}`}>
+      <div className={`relative flex flex-col ${remplir === true ? "min-h-0 flex-1" : remplir === "lg" ? "lg:min-h-0 lg:flex-1" : ""}`}>
+        <Vignette o={o} forme={forme} remplir={remplir} />
+        {!sansPrix && <Prix pts={valeur} avant={plus ? undefined : (avant ?? o.base)} plus={plus} ton={ton} grand={grand} etroit={forme === "p"} affiche={forme === "p"} />}
+      </div>
+      <span className={`mt-2 flex flex-wrap items-center gap-x-[7px] gap-y-1.5 font-display text-sm uppercase leading-[1.1] lg:mt-2.5 lg:text-[17px] ${sur ? "text-encre" : "text-white"}`}>
+        {o.titre}
+        {etiquette && <em className={`${PASTILLE} not-italic ${sur ? "bg-encre text-white" : "bg-orange text-encre"}`}>{etiquette}</em>}
+        {quatreK && <em className={`${PASTILLE} not-italic ${sur ? "bg-encre text-white" : "bg-trait text-white"}`}>4K</em>}
+        {o.note && <em className={`${PASTILLE} not-italic uppercase ${sur ? "bg-encre text-white" : "bg-trait text-white"}`}>{o.note}</em>}
+      </span>
+    </Link>
+  );
+}
+
+/* ——— La vedette : le film de ce soir ——— */
+export interface VedetteDonnees { filmId: string; titre: string; posterPath: string | null; backdropPath: string | null; accent: Offre["accent"]; points?: number; avant?: number; kicker: string; texte: string; apres?: number }
+
+export function Vedette({ v }: { v: VedetteDonnees }) {
+  return (
+    <>
+      <Link href={`/film/${v.filmId}`} aria-label={`${v.titre}, ${v.points} points`} className="mx-5 mt-4 block lg:hidden">
+        <Poster title={v.titre} accent={v.accent} posterPath={v.posterPath} className="rounded-t-[20px]" sizes="390px" priority />
+        <div className="flex items-center gap-3.5 rounded-b-[20px] bg-orange px-4 py-3 text-encre">
+          {v.points !== undefined && (
+            <div className="flex flex-none items-baseline gap-1.5">
+              <span className="font-display text-[56px] leading-none">{v.points}</span>
+              <span className="text-lg font-extrabold uppercase">pts</span>
+              {v.avant !== undefined && <span className="text-[13px] font-semibold leading-tight opacity-70">au lieu<br />de <s>{v.avant}</s></span>}
+            </div>
+          )}
+          <div className="min-w-0 text-[15px] font-medium leading-snug"><b className="block text-xs font-extrabold uppercase tracking-[.08em]">{v.kicker}</b>{v.texte}</div>
+        </div>
+      </Link>
+      <Link href={`/film/${v.filmId}`} aria-label={`${v.titre}, ${v.points} points`} className="mt-6 hidden overflow-hidden rounded-3xl bg-orange text-encre lg:grid lg:grid-cols-[1.95fr_1fr]">
+        <div className="relative aspect-video bg-encre">
+          {v.backdropPath
+            ? <Image src={`${TMDB}/w1280${v.backdropPath}`} alt="" fill sizes="780px" priority className="object-cover" />
+            : <Backdrop title={v.titre} accent={v.accent} backdropPath={null} className="absolute inset-0 !aspect-auto h-full w-full" letterSize={160} />}
+        </div>
+        <div className="flex flex-col justify-center px-8 py-[30px]">
+          <span className="text-[13px] font-extrabold uppercase tracking-[.1em]">{v.kicker}</span>
+          <h1 className="m-0 mt-2 font-display text-[60px] font-normal uppercase leading-[.95]">{v.titre}</h1>
+          {v.points !== undefined && (
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="font-display text-[110px] leading-[.95]">{v.points}</span>
+              <span className="text-[26px] font-extrabold uppercase">pts</span>
+              {v.avant !== undefined && <span className="text-[15px] font-semibold opacity-70">au lieu de <s>{v.avant}</s></span>}
+            </div>
+          )}
+          <p className="m-0 mt-1.5 text-base font-medium leading-snug">{v.texte}</p>
+          {v.apres !== undefined && <div className="mt-[18px] rounded-[14px] bg-encre px-[18px] py-3.5 text-[17px] font-medium text-white">Tu passerais à <b className="font-bold">{v.apres} pts</b></div>}
+          {v.points !== undefined && <div className="mt-3 text-[13px] text-encre/75">Les points arrivent quand tu le notes sur <b className="text-encre">Letterboxd</b></div>}
+        </div>
+      </Link>
+      {v.points !== undefined && <div className="mt-2.5 text-center text-[13px] text-doux lg:hidden">Les points arrivent quand tu le notes sur <b className="text-white">Letterboxd</b></div>}
+    </>
+  );
+}
+
+/* ——— Les meilleures affaires : un bento de 4 tuiles ——— */
+export function MeilleuresAffaires({ films }: { films: Offre[] }) {
+  if (films.length < 3) return null;
+  const [a, b, c, d] = films;
+  const zones = films.length >= 4 ? "bento-4" : "bento-3";
+  return (
+    <section aria-label="Les meilleures affaires" className="mt-[30px] pb-[34px] lg:mt-11 lg:pb-12">
+      <div className="mx-5 mb-3 flex items-baseline justify-between gap-3 lg:mx-0 lg:mb-4">
+        <h2 className="m-0 whitespace-nowrap font-display text-[27px] font-normal uppercase tracking-[.02em] lg:text-[40px]">Les meilleures affaires</h2>
+        <span className="text-xs font-extrabold uppercase tracking-[.08em] text-doux">Ce soir</span>
+      </div>
+      <div className={`mx-5 grid gap-x-2.5 gap-y-2.5 pt-[22px] lg:mx-0 lg:gap-x-3.5 lg:gap-y-3 ${zones}`}>
+        <Tuile o={a} forme="p" ton="fond" grand remplir etiquette={a.promos[0]} className="[grid-area:a]" />
+        <Tuile o={b} forme="w" ton="fond" etiquette={b.promos[0]} className="[grid-area:b]" />
+        <Tuile o={c} forme="w" ton="fond" etiquette={c.promos[0]} className="[grid-area:c]" />
+        {d && <Tuile o={d} forme="w" ton="fond" grand remplir="lg" etiquette={d.promos[0]} className="[grid-area:d]" />}
+      </div>
+    </section>
+  );
+}
+
+/* ——— Une bande de promo : toute la section dans la couleur de la promo ——— */
+const GENRE = (p: Promo) => {
+  const s = p.special, n = nbJours(s.debut, s.fin);
+  if (s.portee === "jour") return "Aujourd'hui seulement";
+  if (s.portee === "evenement") return n <= 1 ? "Événement · aujourd'hui seulement" : `Événement · ${n} jours`;
+  if (s.portee === "3j") return `3 jours · jusqu'à ${jourDe(s.fin)}`;
+  if (s.portee === "2s") return `2 semaines · jusqu'au ${dateCourte(s.fin)}`;
+  return `Le mois · jusqu'au ${dateCourte(s.fin)}`;
+};
+const tailleTitre = (t: string) => (t.length <= 14 ? "text-[56px] lg:text-[112px]" : t.length <= 24 ? "text-[42px] lg:text-[80px]" : "text-[32px] lg:text-[56px]");
+
+function Pourquoi({ texte }: { texte: string }) {
+  const m = /^(\d+ films?|Toute ta collection)(.*)$/.exec(texte);
+  return (
+    <div className="mt-3.5 flex items-start gap-2.5 text-sm leading-[1.4] lg:mt-[18px] lg:text-base">
+      <small className="mt-px flex-none rounded-full bg-encre px-2.5 py-[3px] text-[11px] font-extrabold uppercase tracking-[.08em] text-white">Pourquoi</small>
+      <span>{m ? <><b className="font-extrabold">{m[1]}</b>{m[2]}</> : texte}</span>
+    </div>
+  );
+}
+
+function Notice({ jeu, total }: { jeu: Jeu; total: number }) {
+  const { niveau, points } = jeu;
+  const apres = points + total;
+  const pct = niveau.suivant === null ? 100 : Math.min(100, Math.round(((apres - niveau.min) / (niveau.suivant - niveau.min)) * 100));
+  const manque = niveau.suivant === null ? 0 : niveau.suivant - apres;
+  return (
+    <div className="flex flex-col justify-center gap-3.5 rounded-[14px] bg-fond px-4 py-3 text-sm text-clair lg:px-[30px] lg:py-[26px] lg:text-[22px] lg:leading-[1.3]">
+      <span>
+        {niveau.suivant === null ? "Tu es au sommet." : manque > 0 ? <>Il te manque {manque} pts pour devenir <b className="text-white">{niveau.suivantNom}</b></> : <>Tu deviendrais <b className="text-white">{niveau.suivantNom}</b></>}
+      </span>
+      <span className="hidden h-3 overflow-hidden rounded-full bg-trait lg:block"><span className="block h-full rounded-full bg-jaune" style={{ width: `${pct}%` }} /></span>
+      <b className="hidden text-xl text-white lg:block">{Math.min(apres, niveau.suivant ?? apres)} / {niveau.suivant ?? apres}</b>
+    </div>
+  );
+}
+
+export function Bande({ p, index, jeu }: { p: Promo; index: number; jeu: Jeu }) {
+  const s = p.special;
+  const nj = nbJours(s.debut, s.fin);
+  const multi = s.portee !== "jour" && nj > 1 && nj <= 7;
+  const pos = multi ? Math.min(nj, Math.max(1, nbJours(s.debut, jeu.aujourdhui))) : 0;
+  const gros = p.accroche.startsWith("×");
+  const variante = index % 2; // une bande sur deux met le grand format en premier
+  return (
+    <section id={`promo-${index}`} aria-label={s.titre} className={`relative ml-[calc(50%-50vw)] w-screen scroll-mt-3 text-encre ${FOND[p.teinte]}`}>
+      <div className="mx-auto max-w-[430px] px-5 pb-[30px] pt-7 lg:max-w-[1280px] lg:px-12 lg:pb-[52px] lg:pt-12">
+        <div className="relative lg:grid lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
+          <div className="min-w-0">
+            <span className="inline-block rounded-full bg-encre px-[11px] py-[5px] text-[11px] font-extrabold uppercase tracking-[.08em] text-white">{GENRE(p)}</span>
+            <h2 className={`m-0 mt-3.5 font-display font-normal uppercase leading-none ${tailleTitre(s.titre)} ${gros ? "max-w-[62%] lg:max-w-none" : ""}`}>{s.titre}</h2>
+            <p className="m-0 mt-2 text-[15px] font-semibold lg:text-[19px]">{s.desc}</p>
+            {multi && (
+              <div className="mt-3.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[.06em]">
+                {Array.from({ length: nj }, (_, i) => <i key={i} className={`h-1.5 w-[26px] rounded-full ${i < pos ? "bg-encre" : "bg-encre/25"}`} />)}
+                <span className="ml-1.5">Jour {pos} sur {nj}</span>
+              </div>
+            )}
+          </div>
+          {gros && <span className="absolute right-0 top-0 rounded-2xl bg-encre px-3 py-1.5 font-display text-[44px] leading-none text-white lg:hidden">{p.accroche.replace(" points", "")}</span>}
+          <div className="hidden text-right font-display text-[72px] uppercase leading-none lg:block">{p.accroche}</div>
+        </div>
+        <Pourquoi texte={p.pourquoi} />
+        <Corps p={p} variante={variante} jeu={jeu} />
+      </div>
+    </section>
+  );
+}
+
+function Corps({ p, variante, jeu }: { p: Promo; variante: number; jeu: Jeu }) {
+  const f = p.films;
+  if (p.disposition === "serie" && p.jours) {
+    const reste = p.jours.filter((j) => j.etat !== "ok").length;
+    return (
+      <>
+        <div className="mt-[18px] flex gap-2.5 lg:max-w-[640px]">
+          {p.jours.map((j, i) => (
+            <div key={j.date} className="flex flex-1 flex-col items-center gap-1.5 text-xs font-bold uppercase tracking-[.06em]">
+              <span aria-hidden className={`flex h-12 w-full items-center justify-center rounded-[14px] font-display text-[22px] ${j.etat === "ok" ? "bg-encre text-white" : j.etat === "aujourdhui" ? "border-2 border-encre" : "border-2 border-dashed border-encre/40"}`}>{j.etat === "ok" ? "✓" : j.etat === "rate" ? "–" : i + 1}</span>
+              {jourDe(j.date).slice(0, 3)}
+              <span className="sr-only">{j.etat === "ok" ? "fait" : j.etat === "rate" ? "manqué" : "à faire"}</span>
+            </div>
+          ))}
+        </div>
+        <p className="m-0 mt-3.5 text-[15px] font-semibold">{reste === 0 ? `Série complétée : +${p.bonus} pts.` : `Encore ${reste} jour${reste > 1 ? "s" : ""} : un film sur disque chaque jour pour décrocher +${p.bonus} pts.`}</p>
+      </>
+    );
+  }
+  if (p.disposition === "double" && f.length >= 2) {
+    const total = f.reduce((a, x) => a + x.points, 0) + (p.bonus ?? 0);
+    const carteTotal = (
+      <div className="flex min-w-0 flex-1 flex-col items-center justify-center rounded-[14px] bg-encre p-2 text-center text-white">
+        <small className="text-[11px] font-extrabold uppercase tracking-[.1em] lg:text-[13px]">Total</small>
+        <div className="mt-0.5 flex items-baseline gap-[3px]"><b className="font-display text-[58px] font-normal leading-none lg:text-[110px]">{total}</b><span className="text-[15px] font-extrabold uppercase lg:text-2xl">pts</span></div>
+        <em className="mt-1 text-xs font-semibold not-italic leading-tight lg:text-[15px]">dont +{p.bonus}<br />de bonus</em>
+      </div>
+    );
+    return (
+      <div className="mt-4 lg:grid lg:grid-cols-[auto_1fr] lg:gap-3.5">
+        {f.length === 2 ? (
+          <div className="flex items-stretch gap-[7px] pt-6 lg:gap-3.5 lg:pt-5">
+            <Tuile o={f[0]} forme="p" ton="bande" pts={f[0].points} className="w-24 flex-none lg:w-[168px]" />
+            <i aria-hidden className="mt-[52px] flex-none self-start font-display text-[30px] not-italic lg:mt-24 lg:text-[50px]">+</i>
+            <Tuile o={f[1]} forme="p" ton="bande" pts={f[1].points} className="w-24 flex-none lg:w-[168px]" />
+            <i aria-hidden className="mt-[52px] flex-none self-start font-display text-[30px] not-italic lg:mt-24 lg:text-[50px]">=</i>
+            {carteTotal}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 pt-6 lg:pt-5">
+            <div className="grid grid-cols-3 gap-2.5 lg:gap-3.5">{f.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" pts={x.points} />)}</div>
+            <div className="flex">{carteTotal}</div>
+          </div>
+        )}
+        <div className="mt-3 flex lg:mt-0 lg:pt-5"><div className="flex flex-1 flex-col [&>div]:flex-1"><Notice jeu={jeu} total={total} /></div></div>
+      </div>
+    );
+  }
+  if (p.disposition === "etagere" && f.length) {
+    return (
+      <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
+        {f.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[112px] flex-none lg:w-auto" />)}
+      </div>
+    );
+  }
+  if (p.disposition === "selection" && f.length) {
+    const [grand, ...autres] = f;
+    const n = autres.length;
+    const cols = n === 0 ? "1fr" : variante === 0 ? `2.667fr repeat(${n},1fr)` : `repeat(${n},1fr) 2.667fr`;
+    const style = { "--cols": cols } as CSSProperties;
+    const first = (cls: string): ReactNode => <Tuile o={grand} forme="w" ton="bande" grand format etiquette="Le plus payant" className={cls} />;
+    if (variante === 0) {
+      return (
+        <div style={style} className="mt-4 flex flex-col pt-6 lg:grid lg:[grid-template-columns:var(--cols)] lg:items-stretch lg:gap-3.5 lg:pt-5">
+          {first(n === 0 ? "lg:max-w-[640px]" : "")}
+          {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-7 lg:contents">
+            {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[122px] flex-none lg:w-auto" />)}
+          </div>}
+        </div>
+      );
+    }
+    return (
+      <div style={style} className="defile -mx-5 mt-4 flex items-start gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:grid lg:[grid-template-columns:var(--cols)] lg:items-stretch lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
+        {first(`w-[252px] flex-none lg:w-auto lg:order-last ${n === 0 ? "lg:max-w-[640px]" : ""}`)}
+        {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[95px] flex-none lg:w-auto" />)}
+      </div>
+    );
+  }
+  return null;
+}
+
+/** Les puces de promo, en haut de l'accueil : chacune mène à sa bande. */
+export function PucesPromos({ promos }: { promos: Promo[] }) {
+  return (
+    <>
+      {promos.map((p, i) => (
+        <a key={p.special.id} href={`#promo-${i}`} className={`flex min-h-11 flex-none items-center gap-[7px] rounded-full border-2 border-transparent px-4 text-[15px] font-semibold text-encre ${FOND[p.teinte]}`}>
+          {p.special.titre.length > 22 ? p.special.court : p.special.titre}
+          <b className="rounded-full bg-encre px-[7px] py-px text-xs font-bold text-white">{p.accroche.replace(/ pts| points/, "").replace("Jusqu'à ", "")}</b>
+        </a>
+      ))}
+    </>
+  );
+}

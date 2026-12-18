@@ -80,3 +80,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .balayage { animation: none; top: 150px; }
 }
+
+/* Accueil : les bandes de promo vont d'un bord à l'autre de l'écran */
+html { overflow-x: clip; }
+.defile {
+  scrollbar-width: none;
+}
+.defile::-webkit-scrollbar {
+  display: none;
+}
+
+/* Les meilleures affaires : un grand format et des petits, toujours de même hauteur */
+.bento-4 { grid-template-columns: 159fr 181fr; grid-template-areas: "a b" "a c" "d d"; }
+.bento-3 { grid-template-columns: 159fr 181fr; grid-template-areas: "a b" "a c"; }
+@media (min-width: 1024px) {
+  .bento-4 { grid-template-columns: 239fr 281fr 636fr; grid-template-areas: "a b d" "a c d"; }
+  .bento-3 { grid-template-columns: 239fr 281fr; max-width: 760px; }
+}

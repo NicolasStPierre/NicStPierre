@@ -4,10 +4,15 @@ import { estInvite } from "@/lib/profil";
 import { jeu } from "@/lib/jeu";
 import { parFilm } from "@/lib/suggest";
 import { stock } from "@/lib/stats";
+import type { Disc } from "@/lib/types";
+
+/** L'accueil n'affiche ni synopsis (sauf au profil invité) ni caractéristiques techniques : on ne les envoie pas au navigateur. */
+const allege = (discs: Disc[], invite: boolean): Disc[] =>
+  discs.map((d) => ({ ...d, ratio: "", hdr: "", sound: "", subs: "", region: "", bonus: "", synopsis: invite ? d.synopsis : undefined, compilation: d.compilation.map((c) => ({ ...c, synopsis: invite ? c.synopsis : null })) }));
 
 export default async function Page() {
   const [discs, series, invite] = await Promise.all([getDiscs(), getSeries(), estInvite()]);
   const points = invite ? null : jeu(parFilm(discs), await getEntrees());
   const semaines = stock(discs, series).semaines; // compte aussi les saisons pas encore vues
-  return <Accueil discs={discs} series={series} semaines={semaines} invite={invite} jeu={points} />;
+  return <Accueil discs={allege(discs, invite)} series={series} semaines={semaines} invite={invite} jeu={points} />;
 }
