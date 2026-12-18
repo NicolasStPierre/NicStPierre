@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Poster } from "@/components/Poster";
 import { dateFr } from "@/lib/format";
 import type { Jeu } from "@/lib/jeu";
+import type { Special } from "@/lib/speciaux";
 
 const barre = (j: Jeu) => {
   const { niveau, points } = j;
@@ -27,17 +28,38 @@ export function CartePoints({ jeu }: { jeu: Jeu }) {
   );
 }
 
+/** Spéciaux du jour : de petites promos qui changent à minuit. Les grosses sont en orange. */
+export function SpeciauxDuJour({ jeu }: { jeu: Jeu }) {
+  const carte = (s: Special) => (
+    <li key={s.id} className={`flex flex-col gap-1 rounded-3xl p-4 ${s.rare ? "bg-orange text-encre" : "bg-carte"}`}>
+      <div className={`text-[12px] font-bold uppercase tracking-[.1em] ${s.rare ? "" : "text-jaune"}`}>{s.rare ? "Grosse promo" : "Spécial"}</div>
+      <div className="text-lg font-semibold leading-tight">{s.titre}</div>
+      <div className={`text-[15px] leading-snug ${s.rare ? "text-encre/80" : "text-doux"}`}>{s.desc}</div>
+    </li>
+  );
+  return (
+    <section aria-label="Spéciaux du jour" className="mt-6">
+      <div className="mx-5 lg:mx-0 flex items-baseline justify-between gap-3">
+        <h2 className="m-0 text-xl font-bold">Spéciaux du jour</h2>
+        <span className="text-sm text-doux">Jusqu'à minuit</span>
+      </div>
+      <ul className="m-0 mx-5 lg:mx-0 mt-3 grid list-none gap-2.5 p-0 lg:grid-cols-3">{jeu.speciaux.map(carte)}</ul>
+      {jeu.demain.length > 0 && <div className="mx-5 lg:mx-0 mt-2.5 text-sm text-doux">Demain : {jeu.demain.map((s) => s.titre).join(" · ")}</div>}
+    </section>
+  );
+}
+
 /** À prendre : les films qui rapportent le plus, ceux que tu devrais voir en premier. */
 export function PlusGrosPoints({ jeu }: { jeu: Jeu }) {
   if (jeu.aGagner.length === 0) return null;
   return (
     <section aria-label="Points à gagner" className="mt-6">
-      <h2 className="mx-5 lg:mx-0 m-0 text-xl font-bold">Les plus gros points à prendre</h2>
+      <h2 className="mx-5 lg:mx-0 m-0 text-xl font-bold">Les plus gros points à prendre aujourd'hui</h2>
       <div className="rail mx-5 lg:mx-0 mt-3 gap-3">
         {jeu.aGagner.map((f) => (
           <Link key={f.filmId} href={`/film/${f.filmId}`} aria-label={`${f.titre}, ${f.points} points`} className="relative block w-[112px] flex-none lg:w-[150px]">
             <Poster title={f.titre} accent={f.accent} posterPath={f.posterPath} sizes="150px" className="w-full rounded-xl" />
-            <span className="absolute left-1.5 top-1.5 rounded-full bg-jaune px-2.5 py-1 text-sm font-bold text-encre">+{f.points}</span>
+            <span className={`absolute left-1.5 top-1.5 rounded-full px-2.5 py-1 text-sm font-bold text-encre ${f.points > f.base ? "bg-orange" : "bg-jaune"}`}>{f.points > f.base ? <><s className="mr-1 font-medium opacity-60">{f.base}</s>+{f.points}</> : `+${f.points}`}</span>
           </Link>
         ))}
       </div>
@@ -66,6 +88,7 @@ export function Progression({ jeu }: { jeu: Jeu }) {
           <li className="flex justify-between gap-3"><span>Le revoir</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Dans la semaine de l'achat</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Un disque qui attendait depuis un an</span><b className="text-jaune">+5</b></li>
+          <li className="flex justify-between gap-3"><span>Spéciaux du jour (promos, doubles, bonus)</span><b className="text-jaune">variable</b></li>
           <li className="flex justify-between gap-3"><span>Un film regardé ailleurs que sur disque</span><b className="text-orange">−5</b></li>
         </ul>
         <div className="mt-2 text-[13px] leading-snug text-doux">Les films que tu as le plus intérêt à aimer, d'après tes notes Letterboxd, valent 10. Les autres descendent jusqu'à 3. Tout vient de ton journal Letterboxd. Un film vu avant l'achat du disque, ou pas dans ta collection, te coûte 5 pts. Seuls les 30 derniers jours comptent pour les pertes.</div>

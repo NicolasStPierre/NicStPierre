@@ -10,7 +10,7 @@ import { dateFr, dollars, duree, etoiles, nombre } from "@/lib/format";
 import { getDiscs } from "@/lib/data";
 import { indexRejouabilite } from "@/lib/replay-index";
 import { estInvite } from "@/lib/profil";
-import { valeurs } from "@/lib/jeu";
+import { pointsAujourdhui } from "@/lib/jeu";
 import { parFilm } from "@/lib/suggest";
 import { chargerNotes, type NotesPubliques } from "@/lib/notes-publiques";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -47,8 +47,7 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
   const tuiles = parFilm(discs);
   const f = tuiles.find((t) => t.filmId === id);
   if (!f) notFound();
-  const pts = invite ? null : valeurs(tuiles).get(f.filmId) ?? null;
-  const dejaSurDisque = f.dates.some((x) => !f.purchased || x >= f.purchased);
+  const pts = invite ? null : pointsAujourdhui(tuiles, f.filmId);
   const ir = invite ? null : indexRejouabilite(f, tuiles);
   const copies = f.copies ?? [];
   const notes = await notesDuFilm(f.filmId, invite);
@@ -75,7 +74,7 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
             ) : (
               <div className="text-sm text-doux">{f.seen ? (f.watched ? `Vu le ${dateFr(f.watched)}.` : "Vu sur Letterboxd, sans note ni date.") : "Pas encore vu sur Letterboxd."}</div>
             )}
-            {pts !== null && !dejaSurDisque && <div className="rounded-full bg-jaune px-3.5 py-1.5 text-sm font-bold text-encre">Vaut +{pts} pts sur disque</div>}
+            {pts && <div className={`rounded-full px-3.5 py-1.5 text-sm font-bold text-encre ${pts.points > pts.base ? "bg-orange" : "bg-jaune"}`}>Vaut +{pts.points} pts sur disque{pts.points > pts.base ? ` au lieu de ${pts.base} (spécial du jour)` : ""}</div>}
           </div>
         </div>
 
