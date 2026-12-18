@@ -1,4 +1,4 @@
-import { appliquer, bonusSeuil, speciauxDuJour, type Special } from "./speciaux";
+import { aGrace, appliquer, bonusSeuil, speciauxDuJour, type Special } from "./speciaux";
 import { scoreGouts, type NoteFilm } from "./taste";
 import type { Disc } from "./types";
 
@@ -98,8 +98,8 @@ export interface Jeu {
   niveau: Niveau;
   aGagner: AGagner[]; // les films qui rapportent le plus, pas encore vus sur disque
   valeurs: Record<string, number>; // points du premier visionnement, par film
-  speciaux: Special[]; // les spéciaux d'aujourd'hui (toujours au moins un)
-  demain: Special[]; // un avant-goût de demain
+  speciaux: Special[]; // les promos en vigueur aujourd'hui, des événements au spécial du jour (toujours au moins une)
+  demain: Special[]; // les promos qui commencent demain
   recents: Gain[]; // derniers visionnements, du plus récent au plus ancien
 }
 
@@ -132,12 +132,12 @@ export function pertes(films: Disc[], entrees: Entree[], now = new Date(), c: Co
   for (const d of films) if (!d.serieId) noter(d.filmId, d.purchased || "");
   const depuis = new Date(now.getTime() - JOURS_PERTE * JOUR).toISOString().slice(0, 10);
   return entrees
-    .filter((e) => e.date > depuis && (!achat.has(e.filmId) || e.date < achat.get(e.filmId)!) && !c.sp(e.date).some((s) => s.effet.t === "grace"))
+    .filter((e) => e.date > depuis && (!achat.has(e.filmId) || e.date < achat.get(e.filmId)!) && !aGrace(c.sp(e.date)))
     .map((e) => ({ filmId: e.filmId, titre: e.titre, date: e.date, points: PTS_AILLEURS, raisons: [achat.has(e.filmId) ? "vu avant l'achat du disque" : "pas dans ta collection"] }));
 }
 
 export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date()): Jeu {
-  const c = contexte(films), auj = jourLocal(now);
+  const c = contexte(films), auj = jourLocal(now), dem = jourLocal(new Date(now.getTime() + JOUR));
   const g = gains(films, c), p = pertes(films, entrees, now, c);
   const gagne = g.reduce((a, x) => a + x.points, 0), perdu = p.reduce((a, x) => a + x.points, 0);
   const points = Math.max(0, gagne + perdu);
@@ -146,6 +146,6 @@ export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date()): Je
   return {
     points, visionnements: g.filter((x) => x.filmId).length, perdu, semaine: tout.filter((x) => x.date > depuis).reduce((a, x) => a + x.points, 0),
     niveau: niveau(points), recents: tout.slice(0, 6), aGagner: aGagner(films, c, auj), valeurs: Object.fromEntries(c.val),
-    speciaux: c.sp(auj), demain: c.sp(jourLocal(new Date(now.getTime() + JOUR))),
+    speciaux: c.sp(auj), demain: c.sp(dem).filter((s) => s.debut === dem), // seulement ce qui commence demain
   };
 }

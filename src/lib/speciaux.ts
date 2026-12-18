@@ -1,10 +1,12 @@
 import { rng, shuffle } from "./suggest";
 import type { Disc } from "./types";
 
-/** Spéciaux du jour : de petites promotions qui changent chaque jour pour pousser à regarder ses disques.
- *  Il y en a toujours au moins un, parfois deux ou trois, et une grosse promo de temps en temps.
- *  Le tirage dépend seulement de la date (et de ta collection à cette date) : même jour, mêmes spéciaux, rien à stocker.
- *  Comme les points sont recalculés à partir du journal Letterboxd, un spécial s'applique aussi à un film vu un jour de promo. */
+/** Spéciaux : des promotions de durées différentes, qui se superposent.
+ *   - du jour (24 h), toujours au moins une, parfois deux, parfois une grosse promo ;
+ *   - de 3 jours, de 2 semaines et du mois, plus douces, qui donnent un fil conducteur ;
+ *   - des événements du calendrier (Black Friday, Halloween, Noël…) qui changent le thème de tout.
+ *  Rien n'est stocké : le tirage dépend seulement de la date (et de ta collection au début de la promo).
+ *  Les points sont recalculés depuis le journal Letterboxd, donc un film vu pendant une promo en profite toujours. */
 
 const JOUR = 864e5;
 const PTS_OUBLIE_JOURS = 180;
@@ -20,21 +22,31 @@ export type Effet =
   | { t: "seuil"; films: number; bonus: number } // au moins N films dans la journée : bonus
   | { t: "grace" }; // aucun point perdu pour un film vu ailleurs
 
+export type Portee = "jour" | "3j" | "2s" | "mois" | "evenement";
+
 export interface Special {
   id: string;
-  famille: "film" | "filtre" | "mult" | "seuil" | "revoyure" | "frais" | "grace";
+  portee: Portee;
   titre: string; // « Journée 4K »
   court: string; // étiquette pour l'historique : « Journée 4K +3 »
   desc: string;
-  rare: boolean;
-  effet: Effet;
+  debut: string; // AAAA-MM-JJ
+  fin: string; // AAAA-MM-JJ, inclus
+  rare: boolean; // grosse promo : mise en avant
+  effets: Effet[];
 }
 
 interface Ctx { date: string; pool: Disc[]; nonVus: Disc[]; val: Map<string, number>; rand: () => number }
-interface Def { cle: string; poids: number; rare?: boolean; faire: (c: Ctx) => Omit<Special, "id" | "rare"> | null }
+type Brouillon = Pick<Special, "titre" | "court" | "desc" | "effets">;
+/** `k` : échelle de la promo selon sa durée (1 pour un jour, moins pour une promo qui dure). */
+interface Def { cle: string; poids: number; portees: Portee[]; rare?: boolean; faire: (c: Ctx, k: number) => Brouillon | null }
 
+// ——— Outils ———
 const graine = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const choisir = <T,>(l: T[], rand: () => number): T | null => (l.length ? l[Math.floor(rand() * l.length)] : null);
+const jourNum = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / JOUR);
+const dateDe = (n: number) => new Date(n * JOUR).toISOString().slice(0, 10);
+const ajouter = (date: string, n: number) => dateDe(jourNum(date) + n);
 const jourSemaine = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
 const compter = (l: string[]) => l.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
 const plusieurs = (m: Map<string, number>, min = 2) => { const l = [...m].filter(([, n]) => n >= min).map(([k]) => k); return l.length ? l : [...m.keys()]; };
@@ -42,61 +54,145 @@ const decennieDe = (y: number) => Math.floor(y / 10) * 10;
 const formatsDe = (d: Disc) => (d.copies ?? [d]).map((c) => c.format);
 const unFilm = (c: Ctx) => choisir(c.nonVus.length ? c.nonVus : c.pool, c.rand);
 const valDe = (c: Ctx, d: Disc) => c.val.get(d.filmId) ?? 5;
+const P = (n: number, k: number) => Math.max(1, Math.round(n * k)); // bonus en points, au moins 1
+const X = (x: number, k: number) => Math.round((1 + (x - 1) * k) * 100) / 100; // multiplicateur adouci pour les longues promos
+const fr = (n: number) => String(n).replace(".", ",");
+const TOUTES: Portee[] = ["jour", "3j", "2s", "mois"];
+const filtre = (c: Critere, plus: number, v?: string | number): Effet => ({ t: "filtre", c, v, plus });
 
+// ——— Promos qui se tirent au hasard ———
 const DEFS: Def[] = [
   // Un film précis
-  { cle: "film-double", poids: 5, faire: (c) => { const f = unFilm(c); if (!f) return null; const v = valDe(c, f); return { famille: "film", titre: `${f.title} double ses points`, court: "Film du jour ×2", desc: `Regarde-le aujourd'hui : ${v} pts deviennent ${v * 2}.`, effet: { t: "film", filmId: f.filmId, x: 2 } }; } },
-  { cle: "film-plus3", poids: 5, faire: (c) => { const f = unFilm(c); if (!f) return null; const v = valDe(c, f); return { famille: "film", titre: `${f.title} : +3 pts`, court: "Film du jour +3", desc: `Aujourd'hui seulement : ${v} pts deviennent ${v + 3}.`, effet: { t: "film", filmId: f.filmId, plus: 3 } }; } },
-  { cle: "jackpot", poids: 2, rare: true, faire: (c) => { const f = unFilm(c); if (!f) return null; return { famille: "film", titre: `Jackpot : ${f.title}`, court: "Jackpot", desc: "Un seul film vaut 20 pts aujourd'hui, peu importe son rang.", effet: { t: "film", filmId: f.filmId, fixe: 20 } }; } },
+  { cle: "film-double", poids: 5, portees: ["jour"], faire: (c) => { const f = unFilm(c); if (!f) return null; const v = valDe(c, f); return { titre: `${f.title} double ses points`, court: "Film du jour ×2", desc: `Regarde-le aujourd'hui : ${v} pts deviennent ${v * 2}.`, effets: [{ t: "film", filmId: f.filmId, x: 2 }] }; } },
+  { cle: "film-plus", poids: 5, portees: ["jour", "3j"], faire: (c, k) => { const f = unFilm(c); if (!f) return null; const v = valDe(c, f), n = P(3, k); return { titre: `${f.title} : +${n} pts`, court: `Film en vedette +${n}`, desc: `Pendant la promo : ${v} pts deviennent ${v + n}.`, effets: [{ t: "film", filmId: f.filmId, plus: n }] }; } },
+  { cle: "jackpot", poids: 2, portees: ["jour"], rare: true, faire: (c) => { const f = unFilm(c); if (!f) return null; return { titre: `Jackpot : ${f.title}`, court: "Jackpot", desc: "Un seul film vaut 20 pts aujourd'hui, peu importe son rang.", effets: [{ t: "film", filmId: f.filmId, fixe: 20 }] }; } },
   // Un type de film
-  { cle: "genre", poids: 4, faire: (c) => { const g = choisir(plusieurs(compter(c.pool.flatMap((d) => d.genres))), c.rand); return g ? { famille: "filtre", titre: `Journée ${g}`, court: `Journée ${g} +2`, desc: `+2 pts sur chaque film ${g}.`, effet: { t: "filtre", c: "genre", v: g, plus: 2 } } : null; } },
-  { cle: "format", poids: 3, faire: (c) => { const f = choisir([...new Set(c.pool.flatMap(formatsDe))], c.rand); if (!f) return null; const nom = f === "4K UHD" ? "4K" : f; return { famille: "filtre", titre: `Journée ${nom}`, court: `Journée ${nom} +3`, desc: `+3 pts sur les films que tu as en ${f}.`, effet: { t: "filtre", c: "format", v: f, plus: 3 } }; } },
-  { cle: "realisateur", poids: 3, faire: (c) => { const r = choisir(plusieurs(compter(c.pool.map((d) => d.director).filter(Boolean)), 2).filter((n) => c.pool.filter((d) => d.director === n).length >= 2), c.rand); return r ? { famille: "filtre", titre: `Carte blanche à ${r}`, court: `${r} +3`, desc: `+3 pts sur chaque film de ${r}.`, effet: { t: "filtre", c: "realisateur", v: r, plus: 3 } } : null; } },
-  { cle: "decennie", poids: 3, faire: (c) => { const l = [...new Set(c.pool.filter((d) => d.year > 0).map((d) => decennieDe(d.year)))]; const x = choisir(l, c.rand); return x === null ? null : { famille: "filtre", titre: `Années ${x}`, court: `Années ${x} +2`, desc: `+2 pts sur les films des années ${x}.`, effet: { t: "filtre", c: "decennie", v: x, plus: 2 } }; } },
-  { cle: "court", poids: 3, faire: (c) => c.pool.some((d) => d.runtime > 0 && d.runtime < 100) ? { famille: "filtre", titre: "Soirée courte", court: "Soirée courte +2", desc: "+2 pts sur les films de moins de 1 h 40.", effet: { t: "filtre", c: "court", plus: 2 } } : null },
-  { cle: "long", poids: 3, faire: (c) => c.pool.some((d) => d.runtime >= 150) ? { famille: "filtre", titre: "Grand écran", court: "Grand écran +3", desc: "+3 pts sur les films de plus de 2 h 30.", effet: { t: "filtre", c: "long", plus: 3 } } : null },
-  { cle: "classiques", poids: 3, faire: (c) => c.pool.some((d) => d.year > 0 && d.year < 1980) ? { famille: "filtre", titre: "Classiques", court: "Classiques +3", desc: "+3 pts sur les films d'avant 1980.", effet: { t: "filtre", c: "classique", plus: 3 } } : null },
-  { cle: "coffret", poids: 3, faire: (c) => c.pool.some((d) => (d.copies ?? []).some((x) => x.nbFilms > 1)) ? { famille: "filtre", titre: "Jour de coffret", court: "Coffret +2", desc: "+2 pts sur les films qui viennent d'un coffret ou d'une compilation.", effet: { t: "filtre", c: "coffret", plus: 2 } } : null },
+  { cle: "genre", poids: 4, portees: TOUTES, faire: (c, k) => { const g = choisir(plusieurs(compter(c.pool.flatMap((d) => d.genres))), c.rand); const n = P(2, k); return g ? { titre: `Cinéma ${g}`, court: `${g} +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur chaque film ${g}.`, effets: [filtre("genre", n, g)] } : null; } },
+  { cle: "format", poids: 3, portees: TOUTES, faire: (c, k) => { const f = choisir([...new Set(c.pool.flatMap(formatsDe))], c.rand); if (!f) return null; const nom = f === "4K UHD" ? "4K" : f, n = P(3, k); return { titre: `Passion ${nom}`, court: `${nom} +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur les films que tu as en ${f}.`, effets: [filtre("format", n, f)] }; } },
+  { cle: "realisateur", poids: 3, portees: TOUTES, faire: (c, k) => { const r = choisir(plusieurs(compter(c.pool.map((d) => d.director).filter(Boolean)), 2).filter((n) => c.pool.filter((d) => d.director === n).length >= 2), c.rand); const n = P(3, k); return r ? { titre: `Carte blanche à ${r}`, court: `${r} +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur chaque film de ${r}.`, effets: [filtre("realisateur", n, r)] } : null; } },
+  { cle: "decennie", poids: 3, portees: TOUTES, faire: (c, k) => { const x = choisir([...new Set(c.pool.filter((d) => d.year > 0).map((d) => decennieDe(d.year)))], c.rand); const n = P(2, k); return x === null ? null : { titre: `Années ${x}`, court: `Années ${x} +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur les films des années ${x}.`, effets: [filtre("decennie", n, x)] }; } },
+  { cle: "court", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(2, k); return c.pool.some((d) => d.runtime > 0 && d.runtime < 100) ? { titre: "Soirées courtes", court: `Courts +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur les films de moins de 1 h 40.`, effets: [filtre("court", n)] } : null; } },
+  { cle: "long", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(3, k); return c.pool.some((d) => d.runtime >= 150) ? { titre: "Grand écran", court: `Longs +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur les films de plus de 2 h 30.`, effets: [filtre("long", n)] } : null; } },
+  { cle: "classiques", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(3, k); return c.pool.some((d) => d.year > 0 && d.year < 1980) ? { titre: "Classiques", court: `Classiques +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur les films d'avant 1980.`, effets: [filtre("classique", n)] } : null; } },
+  { cle: "coffret", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(2, k); return c.pool.some((d) => (d.copies ?? []).some((x) => x.nbFilms > 1)) ? { titre: "Temps des coffrets", court: `Coffret +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur les films qui viennent d'un coffret ou d'une compilation.`, effets: [filtre("coffret", n)] } : null; } },
   // L'état de ta pile
-  { cle: "oublies", poids: 4, faire: (c) => c.nonVus.some((d) => d.purchased && Date.parse(c.date) - Date.parse(d.purchased) >= PTS_OUBLIE_JOURS * JOUR) ? { famille: "filtre", titre: "Les oubliés", court: "Les oubliés +4", desc: "+4 pts sur les disques qui attendent depuis plus de 6 mois.", effet: { t: "filtre", c: "oublie", plus: 4 } } : null },
-  { cle: "decouverte", poids: 4, faire: (c) => c.nonVus.length ? { famille: "filtre", titre: "Jour découverte", court: "Découverte +2", desc: "+2 pts sur un film que tu vois pour la première fois.", effet: { t: "filtre", c: "decouverte", plus: 2 } } : null },
-  { cle: "revoyure", poids: 3, faire: () => ({ famille: "revoyure", titre: "Jour de revoyure", court: "Revoyure ×3", desc: "Une revoyure vaut 15 pts au lieu de 5.", effet: { t: "revoyure", x: 3 } }) },
-  { cle: "frais", poids: 3, faire: () => ({ famille: "frais", titre: "Sorti de l'emballage", court: "Disque neuf ×2", desc: "Un disque neuf regardé dans sa première semaine rapporte +10 au lieu de +5.", effet: { t: "frais", x: 2 } }) },
+  { cle: "oublies", poids: 4, portees: TOUTES, faire: (c, k) => { const n = P(4, k); return c.nonVus.some((d) => d.purchased && Date.parse(c.date) - Date.parse(d.purchased) >= PTS_OUBLIE_JOURS * JOUR) ? { titre: "Les oubliés", court: `Les oubliés +${n}`, desc: `+${n} pts sur les disques qui attendent depuis plus de 6 mois.`, effets: [filtre("oublie", n)] } : null; } },
+  { cle: "decouverte", poids: 4, portees: TOUTES, faire: (c, k) => { const n = P(2, k); return c.nonVus.length ? { titre: "Découverte", court: `Découverte +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur un film que tu vois pour la première fois.`, effets: [filtre("decouverte", n)] } : null; } },
+  { cle: "revoyure", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(3, k); return { titre: "Temps de revoyure", court: `Revoyure ×${fr(x)}`, desc: `Une revoyure vaut ${Math.round(5 * x)} pts au lieu de 5.`, effets: [{ t: "revoyure", x }] }; } },
+  { cle: "frais", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(2, k); return { titre: "Sorti de l'emballage", court: `Disque neuf ×${fr(x)}`, desc: `Un disque neuf regardé dans sa première semaine rapporte +${Math.round(5 * x)} au lieu de +5.`, effets: [{ t: "frais", x }] }; } },
   // Des seuils dans la journée
-  { cle: "seuil-2", poids: 3, faire: () => ({ famille: "seuil", titre: "Séance double", court: "Séance double", desc: "Regarde 2 films aujourd'hui : +10 pts.", effet: { t: "seuil", films: 2, bonus: 10 } }) },
-  { cle: "seuil-3", poids: 2, faire: () => ({ famille: "seuil", titre: "Triple programme", court: "Triple programme", desc: "Regarde 3 films aujourd'hui : +15 pts.", effet: { t: "seuil", films: 3, bonus: 15 } }) },
-  // Les grosses promos
-  { cle: "double", poids: 3, rare: true, faire: () => ({ famille: "mult", titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", effet: { t: "mult", x: 2 } }) },
-  { cle: "weekend", poids: 12, rare: true, faire: (c) => [0, 6].includes(jourSemaine(c.date)) ? { famille: "mult", titre: "Week-end cinéma", court: "Week-end ×1,5", desc: "Tout vaut une fois et demie plus de points.", effet: { t: "mult", x: 1.5 } } : null },
-  { cle: "grace", poids: 3, rare: true, faire: () => ({ famille: "grace", titre: "Jour de grâce", court: "Jour de grâce", desc: "Un film vu ailleurs que sur disque aujourd'hui ne te coûte aucun point.", effet: { t: "grace" } }) },
+  { cle: "seuil-2", poids: 3, portees: ["jour"], faire: () => ({ titre: "Séance double", court: "Séance double", desc: "Regarde 2 films aujourd'hui : +10 pts.", effets: [{ t: "seuil", films: 2, bonus: 10 }] }) },
+  { cle: "seuil-3", poids: 2, portees: ["jour"], faire: () => ({ titre: "Triple programme", court: "Triple programme", desc: "Regarde 3 films aujourd'hui : +15 pts.", effets: [{ t: "seuil", films: 3, bonus: 15 }] }) },
+  // Un coup de pouce sur tout, doux, pour les promos de plusieurs jours
+  { cle: "coup-de-pouce", poids: 3, portees: ["3j", "2s"], faire: (_c, k) => { const x = X(1.5, k); return { titre: "Coup de pouce", court: `Points ×${fr(x)}`, desc: `Tout ce que tu regardes vaut ${fr(x)} fois plus de points.`, effets: [{ t: "mult", x }] }; } },
+  { cle: "grace", poids: 3, portees: ["jour", "3j"], rare: true, faire: () => ({ titre: "Jours de grâce", court: "Jour de grâce", desc: "Un film vu ailleurs que sur disque ne te coûte aucun point.", effets: [{ t: "grace" }] }) },
+  // Les grosses promos du jour
+  { cle: "double", poids: 3, portees: ["jour"], rare: true, faire: () => ({ titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", effets: [{ t: "mult", x: 2 }] }) },
+  { cle: "weekend", poids: 12, portees: ["jour"], rare: true, faire: (c) => [0, 6].includes(jourSemaine(c.date)) ? { titre: "Week-end cinéma", court: "Week-end ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }] } : null },
 ];
 
-const FAMILLES_UNIQUES = new Set(["film", "mult", "seuil"]); // un seul de ces types par jour, sinon ça devient trop gros
+// ——— Événements du calendrier ———
+interface Evenement { cle: string; titre: string; court: string; desc: string; effets: Effet[]; plage: (date: string) => [string, string] | null }
 
-/** Spéciaux d'un jour (AAAA-MM-JJ) : toujours au moins un, deux dans environ 30 % des cas, une grosse promo environ un jour sur quatre. */
+const fixe = (debut: string, fin: string) => (date: string): [string, string] | null => {
+  const an = date.slice(0, 4);
+  return date >= `${an}-${debut}` && date <= `${an}-${fin}` ? [`${an}-${debut}`, `${an}-${fin}`] : null;
+};
+/** Black Friday : le vendredi après le 4ᵉ jeudi de novembre, jusqu'au lundi. */
+const blackFriday = (date: string): [string, string] | null => {
+  const an = Number(date.slice(0, 4));
+  const premier = jourSemaine(`${an}-11-01`); // 0 = dimanche
+  const jeudi4 = 1 + ((4 - premier + 7) % 7) + 21;
+  const debut = ajouter(`${an}-11-${String(jeudi4).padStart(2, "0")}`, 1);
+  return date >= debut && date <= ajouter(debut, 3) ? [debut, ajouter(debut, 3)] : null;
+};
+const vendredi13 = (date: string): [string, string] | null => (date.slice(8) === "13" && jourSemaine(date) === 5 ? [date, date] : null);
+
+const EVENEMENTS: Evenement[] = [
+  { cle: "nouvel-an", titre: "Nouvelle année", court: "Nouvelle année ×1,5", desc: "Tout vaut une fois et demie plus de points pour bien partir l'année.", effets: [{ t: "mult", x: 1.5 }], plage: fixe("01-01", "01-07") },
+  { cle: "saint-valentin", titre: "Saint-Valentin", court: "Saint-Valentin +4", desc: "+4 pts sur les films romantiques.", effets: [filtre("genre", 4, "Romance")], plage: fixe("02-10", "02-14") },
+  { cle: "vendredi-13", titre: "Vendredi 13", court: "Vendredi 13 +5", desc: "+5 pts sur l'horreur, +3 sur les thrillers.", effets: [filtre("genre", 5, "Horreur"), filtre("genre", 3, "Thriller")], plage: vendredi13 },
+  { cle: "quatre-mai", titre: "4 mai : science-fiction", court: "4 mai +4", desc: "+4 pts sur la science-fiction, pour une journée seulement.", effets: [filtre("genre", 4, "Science-Fiction")], plage: fixe("05-04", "05-04") },
+  { cle: "saint-jean", titre: "Congé de la Saint-Jean", court: "Congé ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }], plage: fixe("06-23", "06-24") },
+  { cle: "canada", titre: "Congé du 1er juillet", court: "Congé ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }], plage: fixe("06-30", "07-01") },
+  { cle: "rentree", titre: "La rentrée", court: "Rentrée +3", desc: "+3 pts sur un film que tu vois pour la première fois.", effets: [filtre("decouverte", 3)], plage: fixe("09-01", "09-07") },
+  { cle: "halloween", titre: "Halloween", court: "Halloween +4", desc: "+4 pts sur l'horreur, +2 sur les thrillers et le fantastique.", effets: [filtre("genre", 4, "Horreur"), filtre("genre", 2, "Thriller"), filtre("genre", 2, "Fantastique")], plage: fixe("10-24", "10-31") },
+  { cle: "black-friday", titre: "Black Friday", court: "Black Friday ×2", desc: "Tout ce que tu regardes vaut le double, du vendredi au lundi.", effets: [{ t: "mult", x: 2 }], plage: blackFriday },
+  { cle: "noel", titre: "Temps des fêtes", court: "Noël +3", desc: "+3 pts sur les films pour la famille et l'animation, +2 sur le fantastique.", effets: [filtre("genre", 3, "Familial"), filtre("genre", 3, "Animation"), filtre("genre", 2, "Fantastique")], plage: fixe("12-20", "12-26") },
+  { cle: "grand-revoir", titre: "Le grand revoir", court: "Grand revoir", desc: "Les revoyures valent le triple, et 3 films dans la journée rapportent +20 pts.", effets: [{ t: "revoyure", x: 3 }, { t: "seuil", films: 3, bonus: 20 }], plage: fixe("12-27", "12-31") },
+  { cle: "anniversaire-cinema", titre: "Anniversaire du cinéma", court: "Anniversaire +5", desc: "Le 28 décembre 1895, les frères Lumière projetaient leurs premiers films. +5 pts sur les films d'avant 1980.", effets: [filtre("classique", 5)], plage: fixe("12-28", "12-28") },
+];
+
+// ——— Assemblage ———
+const ECHELLE: Record<Portee, number> = { jour: 1, "3j": 0.67, "2s": 0.4, mois: 0.25, evenement: 1 };
+const EXCLUSIFS = new Set<Effet["t"]>(["mult", "seuil", "grace"]); // un seul de ces types à la fois, sinon ça devient trop gros
+const sig = (e: Effet) => (e.t === "filtre" ? `f:${e.c}:${e.v ?? ""}` : e.t === "film" ? `m:${e.filmId}` : e.t);
+
+/** Les blocs de temps dans lesquels une promo peut tomber : le jour, 3 jours, 2 semaines (du lundi au dimanche), le mois. */
+function blocs(date: string): { portee: Portee; debut: string; fin: string; proba: number }[] {
+  const n = jourNum(date);
+  const t3 = Math.floor(n / 3) * 3;
+  const s2 = Math.floor((n + 3) / 14) * 14 - 3; // les blocs de 2 semaines commencent un lundi
+  const mois = date.slice(0, 8) + "01";
+  const finMois = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  return [
+    { portee: "mois", debut: mois, fin: finMois, proba: 0.5 },
+    { portee: "2s", debut: dateDe(s2), fin: dateDe(s2 + 13), proba: 0.4 },
+    { portee: "3j", debut: dateDe(t3), fin: dateDe(t3 + 2), proba: 0.3 },
+    { portee: "jour", debut: date, fin: date, proba: 1 },
+  ];
+}
+
+/** Spéciaux en vigueur un jour donné (AAAA-MM-JJ), des événements du calendrier au spécial du jour. Toujours au moins un. */
 export function speciauxDuJour(date: string, films: Disc[], val: Map<string, number>): Special[] {
   const tuiles = films.filter((d) => !d.serieId);
-  const pool = tuiles.filter((d) => !d.purchased || d.purchased <= date); // la collection telle qu'elle était ce jour-là
-  const nonVus = pool.filter((d) => !(d.dates ?? []).some((x) => x < date && (!d.purchased || x >= d.purchased)));
-  const rand = rng(graine(date));
-  const ctx: Ctx = { date, pool, nonVus, val, rand };
+  const tous: Special[] = [];
+
+  for (const ev of EVENEMENTS) {
+    const p = ev.plage(date);
+    if (p) tous.push({ id: `evenement:${ev.cle}`, portee: "evenement", titre: ev.titre, court: ev.court, desc: ev.desc, debut: p[0], fin: p[1], rare: true, effets: ev.effets });
+  }
+
+  for (const b of blocs(date)) {
+    // la collection telle qu'elle était au début de la promo : le contenu de la promo reste le même pendant toute sa durée
+    const pool = tuiles.filter((d) => !d.purchased || d.purchased <= b.debut);
+    const nonVus = pool.filter((d) => !(d.dates ?? []).some((x) => x < b.debut && (!d.purchased || x >= d.purchased)));
+    const rand = rng(graine(`${b.portee}:${b.debut}`));
+    const ctx: Ctx = { date: b.debut, pool, nonVus, val, rand };
+    const tirer = (rare: boolean) => {
+      const urne = DEFS.filter((d) => d.portees.includes(b.portee) && (b.portee !== "jour" || !!d.rare === rare)).flatMap((d) => Array<Def>(d.poids).fill(d));
+      for (const def of shuffle(urne, rand)) {
+        const s = def.faire(ctx, ECHELLE[b.portee]);
+        if (!s || tous.some((x) => x.id === `${b.portee}:${def.cle}`)) continue;
+        tous.push({ ...s, id: `${b.portee}:${def.cle}`, portee: b.portee, debut: b.debut, fin: b.fin, rare: rare || (b.portee === "jour" && !!def.rare) });
+        return;
+      }
+    };
+    if (rand() >= b.proba && b.portee !== "jour") continue;
+    tirer(false);
+    if (b.portee === "jour") { if (rand() < 0.15) tirer(false); if (rand() < 0.2) tirer(true); }
+  }
+
+  // Cohérence : pas deux multiplicateurs, deux seuils ou deux jours de grâce ; pas deux fois le même critère. Les événements passent d'abord.
   const choisis: Special[] = [];
-  const utilise = (def: Def, s: Omit<Special, "id" | "rare">) => choisis.some((x) => x.id === def.cle || (FAMILLES_UNIQUES.has(s.famille) && x.famille === s.famille));
-
-  const tirer = (rare: boolean): boolean => {
-    const urne = DEFS.filter((d) => !!d.rare === rare).flatMap((d) => Array<Def>(d.poids).fill(d));
-    for (const def of shuffle(urne, rand)) {
-      const s = def.faire(ctx);
-      if (s && !utilise(def, s)) { choisis.push({ ...s, id: def.cle, rare }); return true; }
-    }
-    return false;
-  };
-
-  tirer(false); // toujours un spécial du jour
-  if (rand() < 0.3) tirer(false);
-  if (rand() < 0.25) tirer(true);
-  if (choisis.length === 0) choisis.push({ id: "double", famille: "mult", titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", rare: true, effet: { t: "mult", x: 2 } });
-  return choisis;
+  const vus = new Set<string>(), exclusifs = new Set<Effet["t"]>();
+  for (const s of tous) {
+    const ex = s.effets.map((e) => e.t).filter((t) => EXCLUSIFS.has(t));
+    if (ex.some((t) => exclusifs.has(t)) || s.effets.some((e) => vus.has(sig(e)))) continue;
+    ex.forEach((t) => exclusifs.add(t));
+    s.effets.forEach((e) => vus.add(sig(e)));
+    choisis.push(s);
+  }
+  if (!choisis.some((s) => s.portee === "jour") && choisis.length === 0) {
+    choisis.push({ id: "jour:double", portee: "jour", titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", debut: date, fin: date, rare: true, effets: [{ t: "mult", x: 2 }] });
+  }
+  // Au plus 4 promos : on garde les événements et le spécial du jour, on retire d'abord les plus longues, plus douces.
+  for (const portee of ["mois", "2s", "3j"] as Portee[]) {
+    while (choisis.length > 4) { const i = choisis.findIndex((s) => s.portee === portee); if (i < 0) break; choisis.splice(i, 1); }
+  }
+  while (choisis.length > 4) { const i = choisis.map((s) => s.portee).lastIndexOf("jour"); if (i < 0) break; choisis.splice(i, 1); }
+  const ordre: Record<Portee, number> = { evenement: 0, mois: 1, "2s": 2, "3j": 3, jour: 4 };
+  return choisis.sort((a, b) => ordre[a.portee] - ordre[b.portee]);
 }
 
 const correspond = (e: Extract<Effet, { t: "filtre" }>, d: Disc, date: string, premier: boolean): boolean => {
@@ -116,25 +212,28 @@ const correspond = (e: Extract<Effet, { t: "filtre" }>, d: Disc, date: string, p
 
 export interface Options { base: number; premier: boolean; date: string; bonusFrais: number; bonusOublie: number }
 
-/** Points d'un visionnement un jour donné : la valeur de base, les bonus du film, puis les spéciaux du jour. */
+/** Points d'un visionnement un jour donné : la valeur de base, les bonus du film, puis les spéciaux en vigueur. */
 export function appliquer(d: Disc, o: Options, speciaux: Special[]): { points: number; raisons: string[] } {
   let base = o.base, plus = o.bonusFrais + o.bonusOublie, mult = 1;
   const raisons: string[] = [];
   for (const s of speciaux) {
-    const e = s.effet;
-    if (e.t === "film" && e.filmId === d.filmId) {
-      if (e.fixe !== undefined) base = e.fixe; else { base *= e.x ?? 1; plus += e.plus ?? 0; }
-      raisons.push(s.court);
-    } else if (e.t === "revoyure" && !o.premier) { base *= e.x; raisons.push(s.court); }
-    else if (e.t === "filtre" && correspond(e, d, o.date, o.premier)) { plus += e.plus; raisons.push(s.court); }
-    else if (e.t === "frais" && o.bonusFrais > 0) { plus += o.bonusFrais * (e.x - 1); raisons.push(s.court); }
-    else if (e.t === "mult") { mult *= e.x; raisons.push(s.court); }
+    let touche = false;
+    for (const e of s.effets) {
+      if (e.t === "film" && e.filmId === d.filmId) { if (e.fixe !== undefined) base = e.fixe; else { base *= e.x ?? 1; plus += e.plus ?? 0; } touche = true; }
+      else if (e.t === "revoyure" && !o.premier) { base *= e.x; touche = true; }
+      else if (e.t === "filtre" && correspond(e, d, o.date, o.premier)) { plus += e.plus; touche = true; }
+      else if (e.t === "frais" && o.bonusFrais > 0) { plus += o.bonusFrais * (e.x - 1); touche = true; }
+      else if (e.t === "mult") { mult *= e.x; touche = true; }
+    }
+    if (touche) raisons.push(s.court);
   }
-  return { points: Math.round((base + plus) * mult), raisons };
+  return { points: Math.round((base + plus) * Math.min(mult, 3)), raisons };
 }
 
-/** Bonus de la journée si tu as regardé assez de films (le meilleur seuil atteint). */
+/** Bonus de la journée si tu as regardé assez de films. */
 export function bonusSeuil(speciaux: Special[], nbFilms: number): { points: number; titre: string } | null {
-  const s = speciaux.find((x) => x.effet.t === "seuil" && nbFilms >= x.effet.films);
-  return s && s.effet.t === "seuil" ? { points: s.effet.bonus, titre: s.titre } : null;
+  for (const s of speciaux) for (const e of s.effets) if (e.t === "seuil" && nbFilms >= e.films) return { points: e.bonus, titre: s.titre };
+  return null;
 }
+
+export const aGrace = (speciaux: Special[]) => speciaux.some((s) => s.effets.some((e) => e.t === "grace"));

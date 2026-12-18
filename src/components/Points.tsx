@@ -28,21 +28,25 @@ export function CartePoints({ jeu }: { jeu: Jeu }) {
   );
 }
 
-/** Spéciaux du jour : de petites promos qui changent à minuit. Les grosses sont en orange. */
+const mois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const court = (iso: string) => `${Number(iso.slice(8))} ${mois[Number(iso.slice(5, 7)) - 1]}`;
+const duree = (s: Special) => ({ jour: "Aujourd'hui seulement", "3j": `3 jours · jusqu'au ${court(s.fin)}`, "2s": `2 semaines · jusqu'au ${court(s.fin)}`, mois: `Tout le mois · jusqu'au ${court(s.fin)}`, evenement: s.debut === s.fin ? "Événement · aujourd'hui seulement" : `Événement · jusqu'au ${court(s.fin)}` })[s.portee];
+
+/** Spéciaux en vigueur : événements du calendrier, promos du mois, de 2 semaines, de 3 jours, puis le spécial du jour. Les événements et grosses promos sont en orange. */
 export function SpeciauxDuJour({ jeu }: { jeu: Jeu }) {
-  const carte = (s: Special) => (
-    <li key={s.id} className={`flex flex-col gap-1 rounded-3xl p-4 ${s.rare ? "bg-orange text-encre" : "bg-carte"}`}>
-      <div className={`text-[12px] font-bold uppercase tracking-[.1em] ${s.rare ? "" : "text-jaune"}`}>{s.rare ? "Grosse promo" : "Spécial"}</div>
-      <div className="text-lg font-semibold leading-tight">{s.titre}</div>
-      <div className={`text-[15px] leading-snug ${s.rare ? "text-encre/80" : "text-doux"}`}>{s.desc}</div>
-    </li>
-  );
+  const carte = (s: Special) => {
+    const fort = s.rare || s.portee === "evenement";
+    return (
+      <li key={s.id} className={`flex flex-col gap-1 rounded-3xl p-4 ${fort ? "bg-orange text-encre" : "bg-carte"}`}>
+        <div className={`text-[12px] font-bold uppercase tracking-[.1em] ${fort ? "" : "text-jaune"}`}>{duree(s)}</div>
+        <div className="text-lg font-semibold leading-tight">{s.titre}</div>
+        <div className={`text-[15px] leading-snug ${fort ? "text-encre/80" : "text-doux"}`}>{s.desc}</div>
+      </li>
+    );
+  };
   return (
-    <section aria-label="Spéciaux du jour" className="mt-6">
-      <div className="mx-5 lg:mx-0 flex items-baseline justify-between gap-3">
-        <h2 className="m-0 text-xl font-bold">Spéciaux du jour</h2>
-        <span className="text-sm text-doux">Jusqu'à minuit</span>
-      </div>
+    <section aria-label="Spéciaux" className="mt-6">
+      <h2 className="mx-5 lg:mx-0 m-0 text-xl font-bold">Spéciaux en cours</h2>
       <ul className="m-0 mx-5 lg:mx-0 mt-3 grid list-none gap-2.5 p-0 lg:grid-cols-3">{jeu.speciaux.map(carte)}</ul>
       {jeu.demain.length > 0 && <div className="mx-5 lg:mx-0 mt-2.5 text-sm text-doux">Demain : {jeu.demain.map((s) => s.titre).join(" · ")}</div>}
     </section>
