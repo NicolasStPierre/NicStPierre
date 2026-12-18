@@ -84,7 +84,7 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
               <div className="text-base leading-normal">{p.text}</div>
               {film && (
               <div className="flex items-center gap-2.5 rounded-[14px] bg-fond p-2.5">
-                <Link href={film.discId ? `/disque/${film.discId}` : film.wishId ? `/wishlist/${film.wishId}` : "/feed"} className="flex min-w-0 flex-1 items-center gap-3">
+                <Link href={film.discId ? `/film/${film.filmId}` : film.wishId ? `/wishlist/${film.wishId}` : "/feed"} className="flex min-w-0 flex-1 items-center gap-3">
                   <Poster title={film.title} accent={film.accent} posterPath={film.posterPath} sizes="64px" className="w-16 flex-none rounded-lg" />
                   <div className="min-w-0"><div className="text-base font-semibold">{film.title}</div><div className="mt-0.5 text-[13px] text-doux">{film.sub}</div></div>
                 </Link>

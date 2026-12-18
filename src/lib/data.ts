@@ -4,6 +4,7 @@ import { estInvite, pourInvite, serieInvite } from "./profil";
 import { supabaseAdmin } from "./supabase/admin";
 import { supabaseServer } from "./supabase/server";
 import { suggestionsAchat, type Achat } from "./achats";
+import { parFilm } from "./suggest";
 import type { FilmRow } from "./mappers";
 import type { Entree } from "./jeu";
 import type { Disc, FeedPost, Serie, Settings, WishItem } from "./types";
@@ -117,7 +118,7 @@ export async function getFeed(): Promise<{ posts: FeedPost[]; wishFilmIds: strin
     getWishlist(),
   ]);
   if (feed.error) throw new Error(`feed: ${feed.error.message}`);
-  const dm = new Map(discs.map((d) => [d.filmId, d]));
+  const dm = new Map(parFilm(discs).map((d) => [d.filmId, d])); // un film d'un coffret ou d'un autre disque compte aussi
   const wm = new Map(wish.map((w) => [w.filmId, w]));
   return { posts: (feed.data as unknown as FeedRow[]).map((r) => toFeedPost(r, dm, wm)), wishFilmIds: wish.map((w) => w.filmId) };
 }

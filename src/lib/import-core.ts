@@ -73,8 +73,9 @@ export async function syncRss(sb: Sb, userId: string, url: string, maxNouveauxFi
   const recentes = neuves.slice(0, 10);
   let publications = 0;
   if (recentes.length) {
-    const { data: discs } = await sb.from("discs").select("film_id").in("film_id", recentes.map((n) => n.filmId));
-    const possedes = new Set((discs ?? []).map((d) => d.film_id));
+    const ids = recentes.map((n) => n.filmId);
+    const [{ data: discs }, { data: dans }] = await Promise.all([sb.from("discs").select("film_id").in("film_id", ids), sb.from("disc_films").select("film_id").in("film_id", ids)]);
+    const possedes = new Set([...(discs ?? []), ...(dans ?? [])].map((d) => d.film_id));
     const annee = new Date().getFullYear();
     const rows = recentes.map(({ e, filmId, title }) => ({
       user_id: userId, character: "Letterboxd", film_id: filmId, created_at: e.publishedAt ?? new Date().toISOString(),
