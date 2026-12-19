@@ -4,8 +4,9 @@ import { BoutonWishSalle } from "@/components/BoutonWishSalle";
 import { Footer } from "@/components/Footer";
 import { BackHeader } from "@/components/Ui";
 import { dateFr, duree } from "@/lib/format";
-import { getDiscs, getEntrees } from "@/lib/data";
-import { jeu, jourLocal, pointsSalle } from "@/lib/jeu";
+import { getDiscs } from "@/lib/data";
+import { jourLocal, pointsSalle } from "@/lib/jeu";
+import { getJeu } from "@/lib/saga";
 import { accentOf } from "@/lib/mappers";
 import { estInvite } from "@/lib/profil";
 import { enSalle, fenetreSalle } from "@/lib/salle";
@@ -39,7 +40,7 @@ export default async function FicheCinema({ params }: { params: Promise<{ id: st
   const vuSalle = ((entrees?.data ?? []) as { watched_on: string }[]).map((e) => e.watched_on).filter((d) => enSalle(d, fenetre)).sort().at(-1) ?? null;
 
   const pts = alAffiche ? pointsSalle(tuiles) : null;
-  const actuel = pts ? jeu(tuiles, await getEntrees()).points : 0;
+  const actuel = pts ? (await getJeu(discs)).points : 0;
   const accent = accentOf(tmdbId);
   const original = f.originalTitle && f.originalTitle !== f.title ? f.originalTitle : null;
 

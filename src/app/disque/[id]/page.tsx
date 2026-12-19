@@ -4,9 +4,10 @@ import { AffichePleine, CarteDisque, CartePoints, Etat, FicheTete, Genre, Hero16
 import { Footer } from "@/components/Footer";
 import { ReglerCoffret } from "@/components/ReglerCoffret";
 import { BackHeader } from "@/components/Ui";
-import { getDisc, getDiscs, getEntrees } from "@/lib/data";
+import { getDisc, getDiscs } from "@/lib/data";
 import { duree } from "@/lib/format";
-import { jeu, pointsAujourdhui, type LignePoints } from "@/lib/jeu";
+import { pointsAujourdhui, type LignePoints } from "@/lib/jeu";
+import { getJeu } from "@/lib/saga";
 import { estInvite } from "@/lib/profil";
 import { nbFilms } from "@/lib/stats";
 import { parFilm } from "@/lib/suggest";
@@ -25,10 +26,10 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   // points à gagner : la somme de ce que vaut chaque film pas encore vu sur disque
   let lignes: LignePoints[] = [], total = 0, actuel = 0;
   if (!invite && aVoir.length) {
-    const tuiles = parFilm(await getDiscs());
+    const discs = await getDiscs(), tuiles = parFilm(discs);
     lignes = aVoir.flatMap((c) => { const p = pointsAujourdhui(tuiles, c.filmId); return p ? [{ libelle: c.title, points: p.points }] : []; });
     total = lignes.reduce((t, l) => t + l.points, 0);
-    if (total) actuel = jeu(tuiles, await getEntrees()).points;
+    if (total) actuel = (await getJeu(discs)).points;
   }
 
   const films: Affiche[] = contenu.map((c) => ({

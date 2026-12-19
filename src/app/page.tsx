@@ -1,8 +1,8 @@
 import { Accueil } from "@/components/Accueil";
-import { getDiscs, getEntrees, getSeries } from "@/lib/data";
+import { getDiscs, getSeries } from "@/lib/data";
 import { estInvite } from "@/lib/profil";
 import { getAffiche } from "@/lib/cinema";
-import { jeu } from "@/lib/jeu";
+import { getJeu } from "@/lib/saga";
 import { parFilm } from "@/lib/suggest";
 import { stock } from "@/lib/stats";
 import type { Disc } from "@/lib/types";
@@ -13,8 +13,7 @@ const allege = (discs: Disc[], invite: boolean): Disc[] =>
 
 export default async function Page() {
   const [discs, series, invite] = await Promise.all([getDiscs(), getSeries(), estInvite()]);
-  const [entrees, affiche] = invite ? [[], []] : await Promise.all([getEntrees(), getAffiche()]);
-  const points = invite ? null : jeu(parFilm(discs), entrees);
+  const [points, affiche] = invite ? [null, []] : await Promise.all([getJeu(discs), getAffiche()]);
   const semaines = stock(discs, series).semaines; // compte aussi les saisons pas encore vues
   return <Accueil discs={allege(discs, invite)} series={series} semaines={semaines} invite={invite} jeu={points} affiche={affiche} />;
 }

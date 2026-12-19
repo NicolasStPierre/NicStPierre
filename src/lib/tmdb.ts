@@ -25,7 +25,7 @@ interface RawMovie {
   id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
   images?: { logos: { file_path: string; iso_639_1: string | null; vote_average: number; width: number }[] };
   overview?: string; runtime?: number | null; genres?: { name: string }[]; popularity?: number; adult?: boolean; vote_average?: number; vote_count?: number; release_dates?: DatesTmdb["release_dates"];
-  credits?: { crew: { job: string; name: string; id?: number }[] }; production_countries?: { iso_3166_1: string }[];
+  credits?: { crew: { job: string; name: string; id?: number }[] }; production_countries?: { iso_3166_1: string }[]; belongs_to_collection?: { id: number; name: string } | null;
 }
 
 const year = (d?: string | null) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
@@ -78,6 +78,7 @@ export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
   return {
     ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
     genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m), countries, quebec,
+    saga: m.belongs_to_collection ? { id: m.belongs_to_collection.id, nom: m.belongs_to_collection.name } : null,
   };
 }
 
@@ -153,4 +154,21 @@ export async function ficheSalle(tmdbId: number): Promise<FicheSalle> {
     note: m.vote_count ? Math.round((m.vote_average ?? 0) * 10) / 10 : null, votes: m.vote_count || null,
     dates: { release_date: m.release_date, release_dates: m.release_dates },
   };
+}
+
+export interface PartieSaga { tmdbId: number; titre: string; sortie: string | null; posterPath: string | null }
+
+/** Les films d'une saga (collection TMDB), du plus ancien au plus récent. */
+export async function partiesDeSaga(id: number): Promise<PartieSaga[]> {
+  const c = await get<{ parts?: RawMovie[] }>(`/collection/${id}`, { language: LANG });
+  return (c.parts ?? [])
+    .map((m) => ({ tmdbId: m.id, titre: titreVO(m), sortie: m.release_date && /^\d{4}-\d{2}-\d{2}$/.test(m.release_date) ? m.release_date : null, posterPath: m.poster_path }))
+    .sort((a, b) => (a.sortie ?? "9999").localeCompare(b.sortie ?? "9999"));
+}
+
+/** Les identifiants TMDB de tous les films à l'affiche au Canada en ce moment. */
+export async function idsALAffiche(): Promise<Set<number>> {
+  const pages = await Promise.all([1, 2, 3, 4, 5].map((page) =>
+    get<{ results: RawMovie[] }>("/movie/now_playing", { region: "CA", language: LANG, page: String(page) }, 60 * 60 * 6).then((r) => r.results).catch(() => [] as RawMovie[])));
+  return new Set(pages.flat().map((m) => m.id));
 }

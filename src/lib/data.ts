@@ -107,7 +107,7 @@ export async function getEntrees(): Promise<Entree[]> {
   });
   // les films vus au cinéma ne coûtent pas de points : on repère ceux qui étaient à l'affiche au Canada ce jour-là
   const salle = await visionnementsEnSalle(l.filter((x) => x.tmdbId));
-  return l.map((x) => ({ filmId: x.filmId, titre: x.titre, date: x.date, salle: salle.has(`${x.tmdbId}:${x.date}`) }));
+  return l.map((x) => ({ filmId: x.filmId, titre: x.titre, date: x.date, tmdbId: x.tmdbId, salle: salle.has(`${x.tmdbId}:${x.date}`) }));
 }
 
 export async function getSettings(): Promise<Settings> {

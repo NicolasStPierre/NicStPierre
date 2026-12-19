@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
-import type { Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
+import type { EtapeSaga, Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
 import type { FilmAffiche } from "@/lib/salle";
 
 const TMDB = "https://image.tmdb.org/t/p";
@@ -147,6 +147,7 @@ export function MeilleuresAffaires({ films }: { films: Offre[] }) {
 /* ——— Une bande de promo : toute la section dans la couleur de la promo ——— */
 const GENRE = (p: Promo) => {
   const s = p.special, n = nbJours(s.debut, s.fin);
+  if (p.saga) return `Marathon · ${dateCourte(s.fin)}`;
   if (s.portee === "jour") return "Aujourd'hui seulement";
   if (s.portee === "evenement") return n <= 1 ? "Événement · aujourd'hui seulement" : `Événement · ${n} jours`;
   if (s.portee === "3j") return `3 jours · jusqu'à ${jourDe(s.fin)}`;
@@ -228,7 +229,7 @@ export function Bande({ p, index, jeu, affiche = [] }: { p: Promo; index: number
   const nj = nbJours(s.debut, s.fin);
   const multi = s.portee !== "jour" && nj > 1 && nj <= 7;
   const pos = multi ? Math.min(nj, Math.max(1, nbJours(s.debut, jeu.aujourdhui))) : 0;
-  const gros = p.accroche.startsWith("×") || p.disposition === "affiche";
+  const gros = p.accroche.startsWith("×") || p.disposition === "affiche" || p.disposition === "saga";
   const variante = index % 2; // une bande sur deux met le grand format en premier
   return (
     <section id={`promo-${index}`} aria-label={s.titre} className={`relative ml-[calc(50%-50vw)] w-screen scroll-mt-3 text-encre ${FOND[p.teinte]}`}>
@@ -257,6 +258,7 @@ export function Bande({ p, index, jeu, affiche = [] }: { p: Promo; index: number
 
 function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu: Jeu; affiche: FilmAffiche[] }) {
   const f = p.films;
+  if (p.disposition === "saga" && p.saga) return <CorpsSaga nom={p.saga.nom} cagnotte={p.saga.cagnotte} etapes={p.saga.etapes} />;
   if (p.disposition === "affiche") return affiche.length ? <RangeeAffiche films={affiche} jeu={jeu} sur /> : null;
   if (p.disposition === "serie" && p.jours) {
     const reste = p.jours.filter((j) => j.etat !== "ok").length;
@@ -335,6 +337,48 @@ function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu:
     );
   }
   return null;
+}
+
+/** Marathon de saga : une affiche par film (✓ fait, ou les points qu'il rapporte), puis la cagnotte qui tombe quand tout est vu. */
+function EtapeAffiche({ e }: { e: EtapeSaga }) {
+  const href = e.cinema ? `/cinema/${e.tmdbId}` : `/film/${e.filmId}`;
+  return (
+    <Link href={href} aria-label={`${e.titre}${e.fait ? ", vu" : `, à voir, ${e.points} points`}${e.cinema ? ", au cinéma" : ""}`} className="flex w-[112px] flex-none flex-col lg:w-[168px]">
+      <div className="relative flex flex-col">
+        {e.posterPath
+          ? <div className={`relative aspect-[2/3] overflow-hidden rounded-[14px] bg-encre ${e.fait ? "opacity-60" : ""}`}><Image src={`${TMDB}/w500${e.posterPath}`} alt="" fill sizes="(max-width: 1024px) 40vw, 168px" className="object-cover" /></div>
+          : <Poster title={e.titre} accent="O" posterPath={null} className="rounded-[14px]" />}
+        {e.fait
+          ? <span aria-hidden className="absolute right-[-12px] top-[-20px] z-10 flex size-10 items-center justify-center rounded-full bg-encre font-display text-[22px] text-white shadow-[0_3px_10px_rgba(12,9,16,.5)] lg:size-12 lg:text-[26px]">✓</span>
+          : <Prix pts={e.points} plus ton="bande" etroit affiche />}
+      </div>
+      <span className="mt-2 flex flex-wrap items-center gap-x-[7px] gap-y-1.5 font-display text-sm uppercase leading-[1.1] text-encre lg:mt-2.5 lg:text-[17px]">
+        {e.titre}
+        {e.cinema && <em className={`${PASTILLE} bg-encre not-italic text-white`}>Au cinéma</em>}
+      </span>
+    </Link>
+  );
+}
+
+function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; etapes: EtapeSaga[] }) {
+  const aVoir = etapes.filter((e) => !e.fait), reste = aVoir.length;
+  const total = aVoir.reduce((t, e) => t + e.points, 0) + cagnotte;
+  return (
+    <div className="defile -mx-5 mt-4 flex items-start gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
+      {etapes.map((e, i) => (
+        <Fragment key={e.tmdbId}>
+          {i > 0 && <i aria-hidden className="mt-[52px] flex-none self-start font-display text-[30px] not-italic lg:mt-24 lg:text-[50px]">+</i>}
+          <EtapeAffiche e={e} />
+        </Fragment>
+      ))}
+      <i aria-hidden className="mt-[52px] flex-none self-start font-display text-[30px] not-italic lg:mt-24 lg:text-[50px]">=</i>
+      <div className="flex min-h-[168px] w-[150px] flex-none flex-col items-center justify-center rounded-[14px] bg-encre p-3 text-center text-white lg:min-h-[252px] lg:w-auto lg:flex-1">
+        <small className="text-[11px] font-extrabold uppercase tracking-[.1em] lg:text-[13px]">Encore à gagner</small>
+        <div className="mt-0.5 flex items-baseline gap-[3px]"><b className="font-display text-[58px] font-normal leading-none lg:text-[110px]">{total}</b><span className="text-[15px] font-extrabold uppercase lg:text-2xl">pts</span></div>
+        <em className="mt-1 text-xs font-semibold not-italic leading-tight lg:text-[15px]">dont +{cagnotte} de cagnotte<br />à la fin de {nom} ({reste} film{reste > 1 ? "s" : ""} à voir)</em>
+      </div>
+    </div>
+  );
 }
 
 /** Les puces de promo, en haut de l'accueil : chacune mène à sa bande. */

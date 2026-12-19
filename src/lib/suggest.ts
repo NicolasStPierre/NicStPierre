@@ -189,7 +189,7 @@ export function parFilm(discs: Disc[]): Disc[] {
       ajouter({
         ...d, filmId: c.filmId, title: c.title, year: c.year, runtime: c.runtime, director: c.director, genres: c.genres,
         posterPath: c.posterPath, backdropPath: c.backdropPath, logoPath: c.logoPath, synopsis: c.synopsis ?? undefined,
-        rating: c.rating, views: c.views, dates: c.dates, seen: c.seen, watched: c.watched, compilation: [], pays: c.pays ?? [], quebec: c.quebec ?? false,
+        rating: c.rating, views: c.views, dates: c.dates, seen: c.seen, watched: c.watched, compilation: [], pays: c.pays ?? [], quebec: c.quebec ?? false, tmdbId: c.tmdbId, saga: c.saga ?? null,
       }, d);
     }
   }

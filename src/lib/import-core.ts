@@ -12,8 +12,10 @@ import type { Format } from "./types";
 /** Les fonctions ci-dessous prennent un client Supabase : celui de l'utilisateur (RLS) ou le client service role (tâche planifiée). */
 type Sb = SupabaseClient;
 
-/** Colonnes d'origine d'un film (pays de production, québécois ou non), pour les fêtes du Québec et du Canada. `origine_at` : quand on l'a vérifié. */
-export const origine = (f: { countries?: string[]; quebec?: boolean }) => ({ countries: f.countries ?? [], quebec: f.quebec ?? false, origine_at: new Date().toISOString() });
+/** Colonnes d'origine d'un film (pays de production, québécois ou non, saga), pour les fêtes du Québec et du Canada et les marathons de saga. `origine_at` : quand on l'a vérifié. */
+export const origine = (f: { countries?: string[]; quebec?: boolean; saga?: { id: number; nom: string } | null }) => ({
+  countries: f.countries ?? [], quebec: f.quebec ?? false, collection_id: f.saga?.id ?? null, collection_nom: f.saga?.nom ?? null, origine_at: new Date().toISOString(),
+});
 
 /** Remplit l'origine des films qui n'en ont pas encore (ajoutés avant cette fonction) : quelques-uns par passage, jusqu'à ce que tout soit fait. */
 export async function completerOrigines(sb: Sb, userId: string, max = 12): Promise<number> {

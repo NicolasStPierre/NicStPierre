@@ -5,10 +5,11 @@ import { AffichePleine, CarteDansCoffret, CarteDisque, CartePoints, Colonne, Col
 import { Footer } from "@/components/Footer";
 import { BackHeader } from "@/components/Ui";
 import { duree } from "@/lib/format";
-import { getDiscs, getEntrees } from "@/lib/data";
+import { getDiscs } from "@/lib/data";
 import { indexRejouabilite } from "@/lib/replay-index";
 import { estInvite } from "@/lib/profil";
-import { jeu, pointsAujourdhui } from "@/lib/jeu";
+import { pointsAujourdhui } from "@/lib/jeu";
+import { getJeu } from "@/lib/saga";
 import { parFilm } from "@/lib/suggest";
 import { chargerNotes, type NotesPubliques } from "@/lib/notes-publiques";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -40,7 +41,7 @@ export default async function FicheFilm({ params }: { params: Promise<{ id: stri
   const f = tuiles.find((t) => t.filmId === id);
   if (!f) notFound();
   const pts = invite ? null : pointsAujourdhui(tuiles, f.filmId);
-  const actuel = pts ? jeu(tuiles, await getEntrees()).points : 0;
+  const actuel = pts ? (await getJeu(discs)).points : 0;
   const ir = invite ? null : indexRejouabilite(f, tuiles);
   const copies = f.copies ?? [];
   const notes = await notesDuFilm(f.filmId, invite);
