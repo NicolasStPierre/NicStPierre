@@ -183,7 +183,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
               <Fragment key={row.title}>
               <section className="flex flex-col">
                 <h3 className="mx-5 mb-0 mt-3 text-[17px] font-bold leading-tight lg:mx-0 lg:text-[22px]">{row.title}</h3>
-                <div className="defile defile-large flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 -mt-3 pb-1 pt-9 lg:-mt-4 lg:px-0 lg:pt-10">
+                <div className="defile defile-large flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 -mt-5 pb-1 pt-11 lg:-mt-6 lg:px-0 lg:pt-12">
                   {row.films.map((t) => {
                     const o = enOffre(t), promo = jeu?.offres[t.filmId];
                     return <Tuile key={t.filmId} o={o} forme="w" ton={promo ? "fond" : "neutre"} format sansPrix={!jeu} plus={!promo} pts={promo ? promo.points : jeu?.valeurs[t.filmId]} avant={promo?.base} className="w-[200px] flex-none lg:w-[232px]" />;

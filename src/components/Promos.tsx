@@ -21,7 +21,7 @@ export type Ton = "fond" | "bande" | "neutre";
 const TON: Record<Ton, string> = { fond: "bg-orange text-encre", bande: "bg-encre text-white", neutre: "bg-neutre text-white" };
 /** À partir de ce rapport (points / ancien prix), la promo est « grosse » : étiquette jaune avec halo. */
 const SEUIL_GROSSE_PROMO = 1.75;
-const HALO = "shadow-[0_0_0_2px_#0c0910,0_0_18px_2px_rgba(243,182,31,.6)]";
+const HALO = "shadow-[0_0_0_2px_#0c0910,0_0_12px_1px_rgba(243,182,31,.6)]";
 type Niveau = "aucune" | "petite" | "grosse";
 function niveau(pts: number, avant?: number): Niveau {
   if (avant === undefined || avant >= pts) return "aucune";
@@ -190,7 +190,7 @@ export function MeilleuresAffaires({ films }: { films: Offre[] }) {
         <h2 className="m-0 whitespace-nowrap font-display text-[27px] font-normal uppercase tracking-[.02em] lg:text-[40px]">Les meilleures affaires</h2>
         <span className="text-xs font-extrabold uppercase tracking-[.08em] text-doux">Ce soir</span>
       </div>
-      <div className={`mx-5 grid gap-x-2.5 gap-y-2.5 pt-[22px] lg:mx-0 lg:gap-x-3.5 lg:gap-y-3 ${zones}`}>
+      <div className={`mx-5 grid gap-x-2.5 gap-y-2.5 -mt-2 pt-[30px] lg:mx-0 lg:gap-x-3.5 lg:gap-y-3 ${zones}`}>
         <Tuile o={a} forme="p" ton="fond" grand remplir etiquette={a.promos[0]} className="[grid-area:a]" />
         <Tuile o={b} forme="w" ton="fond" etiquette={b.promos[0]} className="[grid-area:b]" />
         <Tuile o={c} forme="w" ton="fond" etiquette={c.promos[0]} className="[grid-area:c]" />
@@ -249,7 +249,7 @@ function TuileSalle({ f, pts, sur }: { f: FilmAffiche; pts: number; sur: boolean
 function RangeeAffiche({ films, jeu, sur }: { films: FilmAffiche[]; jeu: Jeu; sur: boolean }) {
   const { points } = jeu.cinema;
   return (
-    <div className="defile -mx-5 mt-1 lg:-mt-1 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-10 defile-large">
+    <div className="defile -mx-5 -mt-1 lg:-mt-3 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-11 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-12 defile-large">
       {films.map((f) => <TuileSalle key={f.tmdbId} f={f} pts={points} sur={sur} />)}
     </div>
   );
@@ -362,7 +362,7 @@ function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu:
   if (p.disposition === "etagere" && f.length) {
     return (
       <div className="@container">
-        <div className="defile -mx-5 mt-1 lg:-mt-1 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-10 defile-large">
+        <div className="defile -mx-5 -mt-1 lg:-mt-3 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-11 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-12 defile-large">
           {f.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[112px] flex-none lg:w-[calc((100cqw-70px)/6)]" />)}
         </div>
       </div>
@@ -377,14 +377,14 @@ function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu:
     return (
       <div className="@container">
         {variante === 0 ? (
-          <div className="mt-4 lg:mt-0 flex flex-col pt-6 lg:flex-row lg:items-start lg:gap-3.5 lg:overflow-x-auto lg:overflow-y-hidden lg:pt-9 defile defile-large">
+          <div className="mt-4 lg:-mt-2 flex flex-col pt-6 lg:flex-row lg:items-start lg:gap-3.5 lg:overflow-x-auto lg:overflow-y-hidden lg:pt-11 defile defile-large">
             {first("lg:w-[40cqw] lg:flex-none")}
-            {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 -mt-2 pt-9 lg:contents">
+            {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 -mt-4 pt-11 lg:contents">
               {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className={`w-[122px] flex-none ${LG}`} />)}
             </div>}
           </div>
         ) : (
-          <div className="defile -mx-5 mt-1 lg:-mt-1 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-10 defile-large">
+          <div className="defile -mx-5 -mt-1 lg:-mt-3 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-11 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-12 defile-large">
             {first("w-[252px] flex-none lg:w-[40cqw]")}
             {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className={`w-[95px] flex-none ${LG}`} />)}
           </div>
@@ -420,7 +420,7 @@ function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; e
   const aVoir = etapes.filter((e) => !e.fait), reste = aVoir.length;
   const total = aVoir.reduce((t, e) => t + e.points, 0) + cagnotte;
   return (
-    <div className="defile -mx-5 mt-1 lg:mt-4 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
+    <div className="defile -mx-5 -mt-1 lg:mt-4 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-11 lg:mx-0 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
       {etapes.map((e, i) => (
         <Fragment key={e.tmdbId}>
           {i > 0 && <i aria-hidden className="mt-[52px] flex-none self-start font-display text-[30px] not-italic lg:mt-24 lg:text-[50px]">+</i>}
