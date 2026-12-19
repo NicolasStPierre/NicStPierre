@@ -49,6 +49,7 @@ export interface Disc {
 export interface WishItem {
   id: string;
   filmId: string;
+  tmdbId?: number; // pour reconnaître un film déjà sur la wishlist dans une recherche TMDB
   title: string;
   year: number;
   director: string;

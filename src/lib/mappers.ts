@@ -94,7 +94,7 @@ export function toWish(r: WishRow): WishItem {
   const seen = lastSeen(f?.letterboxd_entries);
   const opinion = seen.rating === null ? null : seen.rating * 2; // 5 étoiles = 10 sur 10
   const item: WishItem = {
-    id: r.id, filmId: r.film_id, title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
+    id: r.id, filmId: r.film_id, tmdbId: f?.tmdb_id, title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genre: f?.genres?.[0] ?? "", accent: accentOf(f?.tmdb_id ?? 0),
     tastes: num(r.taste_score), opinion, rating: seen.rating, replay: num(r.replay_score),
     why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Pas assez de films vus pour estimer la rejouabilité.",
