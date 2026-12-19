@@ -114,7 +114,7 @@ const PREFEREE: Record<Special["portee"], Teinte> = { evenement: "O", jour: "Y",
 const TEINTES: Teinte[] = ["O", "Y", "B"];
 
 /** Les promos du jour, une bande par promo, sans film en double : la vedette et les meilleures affaires d'abord, puis chaque bande avec ce qui reste. */
-function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string>, jourVus: Set<string>): Promo[] {
+function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string>, jourVus: Set<string>, empruntables: Set<string> = new Set(), pris: Set<string> = new Set()): Promo[] {
   const tuiles = films.filter((d) => !d.serieId && !vuRecemment(d, date));
   const nouveaux = tuiles.filter(pasVuSurDisque), revus = tuiles.filter(surDisque);
   const offre = (d: Disc, premier: boolean, s: Special): Offre => {
@@ -131,24 +131,48 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
     precedente = teinte;
     return teinte;
   };
+  // 1. Pour chaque promo, les films qu'elle touche
+  interface Prevue { s: Special; dispo: Disposition; touches: Offre[]; nb: number; min: number; montres: Offre[] }
+  const prevues = new Map<string, Prevue>();
   for (const s of c.sp(date)) {
     if (filmSeul(s)) continue;
     const dispo = disposition(s);
-    if (dispo === "affiche") { // les films viennent de TMDB (à l'affiche), pas de ta collection : la page les ajoute
-      out.push({ special: s, accroche: accroche(s), films: [], restant: ecart(s.fin, date), disposition: dispo, teinte: teinteDe(s), pourquoi: pourquoi(s, 0) });
-      continue;
-    }
+    if (dispo === "affiche") continue; // les films viennent de TMDB (à l'affiche), pas de ta collection : la page les ajoute
     const candidats = [...nouveaux.map((d) => offre(d, true, s)), ...(s.effets.some((e) => e.t === "revoyure") ? revus.map((d) => offre(d, false, s)) : [])];
     let touches = candidats.filter((x) => x.points > x.base).sort((a, b) => b.points - a.points || b.base - a.base);
     // seuils et jours de grâce ne touchent pas un film en particulier : on propose les films qui valent le plus
     if (!touches.length && dispo === "double") touches = nouveaux.map((d) => offre(d, true, s)).sort((a, b) => b.base - a.base);
-    const libres = touches.filter((x) => !deja.has(x.filmId));
     const seuil = s.effets.find((e) => e.t === "seuil");
     const nb = seuil && seuil.t === "seuil" ? Math.min(3, Math.max(2, seuil.films)) : NB[dispo];
-    // d'abord des films qui ne sont pas déjà montrés plus haut ; s'il n'y en a pas assez, on reprend ceux de la promo même s'ils y sont déjà : une promo qui touche au moins un de tes films a toujours sa bande
-    const montres = [...libres, ...touches.filter((x) => deja.has(x.filmId))].slice(0, nb);
+    prevues.set(s.id, { s, dispo, touches, nb, min: dispo === "serie" ? 0 : dispo === "double" ? 2 : 1, montres: [] });
+  }
+  // 2. Une affiche ne paraît qu'une fois. D'abord chaque promo reçoit son minimum, en commençant par celles qui ont le moins de choix ;
+  //    elle peut emprunter un film aux « meilleures affaires » (jamais à la vedette) pour ne pas disparaître.
+  const prises = new Set<string>();
+  const libre = (x: Offre) => !deja.has(x.filmId) && !prises.has(x.filmId);
+  const empruntable = (x: Offre) => empruntables.has(x.filmId) && !prises.has(x.filmId);
+  const prendre = (v: Prevue, x: Offre) => { v.montres.push(x); prises.add(x.filmId); if (empruntables.has(x.filmId)) pris.add(x.filmId); };
+  for (const v of [...prevues.values()].sort((a, b) => a.touches.length - b.touches.length)) {
+    for (const x of v.touches.filter(libre)) { if (v.montres.length >= v.min) break; prendre(v, x); }
+    for (const x of v.touches.filter(empruntable)) { if (v.montres.length >= v.min) break; prendre(v, x); }
+  }
+  // 3. Ensuite, chaque promo complète sa bande avec des films encore libres
+  for (const v of prevues.values()) {
+    if (v.montres.length < v.min) continue;
+    for (const x of v.touches.filter(libre)) { if (v.montres.length >= v.nb) break; prendre(v, x); }
+  }
+  // 4. Les bandes, dans l'ordre des promos
+  for (const s of c.sp(date)) {
+    if (filmSeul(s)) continue;
+    const dispo = disposition(s);
+    if (dispo === "affiche") {
+      out.push({ special: s, accroche: accroche(s), films: [], restant: ecart(s.fin, date), disposition: dispo, teinte: teinteDe(s), pourquoi: pourquoi(s, 0) });
+      continue;
+    }
+    const v = prevues.get(s.id)!;
+    const montres = v.montres;
     // pas de film à te proposer : pas de bande. Les promos s'adaptent à ce que tu as, pas l'inverse.
-    if (dispo === "double" ? montres.length < 2 : dispo !== "serie" && !montres.length) continue;
+    if (dispo !== "serie" && montres.length < v.min) continue;
     montres.forEach((x) => deja.add(x.filmId));
     const teinte = teinteDe(s);
     const sg = s.effets.find((e) => e.t === "seuil" || e.t === "serie");
@@ -159,7 +183,7 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
     if (jours?.some((j) => j.etat === "rate")) continue; // un jour manqué : la série ne peut plus être complétée, on ne la montre plus
     out.push({
       special: s, accroche: accroche(s), films: montres, restant: ecart(s.fin, date), disposition: dispo, teinte,
-      pourquoi: pourquoi(s, dispo === "double" ? montres.length : touches.length), bonus: sg && (sg.t === "seuil" || sg.t === "serie") ? sg.bonus : undefined, jours,
+      pourquoi: pourquoi(s, dispo === "double" ? montres.length : v.touches.length), bonus: sg && (sg.t === "seuil" || sg.t === "serie") ? sg.bonus : undefined, jours,
     });
   }
   return out;
@@ -403,10 +427,11 @@ export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date(), mar
   const tout = [...g, ...p].sort((a, b) => b.date.localeCompare(a.date));
   const offres = offresDuJour(films, c, auj), { vedette, meilleures } = enAvant(offres, c, auj);
   const montres = new Set([vedette, ...meilleures].flatMap((o) => (o ? [o.filmId] : [])));
-  const promos = [...promosDuJour(films, c, auj, montres, new Set(g.filter((x) => x.filmId && !x.salle).map((x) => x.date))), ...promosSaga(marathons, films, entrees, g, c, auj)];
+  const pris = new Set<string>(); // films des « meilleures affaires » cédés à une promo qui n'aurait eu aucune affiche
+  const promos = [...promosDuJour(films, c, auj, montres, new Set(g.filter((x) => x.filmId && !x.salle).map((x) => x.date)), new Set(meilleures.map((o) => o.filmId)), pris), ...promosSaga(marathons, films, entrees, g, c, auj)];
   return {
     points, visionnements: g.filter((x) => x.filmId && !x.salle).length, cinema: { ...appliquerSalle(c.sp(auj)), base: PTS_CINEMA, special: cinemaDe(c.sp(auj)) ?? null }, perdu, semaine: tout.filter((x) => x.date > depuis).reduce((a, x) => a + x.points, 0),
-    niveau: niveau(points), recents: tout.slice(0, 6), aujourdhui: auj, vedette, meilleures, promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
+    niveau: niveau(points), recents: tout.slice(0, 6), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
     speciaux: c.sp(auj), demain: c.sp(dem).filter((s) => s.debut === dem), // seulement ce qui commence demain
   };
 }
