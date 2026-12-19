@@ -10,6 +10,7 @@ import type { Disc } from "./types";
 const JOUR = 864e5;
 const MAX_AVANT = 6; // une saga de plus de 7 films n'est pas un marathon réaliste
 const AVANCE = 30; // le marathon commence 30 jours avant la sortie en salle
+const DUREE_APRES_SORTIE = 21; // et se termine 3 semaines après (au plus tard à la fin de l'affiche) : l'affiche TMDB peut courir 100 jours, c'est beaucoup trop long pour une promo
 const ajouter = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * JOUR).toISOString().slice(0, 10);
 
 const hache = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -47,7 +48,7 @@ export async function getMarathons(tuiles: Disc[], entrees: Entree[], now = new 
         const avant = parts.filter((x) => x.sortie && x.sortie < p.sortie!);
         if (!avant.length || avant.length > MAX_AVANT) continue;
         out.push({
-          sagaId: id, nom: nomSaga([...avant.map((x) => x.titre), p.titre]), cinema: { tmdbId: p.tmdbId, titre: p.titre, posterPath: p.posterPath }, debut: ajouter(f.debut, -AVANCE), fin: f.fin,
+          sagaId: id, nom: nomSaga([...avant.map((x) => x.titre), p.titre]), cinema: { tmdbId: p.tmdbId, titre: p.titre, posterPath: p.posterPath }, debut: ajouter(f.debut, -AVANCE), fin: [f.fin, ajouter(f.debut, DUREE_APRES_SORTIE)].sort()[0],
           avant: avant.map((x) => ({ tmdbId: x.tmdbId, titre: x.titre, posterPath: x.posterPath })),
         });
       }
