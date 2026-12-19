@@ -367,6 +367,7 @@ export interface Jeu {
   demain: Special[]; // les promos qui commencent demain
   cinema: { points: number; base: number; raisons: string[]; special: Special | null }; // ce que vaut un film vu au cinéma aujourd'hui
   recents: Gain[]; // derniers visionnements, du plus récent au plus ancien
+  journal: Gain[]; // les visionnements des 60 derniers jours, gains et pertes (pour le feed)
 }
 
 /** Les visionnements hors disque : film qu'on ne possède pas, ou vu avant l'achat du disque (streaming, cinéma, prêt…). */
@@ -437,7 +438,7 @@ export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date(), mar
   const promos = [...promosDuJour(films, c, auj, montres, new Set(g.filter((x) => x.filmId && !x.salle).map((x) => x.date)), new Set(meilleures.map((o) => o.filmId)), pris), ...promosSaga(marathons, films, entrees, g, c, auj)];
   return {
     points, visionnements: g.filter((x) => x.filmId && !x.salle).length, cinema: { ...appliquerSalle(c.sp(auj)), base: PTS_CINEMA, special: cinemaDe(c.sp(auj)) ?? null }, perdu, semaine: tout.filter((x) => x.date > depuis).reduce((a, x) => a + x.points, 0),
-    niveau: niveau(points), recents: tout.slice(0, 6), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
+    niveau: niveau(points), recents: tout.slice(0, 6), journal: tout.filter((x) => x.filmId && x.date > jourLocal(new Date(now.getTime() - 60 * JOUR))), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
     autres: c.sp(auj).filter((x) => !filmSeul(x) && !promos.some((p) => p.special.id === x.id) && !x.effets.some((e) => e.t === "serie")),
     speciaux: c.sp(auj), demain: c.sp(dem).filter((s) => s.debut === dem), // seulement ce qui commence demain
   };

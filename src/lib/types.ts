@@ -77,7 +77,13 @@ export interface FeedPost {
   accent: Accent | "L";
   time: string;
   text: string;
-  film: { filmId: string; title: string; sub: string; accent: Accent; posterPath?: string | null; discId?: string; wishId?: string } | null;
+  jour: string; // AAAA-MM-JJ à Montréal
+  jourLabel: string; // « Aujourd'hui », « Hier », « Samedi 13 décembre »
+  heure: string; // « 17 h 20 »
+  etoiles: string | null; // « ★★★½ »
+  note: string | null; // la suite du message (« Il sort de tes suggestions… »)
+  gain: { points: number; raisons: string[]; salle?: boolean } | null; // ce que ce visionnement a rapporté (ou coûté)
+  film: { filmId: string; title: string; sub: string; accent: Accent; posterPath?: string | null; backdropPath?: string | null; discId?: string; wishId?: string } | null;
 }
 
 export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null; resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }

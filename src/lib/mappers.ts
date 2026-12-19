@@ -120,6 +120,19 @@ export function ilYa(iso: string, now = new Date()): string {
   return j === 1 ? "hier" : `il y a ${j} j`;
 }
 
+const ZONE_MTL = "America/Toronto";
+const jourMtl = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE_MTL }).format(d);
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Le jour du post, à Montréal : « Aujourd'hui », « Hier » ou « Samedi 13 décembre ». */
+function jourEtiquette(d: Date, now: Date): { jour: string; label: string; heure: string } {
+  const jour = jourMtl(d);
+  const label = jour === jourMtl(now) ? "Aujourd'hui" : jour === jourMtl(new Date(now.getTime() - 864e5)) ? "Hier"
+    : majuscule(new Intl.DateTimeFormat("fr-CA", { timeZone: ZONE_MTL, weekday: "long", day: "numeric", month: "long" }).format(d));
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: ZONE_MTL, hourCycle: "h23", hour: "numeric", minute: "2-digit" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { jour, label, heure: `${Number(parts.hour)} h ${parts.minute}` };
+}
+
 export function toFeedPost(r: FeedRow, discByFilm: Map<string, Disc>, wishByFilm: Map<string, WishItem>, now = new Date()): FeedPost {
   const p = LETTERBOXD;
   const disc = r.film_id ? discByFilm.get(r.film_id) : undefined;
@@ -127,9 +140,12 @@ export function toFeedPost(r: FeedRow, discByFilm: Map<string, Disc>, wishByFilm
   const f = r.films;
   const film: FeedPost["film"] = f
     ? {
-        filmId: f.id, title: f.title, accent: accentOf(f.tmdb_id), posterPath: f.poster_path, discId: disc?.id, wishId: wish?.id,
+        filmId: f.id, title: f.title, accent: accentOf(f.tmdb_id), posterPath: f.poster_path, backdropPath: f.backdrop_path, discId: disc?.id, wishId: wish?.id,
         sub: disc ? disc.format : wish ? `Indice d'achat · ${scoreFr(verdict(wish).n)} sur 10` : "Pas dans ta collection",
       }
     : null;
-  return { id: r.id, name: r.character, tag: p.tag, letter: p.letter, accent: p.accent, time: ilYa(r.created_at, now), text: r.body, film };
+  // « Tu as vu Dune, ★★★★½. Il sort de tes suggestions. » : les étoiles et la suite sont affichées à part
+  const m = /^Tu as vu (.+), ([★½]+)\.\s*(.*)$/s.exec(r.body);
+  const { jour, label, heure } = jourEtiquette(new Date(r.created_at), now);
+  return { id: r.id, name: r.character, tag: p.tag, letter: p.letter, accent: p.accent, time: ilYa(r.created_at, now), text: r.body, jour, jourLabel: label, heure, etoiles: m ? m[2] : null, note: m && m[3] ? m[3] : null, gain: null, film };
 }
