@@ -48,7 +48,10 @@ function GainPromo({ pts, avant, grosse, taille, className = "" }: { pts: number
 }
 
 export function Prix({ pts, avant, plus, ton, grand, etroit, affiche, dedans }: { pts: number; avant?: number; plus?: boolean; ton: Ton; grand?: boolean; etroit?: boolean; affiche?: boolean; dedans?: boolean }) {
-  const place = dedans ? "right-1.5 top-1.5" : `right-[-10px] lg:right-[-12px] ${affiche ? "top-[-16px] lg:top-[-18px]" : "top-[-10px] lg:top-[-12px]"}`;
+  /* Les grandes tuiles ont un gros chiffre : l'étiquette dépasse moins, sinon elle mord sur la tuile voisine. */
+  const place = dedans ? "right-1.5 top-1.5"
+    : grand ? `right-[-3px] lg:right-[-4px] ${affiche ? "top-[-12px] lg:top-[-14px]" : "top-[-8px] lg:top-[-10px]"}`
+    : `right-[-10px] lg:right-[-12px] ${affiche ? "top-[-16px] lg:top-[-18px]" : "top-[-10px] lg:top-[-12px]"}`;
   const n = niveau(pts, avant);
   /* Sur fond d'image (ton « fond ») la couleur dit l'intérêt de la promo : sombre sans promo, orange si petite, jaune + halo si grosse. */
   const couleur = ton !== "fond" ? TON[ton] : n === "grosse" ? "bg-jaune text-encre" : n === "petite" ? TON.fond : "bg-encre/90 text-white";
