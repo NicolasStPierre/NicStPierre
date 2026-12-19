@@ -49,6 +49,7 @@ export interface Disc {
 export interface WishItem {
   id: string;
   filmId: string;
+  tmdbId?: number; // pour reconnaître un film déjà sur la wishlist dans une recherche TMDB
   title: string;
   year: number;
   director: string;
@@ -77,7 +78,13 @@ export interface FeedPost {
   accent: Accent | "L";
   time: string;
   text: string;
-  film: { filmId: string; title: string; sub: string; accent: Accent; posterPath?: string | null; discId?: string; wishId?: string } | null;
+  jour: string; // AAAA-MM-JJ à Montréal
+  jourLabel: string; // « Aujourd'hui », « Hier », « Samedi 13 décembre »
+  heure: string; // « 17 h 20 »
+  etoiles: string | null; // « ★★★½ »
+  note: string | null; // la suite du message (« Il sort de tes suggestions… »)
+  gain: { points: number; raisons: string[]; salle?: boolean } | null; // ce que ce visionnement a rapporté (ou coûté)
+  film: { filmId: string; title: string; sub: string; accent: Accent; posterPath?: string | null; backdropPath?: string | null; discId?: string; wishId?: string } | null;
 }
 
 export interface Settings { gastonMonthly: number; netflixMonthly: number; letterboxdRssUrl: string | null; resalePct: number; viewsFactor: number; playerPrice: number; playerMonths: number }
@@ -89,5 +96,6 @@ export interface Serie {
   seasons: { n: number; episodes: number; year: number | null; minutes: number }[]; // toutes les saisons de la série
   owned: number[]; // saisons contenues dans le coffret
   seen: number[]; // saisons vues
+  seenDates: Record<string, string>; // jour (Montréal) où chaque saison a été terminée : { "1": "2026-12-19" }
   format: Format; discsCount: number; price: number; priceKnown: boolean; purchased: string; ratio: string;
 }

@@ -70,7 +70,7 @@ export function toDisc(r: DiscRow): Disc {
 
 export interface SerieRow {
   id: string; tmdb_id: number; title: string; creator: string | null; first_year: number | null; last_year: number | null; overview: string | null; genres: string[];
-  poster_path: string | null; backdrop_path: string | null; logo_path: string | null; seasons: Serie["seasons"]; owned_seasons: number[]; seen_seasons: number[];
+  poster_path: string | null; backdrop_path: string | null; logo_path: string | null; seasons: Serie["seasons"]; owned_seasons: number[]; seen_seasons: number[]; seen_dates?: Record<string, string> | null;
   format: Format; discs_count: number; price: number | string | null; purchased_on: string; aspect_ratio: string | null;
 }
 
@@ -85,7 +85,7 @@ const genresSerie = (g: string[]) => [...new Set((g ?? []).flatMap((x) => GENRES
 export const toSerie = (r: SerieRow): Serie => ({
   id: r.id, tmdbId: r.tmdb_id, title: r.title, creator: r.creator ?? "", firstYear: r.first_year, lastYear: r.last_year, overview: r.overview ?? "",
   genres: genresSerie(r.genres), posterPath: r.poster_path, backdropPath: r.backdrop_path, logoPath: r.logo_path, accent: accentOf(r.tmdb_id),
-  seasons: [...(r.seasons ?? [])].sort((a, b) => a.n - b.n), owned: [...(r.owned_seasons ?? [])].sort((a, b) => a - b), seen: r.seen_seasons ?? [],
+  seasons: [...(r.seasons ?? [])].sort((a, b) => a.n - b.n), owned: [...(r.owned_seasons ?? [])].sort((a, b) => a - b), seen: r.seen_seasons ?? [], seenDates: r.seen_dates ?? {},
   format: r.format, discsCount: r.discs_count, price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, ratio: r.aspect_ratio ?? "",
 });
 
@@ -94,7 +94,7 @@ export function toWish(r: WishRow): WishItem {
   const seen = lastSeen(f?.letterboxd_entries);
   const opinion = seen.rating === null ? null : seen.rating * 2; // 5 étoiles = 10 sur 10
   const item: WishItem = {
-    id: r.id, filmId: r.film_id, title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
+    id: r.id, filmId: r.film_id, tmdbId: f?.tmdb_id, title: f?.title ?? "Sans titre", year: f?.year ?? 0, director: f?.director ?? "", runtime: f?.runtime ?? 0,
     genre: f?.genres?.[0] ?? "", accent: accentOf(f?.tmdb_id ?? 0),
     tastes: num(r.taste_score), opinion, rating: seen.rating, replay: num(r.replay_score),
     why: "", tastesNote: r.taste_note ?? "Pas encore assez de notes pour estimer tes goûts.", replayNote: r.replay_note ?? "Pas assez de films vus pour estimer la rejouabilité.",
@@ -120,6 +120,19 @@ export function ilYa(iso: string, now = new Date()): string {
   return j === 1 ? "hier" : `il y a ${j} j`;
 }
 
+const ZONE_MTL = "America/Toronto";
+const jourMtl = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE_MTL }).format(d);
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Le jour du post, à Montréal : « Aujourd'hui », « Hier » ou « Samedi 13 décembre ». */
+function jourEtiquette(d: Date, now: Date): { jour: string; label: string; heure: string } {
+  const jour = jourMtl(d);
+  const label = jour === jourMtl(now) ? "Aujourd'hui" : jour === jourMtl(new Date(now.getTime() - 864e5)) ? "Hier"
+    : majuscule(new Intl.DateTimeFormat("fr-CA", { timeZone: ZONE_MTL, weekday: "long", day: "numeric", month: "long" }).format(d));
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: ZONE_MTL, hourCycle: "h23", hour: "numeric", minute: "2-digit" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { jour, label, heure: `${Number(parts.hour)} h ${parts.minute}` };
+}
+
 export function toFeedPost(r: FeedRow, discByFilm: Map<string, Disc>, wishByFilm: Map<string, WishItem>, now = new Date()): FeedPost {
   const p = LETTERBOXD;
   const disc = r.film_id ? discByFilm.get(r.film_id) : undefined;
@@ -127,9 +140,12 @@ export function toFeedPost(r: FeedRow, discByFilm: Map<string, Disc>, wishByFilm
   const f = r.films;
   const film: FeedPost["film"] = f
     ? {
-        filmId: f.id, title: f.title, accent: accentOf(f.tmdb_id), posterPath: f.poster_path, discId: disc?.id, wishId: wish?.id,
+        filmId: f.id, title: f.title, accent: accentOf(f.tmdb_id), posterPath: f.poster_path, backdropPath: f.backdrop_path, discId: disc?.id, wishId: wish?.id,
         sub: disc ? disc.format : wish ? `Indice d'achat · ${scoreFr(verdict(wish).n)} sur 10` : "Pas dans ta collection",
       }
     : null;
-  return { id: r.id, name: r.character, tag: p.tag, letter: p.letter, accent: p.accent, time: ilYa(r.created_at, now), text: r.body, film };
+  // « Tu as vu Dune, ★★★★½. Il sort de tes suggestions. » : les étoiles et la suite sont affichées à part
+  const m = /^Tu as vu (.+), ([★½]+)\.\s*(.*)$/s.exec(r.body);
+  const { jour, label, heure } = jourEtiquette(new Date(r.created_at), now);
+  return { id: r.id, name: r.character, tag: p.tag, letter: p.letter, accent: p.accent, time: ilYa(r.created_at, now), text: r.body, jour, jourLabel: label, heure, etoiles: m ? m[2] : null, note: m && m[3] ? m[3] : null, gain: null, film };
 }

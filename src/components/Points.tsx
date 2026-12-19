@@ -32,7 +32,7 @@ export function Progression({ jeu }: { jeu: Jeu }) {
           <li className="flex justify-between gap-3"><span>Spéciaux du jour (promos, doubles, bonus)</span><b className="text-jaune">variable</b></li>
           <li className="flex justify-between gap-3"><span>Un film regardé ailleurs que sur disque</span><b className="text-orange">−5</b></li>
         </ul>
-        <div className="mt-2 text-[13px] leading-snug text-doux">Les films que tu as le plus intérêt à aimer, d'après tes notes Letterboxd, valent 10. Les autres descendent jusqu'à 3. Tout vient de ton journal Letterboxd. Un film vu avant l'achat du disque, ou pas dans ta collection, te coûte 5 pts, sauf au cinéma : une sortie en salle ne coûte jamais de points, et certains spéciaux la font monter à 25 ou 30. Seuls les 30 derniers jours comptent pour les pertes.</div>
+        <div className="mt-2 text-[13px] leading-snug text-doux">Les films que tu as le plus intérêt à aimer, d'après tes notes Letterboxd, valent 10. Les autres descendent jusqu'à 3. Tout vient de ton journal Letterboxd. Une saison de série terminée vaut 1 point par heure. Un film vu avant l'achat du disque, ou pas dans ta collection, te coûte 5 pts, sauf au cinéma : une sortie en salle ne coûte jamais de points, et certains spéciaux la font monter à 25 ou 30. Seuls les 30 derniers jours comptent pour les pertes.</div>
       </div>
       {recents.length > 0 && (
         <ul className="mx-5 lg:mx-0 m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">

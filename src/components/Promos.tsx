@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
 import type { EtapeSaga, Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
+import { multDe } from "@/lib/jeu";
 import { Decompte } from "@/components/Decompte";
 import { accroche, type Special } from "@/lib/speciaux";
 import type { FilmAffiche } from "@/lib/salle";
@@ -195,6 +196,23 @@ export function MeilleuresAffaires({ films }: { films: Offre[] }) {
         <Tuile o={b} forme="w" ton="fond" etiquette={b.promos[0]} className="[grid-area:b]" />
         <Tuile o={c} forme="w" ton="fond" etiquette={c.promos[0]} className="[grid-area:c]" />
         {d && <Tuile o={d} forme="w" ton="fond" grand remplir="lg" etiquette={d.promos[0]} className="[grid-area:d]" />}
+      </div>
+    </section>
+  );
+}
+
+/* ——— Mode PROMO : un multiplicateur sur tout le catalogue. Un seul grand bloc, le bandeau fait le reste sur les autres pages ——— */
+export function ModePromoAccueil({ s }: { s: Special }) {
+  const x = multDe(s);
+  return (
+    <section aria-label="Promo sur tout le catalogue" className="mx-5 mt-4 rounded-[28px] bg-orange p-[22px] text-encre lg:mx-0 lg:mt-6 lg:flex lg:items-end lg:justify-between lg:gap-10 lg:px-9 lg:py-8">
+      <div>
+        <span className="inline-block rounded-full bg-encre px-3 py-[5px] text-xs font-extrabold uppercase tracking-[.08em] text-white">{TYPE[s.portee]} · <Decompte fin={s.fin} secours={`jusqu'au ${dateCourte(s.fin)}`} /></span>
+        <div className="mt-2.5 font-display text-[64px] uppercase leading-[.95] lg:text-[130px]">Tout ×{String(x).replace(".", ",")}</div>
+      </div>
+      <div className="mt-2.5 lg:mt-0 lg:max-w-[420px] lg:pb-2 lg:text-right">
+        <b className="block text-xl font-extrabold leading-tight">{s.titre}</b>
+        <p className="m-0 mt-1 text-base leading-snug lg:text-lg">{s.desc} Se cumule avec les autres promos du jour.</p>
       </div>
     </section>
   );

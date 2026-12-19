@@ -1,6 +1,6 @@
 import { accroche, aGrace, appliquer, appliquerSalle, bonusSeuil, bonusSerie, cinemaDe, pourquoi, PTS_CINEMA, speciauxDuJour, type Options, type Special } from "./speciaux";
 import { scoreGouts, type NoteFilm } from "./taste";
-import type { Disc } from "./types";
+import type { Disc, Serie } from "./types";
 
 /** Points : chaque visionnement d'un film de ta collection, après l'achat du disque, rapporte des points.
  *  Tout vient du journal Letterboxd (flux RSS ou export) : rien à saisir. Plus tu regardes ton étagère, plus tu montes. */
@@ -72,6 +72,7 @@ export interface Offre {
   posterPath: string | null; backdropPath: string | null; logoPath?: string | null; accent: Disc["accent"]; formats: string[];
   depuis: number | null; // jours depuis l'achat du disque
   note?: string; // « Depuis 11 mois » : pourquoi ce film est dans la promo
+  seul?: number; // ce que la promo de la bande rapporte à elle seule (sert à choisir les films, pas à l'affichage)
 }
 /** Mise en page d'une promo : une sélection (grand + affiches), une étagère d'affiches, un duo avec total, un suivi de jours, ou seulement le titre. */
 export type Disposition = "selection" | "etagere" | "double" | "serie" | "info" | "affiche" | "saga";
@@ -110,6 +111,9 @@ const disposition = (s: Special): Disposition => {
 const NB: Record<Disposition, number> = { selection: 10, etagere: 14, double: 2, serie: 0, info: 0, affiche: 0, saga: 0 };
 /** Les promos d'un seul film (film du jour, jackpot…) n'ont pas de bande : ce film est mis en avant plus haut, avec l'étiquette de la promo. */
 const filmSeul = (s: Special) => s.effets.every((e) => e.t === "film");
+/** Un multiplicateur sur tout le catalogue (Double points, Week-end, Black Friday…) : le site passe en « mode PROMO » au lieu de lui faire une bande. */
+export const toutLeCatalogue = (s: Special) => s.effets.some((e) => e.t === "mult");
+export const multDe = (s: Special) => { const m = s.effets.find((e) => e.t === "mult"); return m && m.t === "mult" ? m.x : 1; };
 const PREFEREE: Record<Special["portee"], Teinte> = { evenement: "O", jour: "Y", "3j": "B", "2s": "B", mois: "O" };
 const TEINTES: Teinte[] = ["O", "Y", "B"];
 
@@ -119,8 +123,10 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
   const nouveaux = tuiles.filter(pasVuSurDisque), revus = tuiles.filter(surDisque);
   const offre = (d: Disc, premier: boolean, s: Special): Offre => {
     const o = optionsDe(d, date, premier, c);
-    const sans = appliquer(d, o, []).points, avec = appliquer(d, o, [s]);
-    return fabriquer(d, sans, avec.points, avec.raisons, date, s);
+    // Le prix affiché est ce que le film vaut vraiment aujourd'hui, toutes les promos du jour cumulées (comme sur sa fiche) ;
+    // `seul` : l'apport de cette promo seule, pour savoir si le film en fait partie.
+    const sans = appliquer(d, o, []).points, seule = appliquer(d, o, [s]).points, tout = appliquer(d, o, c.sp(date));
+    return { ...fabriquer(d, sans, tout.points, tout.raisons, date, s), seul: seule };
   };
   const out: Promo[] = [];
   let precedente: Teinte | null = null;
@@ -135,11 +141,11 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
   interface Prevue { s: Special; dispo: Disposition; touches: Offre[]; nb: number; min: number; montres: Offre[] }
   const prevues = new Map<string, Prevue>();
   for (const s of c.sp(date)) {
-    if (filmSeul(s)) continue;
+    if (filmSeul(s) || toutLeCatalogue(s)) continue;
     const dispo = disposition(s);
     if (dispo === "affiche") continue; // les films viennent de TMDB (à l'affiche), pas de ta collection : la page les ajoute
     const candidats = [...nouveaux.map((d) => offre(d, true, s)), ...(s.effets.some((e) => e.t === "revoyure") ? revus.map((d) => offre(d, false, s)) : [])];
-    let touches = candidats.filter((x) => x.points > x.base).sort((a, b) => b.points - a.points || b.base - a.base);
+    let touches = candidats.filter((x) => (x.seul ?? x.points) > x.base).sort((a, b) => (b.seul ?? b.points) - (a.seul ?? a.points) || b.base - a.base);
     // seuils et jours de grâce ne touchent pas un film en particulier : on propose les films qui valent le plus
     if (!touches.length && dispo === "double") touches = nouveaux.map((d) => offre(d, true, s)).sort((a, b) => b.base - a.base);
     const seuil = s.effets.find((e) => e.t === "seuil");
@@ -168,7 +174,7 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
   }
   // 4. Les bandes, dans l'ordre des promos
   for (const s of c.sp(date)) {
-    if (filmSeul(s)) continue;
+    if (filmSeul(s) || toutLeCatalogue(s)) continue;
     const dispo = disposition(s);
     if (dispo === "affiche") {
       out.push({ special: s, accroche: accroche(s), films: [], restant: ecart(s.fin, date), disposition: dispo, teinte: teinteDe(s), pourquoi: pourquoi(s, 0) });
@@ -330,7 +336,17 @@ export function etatMarathon(m: Marathon, films: Disc[], entrees: Entree[], g: G
   return { m, etapes, complet, cagnotte, date: complet ? etapes.map((x) => x.date!).sort().at(-1)! : null };
 }
 
-export interface Gain { filmId: string; titre: string; date: string; points: number; raisons: string[]; salle?: boolean }
+export interface Gain { filmId: string; titre: string; date: string; points: number; raisons: string[]; salle?: boolean; serie?: boolean; cle?: string } // `cle` : identifiant stable du gain, pour figer ses points une fois donnés
+
+/** Une saison de série terminée vaut 1 point par heure (arrondi, au moins 1). Pas de promos, de bonus ni de pénalité pour les séries. */
+export const ptsSaison = (minutes: number) => Math.max(1, Math.round(minutes / 60));
+
+/** Les saisons vues du coffret : un gain daté le jour où chacune a été cochée. */
+export function gainsSeries(series: Serie[]): Gain[] {
+  return series.flatMap((s) => s.seasons
+    .filter((x) => s.owned.includes(x.n) && s.seen.includes(x.n) && s.seenDates[String(x.n)])
+    .map((x) => ({ filmId: "", titre: `${s.title} · saison ${x.n}`, date: s.seenDates[String(x.n)], points: ptsSaison(x.minutes), raisons: ["série", `${Math.round(x.minutes / 60)} h`], serie: true })));
+}
 
 export const NIVEAUX = [
   { nom: "Spectateur du dimanche", min: 0 },
@@ -367,6 +383,9 @@ export interface Jeu {
   demain: Special[]; // les promos qui commencent demain
   cinema: { points: number; base: number; raisons: string[]; special: Special | null }; // ce que vaut un film vu au cinéma aujourd'hui
   recents: Gain[]; // derniers visionnements, du plus récent au plus ancien
+  aFiger: Gain[]; // nouveaux gains à enregistrer (la page s'en charge, puis le vide)
+  modePromo: Special | null; // un multiplicateur sur tout le catalogue est en cours : bandeau partout, grand bloc à l'accueil
+  journal: Gain[]; // les visionnements des 60 derniers jours, gains et pertes (pour le feed)
 }
 
 /** Les visionnements hors disque : film qu'on ne possède pas, ou vu avant l'achat du disque (streaming, cinéma, prêt…). */
@@ -388,28 +407,28 @@ export function gains(films: Disc[], c: Contexte = contexte(films), entrees: Ent
     for (const date of d.dates ?? []) {
       if (d.purchased && date < d.purchased) continue; // vu avant l'achat : pas sur disque
       const r = valeurDuJour(d, date, vus === 0, c);
-      out.push({ filmId: d.filmId, titre: d.title, date, points: r.points, raisons: r.raisons });
+      out.push({ filmId: d.filmId, titre: d.title, date, points: r.points, raisons: r.raisons, cle: `film:${d.filmId}:${date}:${vus}` });
       parJour.set(date, (parJour.get(date) ?? 0) + 1);
       vus++;
     }
   }
   for (const [date, n] of parJour) {
     const b = bonusSeuil(c.sp(date), n);
-    if (b) out.push({ filmId: "", titre: b.titre, date, points: b.points, raisons: [`${n} films ce jour-là`] });
+    if (b) out.push({ filmId: "", titre: b.titre, date, points: b.points, raisons: [`${n} films ce jour-là`], cle: `seuil:${date}` });
   }
   const jours = new Set(parJour.keys());
   for (const date of jours) {
     const b = bonusSerie(c.sp(date), date, jours);
-    if (b) out.push({ filmId: "", titre: b.titre, date, points: b.points, raisons: ["série complétée"] });
+    if (b) out.push({ filmId: "", titre: b.titre, date, points: b.points, raisons: ["série complétée"], cle: `serie-jours:${date}` });
   }
   for (const { e } of horsDisque(films, entrees)) {
     if (!e.salle) continue;
     const r = appliquerSalle(c.sp(e.date));
-    out.push({ filmId: e.filmId, titre: e.titre, date: e.date, points: r.points, raisons: ["au cinéma", ...r.raisons], salle: true });
+    out.push({ filmId: e.filmId, titre: e.titre, date: e.date, points: r.points, raisons: ["au cinéma", ...r.raisons], salle: true, cle: `salle:${e.filmId}:${e.date}` });
   }
   for (const m of marathons) { // la cagnotte tombe le jour où le dernier film de la saga est vu
     const et = etatMarathon(m, films, entrees, out, c, m.fin);
-    if (et?.complet) out.push({ filmId: "", titre: `Marathon ${m.nom}`, date: et.date!, points: et.cagnotte, raisons: ["saga complète"] });
+    if (et?.complet) out.push({ filmId: "", titre: `Marathon ${m.nom}`, date: et.date!, points: et.cagnotte, raisons: ["saga complète"], cle: `marathon:${m.nom}` });
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -419,26 +438,38 @@ export function pertes(films: Disc[], entrees: Entree[], now = new Date(), c: Co
   const depuis = new Date(now.getTime() - JOURS_PERTE * JOUR).toISOString().slice(0, 10);
   return horsDisque(films, entrees)
     .filter(({ e }) => e.date > depuis && !e.salle && !aGrace(c.sp(e.date))) // le cinéma ne coûte jamais de points
-    .map(({ e, possede }) => ({ filmId: e.filmId, titre: e.titre, date: e.date, points: PTS_AILLEURS, raisons: [possede ? "vu avant l'achat du disque" : "pas dans ta collection"] }));
+    .map(({ e, possede }) => ({ filmId: e.filmId, titre: e.titre, date: e.date, points: PTS_AILLEURS, raisons: [possede ? "vu avant l'achat du disque" : "pas dans ta collection"], cle: `perte:${e.filmId}:${e.date}` }));
 }
 
-export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date(), marathons: Marathon[] = []): Jeu {
+/** Points déjà donnés, gardés tels quels : { points, raisons } par `cle`. */
+export type PointsFiges = Map<string, { points: number; raisons: string[] }>;
+
+export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date(), marathons: Marathon[] = [], series: Serie[] = [], fige: PointsFiges = new Map()): Jeu {
   const c = contexte(films), auj = jourLocal(now), dem = jourLocal(new Date(now.getTime() + JOUR));
-  const g = gains(films, c, entrees, marathons), p = pertes(films, entrees, now, c);
+  // Les points déjà donnés ne bougent plus : si la promo, la collection ou tes goûts changent ensuite, un gain connu garde sa valeur.
+  // Ce qui est nouveau est gardé dans `aFiger` (la page l'enregistre).
+  const aFiger: Gain[] = [];
+  const figer = (l: Gain[]) => l.map((x) => {
+    if (!x.cle) return x;
+    const f = fige.get(x.cle);
+    if (!f) { aFiger.push(x); return x; }
+    return { ...x, points: f.points, raisons: f.raisons };
+  });
+  const g = figer(gains(films, c, entrees, marathons)), p = figer(pertes(films, entrees, now, c)), sg = gainsSeries(series);
   const perdu = p.reduce((a, x) => a + x.points, 0);
   // Le total ne descend jamais sous 0, jour après jour : une perte ne peut pas creuser un trou, et les points gagnés ensuite comptent en entier.
   let points = 0;
-  for (const x of [...g, ...p].sort((a, b) => a.date.localeCompare(b.date) || b.points - a.points)) points = Math.max(0, points + x.points);
+  for (const x of [...g, ...sg, ...p].sort((a, b) => a.date.localeCompare(b.date) || b.points - a.points)) points = Math.max(0, points + x.points);
   const depuis = new Date(now.getTime() - 7 * JOUR).toISOString().slice(0, 10);
-  const tout = [...g, ...p].sort((a, b) => b.date.localeCompare(a.date));
+  const tout = [...g, ...sg, ...p].sort((a, b) => b.date.localeCompare(a.date));
   const offres = offresDuJour(films, c, auj), { vedette, meilleures } = enAvant(offres, c, auj);
   const montres = new Set([vedette, ...meilleures].flatMap((o) => (o ? [o.filmId] : [])));
   const pris = new Set<string>(); // films des « meilleures affaires » cédés à une promo qui n'aurait eu aucune affiche
   const promos = [...promosDuJour(films, c, auj, montres, new Set(g.filter((x) => x.filmId && !x.salle).map((x) => x.date)), new Set(meilleures.map((o) => o.filmId)), pris), ...promosSaga(marathons, films, entrees, g, c, auj)];
   return {
     points, visionnements: g.filter((x) => x.filmId && !x.salle).length, cinema: { ...appliquerSalle(c.sp(auj)), base: PTS_CINEMA, special: cinemaDe(c.sp(auj)) ?? null }, perdu, semaine: tout.filter((x) => x.date > depuis).reduce((a, x) => a + x.points, 0),
-    niveau: niveau(points), recents: tout.slice(0, 6), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
-    autres: c.sp(auj).filter((x) => !filmSeul(x) && !promos.some((p) => p.special.id === x.id) && !x.effets.some((e) => e.t === "serie")),
+    niveau: niveau(points), recents: tout.slice(0, 6), aFiger, modePromo: c.sp(auj).find(toutLeCatalogue) ?? null, journal: tout.filter((x) => (x.filmId || x.serie) && x.date > jourLocal(new Date(now.getTime() - 60 * JOUR))), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
+    autres: c.sp(auj).filter((x) => !filmSeul(x) && !toutLeCatalogue(x) && !promos.some((p) => p.special.id === x.id) && !x.effets.some((e) => e.t === "serie")),
     speciaux: c.sp(auj), demain: c.sp(dem).filter((s) => s.debut === dem), // seulement ce qui commence demain
   };
 }

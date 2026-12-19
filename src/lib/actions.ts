@@ -9,6 +9,7 @@ import type { DeadRow } from "./deadmedia";
 import type { LbEntry } from "./letterboxd";
 import { movieDetails, tvDetails } from "./tmdb";
 import { recalculerWishlist } from "./wish-score";
+import { jourLocal } from "./jeu";
 import type { Format } from "./types";
 
 export async function signOut() {
@@ -118,11 +119,14 @@ export async function addSerie(i: { tmdbId: number; format: Format; prix: string
 export async function basculerSaisonVue(serieId: string, saison: number): Promise<{ seen?: number[]; error?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(serieId) || !Number.isInteger(saison)) return { error: "Saison invalide." };
   const sb = await supabaseServer();
-  const { data } = await sb.from("series").select("seen_seasons").eq("id", serieId).maybeSingle();
+  const { data } = await sb.from("series").select("seen_seasons, seen_dates").eq("id", serieId).maybeSingle();
   if (!data) return { error: "Série introuvable." };
   const cur: number[] = data.seen_seasons ?? [];
-  const seen = cur.includes(saison) ? cur.filter((n) => n !== saison) : [...cur, saison].sort((a, b) => a - b);
-  const { error } = await sb.from("series").update({ seen_seasons: seen }).eq("id", serieId);
+  const dates: Record<string, string> = { ...(data.seen_dates ?? {}) };
+  const vue = cur.includes(saison);
+  const seen = vue ? cur.filter((n) => n !== saison) : [...cur, saison].sort((a, b) => a - b);
+  if (vue) delete dates[String(saison)]; else dates[String(saison)] = jourLocal(new Date()); // c'est ce jour-là que les points tombent
+  const { error } = await sb.from("series").update({ seen_seasons: seen, seen_dates: dates }).eq("id", serieId);
   if (error) return { error: "Impossible d'enregistrer." };
   revalidatePath("/", "layout");
   return { seen };

@@ -1,30 +1,85 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Footer } from "@/components/Footer";
-import { IconHeart } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
-import { Poster } from "@/components/Poster";
+import { Backdrop } from "@/components/Poster";
 import { Title } from "@/components/Ui";
-import { look } from "@/lib/accent";
-import { addWishFromTmdb, toggleWish } from "@/lib/actions";
-import { useTmdbSearch } from "@/components/useTmdbSearch";
+import { toggleWish } from "@/lib/actions";
 import type { FeedPost } from "@/lib/types";
 
-export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: string[] }) {
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
+const TMDB = "https://image.tmdb.org/t/p";
+export type Semaine = { points: number; disque: number; saisons: number; cinema: number; ailleurs: number };
+
+const FILL = new Set(["au cinéma", "premier visionnement", "revoyure", "disque neuf", "disque oublié", "pas dans ta collection", "vu avant l'achat du disque"]);
+const LIBELLE: Record<string, string> = { "au cinéma": "Au cinéma", "premier visionnement": "Premier visionnement", revoyure: "Revoyure", "disque neuf": "Disque neuf", "disque oublié": "Disque oublié", "pas dans ta collection": "Pas sur disque", "vu avant l'achat du disque": "Vu avant l'achat" };
+const maj = (t: string) => LIBELLE[t] ?? t.charAt(0).toUpperCase() + t.slice(1);
+const pts = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
+/** « Samedi 13 décembre » → « Sam. 13 déc. » (sur ordinateur, le jour est dans chaque carte) */
+const court = (l: string) => (l === "Aujourd'hui" || l === "Hier" ? l : l.split(" ").map((m, i, a) => (i === 1 || m.length <= 4 ? m : `${m.slice(0, 3)}.`)).join(" "));
+const PILULE = "rounded-full px-3 py-[5px] text-[13px] font-bold";
+
+function Carte({ p, wished, onToggle }: { p: FeedPost; wished: boolean; onToggle: (id: string) => void }) {
+  const film = p.film;
+  if (!film) {
+    return (
+      <article className="rounded-[22px] bg-carte p-4 lg:p-5">
+        <div className="text-[13px] text-doux">{p.jourLabel} · {p.heure}</div>
+        <div className="mt-1 text-base leading-snug">{p.text}</div>
+      </article>
+    );
+  }
+  const g = p.gain;
+  const raisons = g ? [...new Set(g.raisons)] : [];
+  const pleines = raisons.filter((r) => FILL.has(r));
+  const autres = raisons.filter((r) => !FILL.has(r) && !/^\d+ films ce jour-là$/.test(r));
+  const pasPossede = !film.discId;
+  return (
+    <article className="overflow-hidden rounded-[22px] bg-carte">
+      <Link href={film.discId ? `/film/${film.filmId}` : film.wishId ? `/wishlist/${film.wishId}` : "/feed"} className="block" aria-label={film.title}>
+        <div className="relative aspect-video bg-encre">
+          {film.backdropPath
+            ? <Image src={`${TMDB}/w780${film.backdropPath}`} alt="" fill sizes="(max-width: 1024px) 100vw, 400px" className="object-cover" />
+            : <Backdrop title={film.title} accent={film.accent} backdropPath={null} className="absolute inset-0" sizes="400px" />}
+          {g && (
+            <span className={`absolute right-2.5 top-2.5 flex items-baseline gap-1 rounded-[14px] px-[11px] pb-[6px] pt-[5px] shadow-[0_3px_10px_rgba(12,9,16,.45)] ${g.points < 0 ? "bg-neutre text-white" : "bg-orange text-encre"}`}>
+              <b className="font-display text-[34px] font-normal leading-none lg:text-[40px]">{pts(g.points)}</b><small className="text-xs font-extrabold">PTS</small>
+            </span>
+          )}
+        </div>
+      </Link>
+      <div className="px-4 pb-4 pt-3.5">
+        <h3 className="font-display text-[22px] font-normal uppercase leading-[1.1] lg:text-2xl">{film.title}</h3>
+        <div className="mt-1.5 text-[15px] font-semibold text-clair">
+          {p.etoiles && <span>{p.etoiles} </span>}
+          <span className="font-medium text-doux">· <span className="hidden lg:inline">{court(p.jourLabel)}, </span>{p.heure}</span>
+        </div>
+        {p.note && <div className="mt-1.5 text-sm leading-snug text-doux">{p.note}</div>}
+        {(pleines.length > 0 || autres.length > 0 || film.discId) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {pleines.map((r) => <span key={r} className={`${PILULE} bg-encre text-white`}>{maj(r)}</span>)}
+            {film.discId && <span className={`${PILULE} border-2 border-trait px-[10px] py-[3px] font-semibold`}>{film.sub}</span>}
+            {autres.map((r) => <span key={r} className={`${PILULE} border-2 border-trait px-[10px] py-[3px] font-semibold`}>{maj(r)}</span>)}
+          </div>
+        )}
+        {pasPossede && (
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-fond py-2.5 pl-3.5 pr-2.5">
+            <span className="text-[13px] leading-tight text-doux"><b className="block text-[15px] font-semibold text-white">Pas dans ta collection</b>{film.sub.startsWith("Indice") ? film.sub : film.wishId ? "Dans ta wishlist" : ""}</span>
+            <button onClick={() => onToggle(film.filmId)} aria-pressed={wished} className={`min-h-11 flex-none rounded-full px-4 text-[15px] font-bold ${wished ? "border-2 border-trait bg-transparent text-white" : "border-2 border-orange bg-orange text-encre"}`}>
+              {wished ? "Ajouté ✓" : "+ Wishlist"}
+            </button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function Feed({ posts, wishFilmIds, semaine }: { posts: FeedPost[]; wishFilmIds: string[]; semaine: Semaine }) {
   const [, start] = useTransition();
   const [wish, setWish] = useState<Set<string>>(new Set(wishFilmIds));
   const [msg, setMsg] = useState("");
-  const [q, setQ] = useState("");
-  const [wishTmdb, setWishTmdb] = useState<Set<number>>(new Set());
-  const { results, loading, error, term } = useTmdbSearch(q);
-  const ajouter = (tmdbId: number) =>
-    start(async () => {
-      const r = await addWishFromTmdb(tmdbId);
-      if (r.error || !r.filmId) return setMsg("Impossible d'ajouter ce film.");
-      setMsg(""); setWish((s) => new Set(s).add(r.filmId!)); setWishTmdb((s) => new Set(s).add(tmdbId));
-    });
 
   const toggle = (filmId: string) => {
     const on = !wish.has(filmId);
@@ -35,75 +90,53 @@ export function Feed({ posts, wishFilmIds }: { posts: FeedPost[]; wishFilmIds: s
     });
   };
 
+  // Regroupés par jour (sur mobile, un titre par jour ; sur ordinateur, une grille continue)
+  const jours: { jour: string; label: string; items: FeedPost[] }[] = [];
+  for (const p of posts) {
+    const dernier = jours[jours.length - 1];
+    if (dernier && dernier.jour === p.jour) dernier.items.push(p);
+    else jours.push({ jour: p.jour, label: p.jourLabel, items: [p] });
+  }
+  const bilan = [
+    { n: semaine.disque, t: semaine.disque > 1 ? "films sur disque" : "film sur disque" },
+    { n: semaine.saisons, t: semaine.saisons > 1 ? "saisons de série" : "saison de série" },
+    { n: semaine.cinema, t: "au cinéma" },
+    { n: semaine.ailleurs, t: "ailleurs" },
+  ].filter((x) => x.n > 0);
+
   return (
     <>
       <div className="flex items-center justify-between px-5 lg:px-0 py-3">
         <Logo />
-        <Link href="/wishlist" className="flex min-h-11 items-center rounded-full bg-jaune px-4 text-sm font-semibold text-encre">Wishlist · {wish.size}</Link>
+        <Link href="/wishlist" className="ml-auto flex min-h-11 items-center rounded-full bg-jaune px-4 text-sm font-semibold text-encre">Wishlist · {wish.size}</Link>
       </div>
       <Title>Ton feed</Title>
-      <div className="mx-5 lg:mx-0 mt-1.5 text-[15px] leading-snug text-doux">Ce que tu regardes sur Letterboxd. Un film te donne envie ? Un tap et il rejoint ta wishlist.</div>
+      <div className="mx-5 lg:mx-0 mt-1.5 text-[15px] leading-snug text-doux lg:text-lg">Ce que tu regardes sur Letterboxd, et ce que chaque film t&apos;a rapporté.</div>
 
-      <div className="mx-5 lg:mx-0 mt-4 rounded-[20px] bg-carte p-3.5">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un film" placeholder="Cherche un film pour ta wishlist" className="h-12 w-full rounded-[14px] border-2 border-trait bg-fond px-3.5 text-base text-white" />
-        {loading && <div role="status" className="mt-2 text-sm text-doux">Recherche…</div>}
-        {error && <div role="alert" className="mt-2 text-sm text-doux">La recherche TMDB ne répond pas.</div>}
-        {!loading && !error && term.length >= 2 && results.length === 0 && <div className="mt-2 text-sm text-doux">Aucun résultat.</div>}
-        {results.length > 0 && (
-          <div className="mt-3 flex flex-col gap-2.5">
-            {results.map((r) => (
-              <div key={r.tmdbId} className="flex items-center gap-3 rounded-[14px] bg-fond p-2.5">
-                <Poster title={r.title} accent="D" posterPath={r.posterPath} sizes="48px" className="w-12 flex-none rounded-lg" />
-                <div className="min-w-0 flex-1"><div className="text-base font-semibold leading-tight">{r.title}</div><div className="mt-0.5 text-[13px] text-doux">{r.year ?? "Année inconnue"}</div></div>
-                <button onClick={() => ajouter(r.tmdbId)} disabled={wishTmdb.has(r.tmdbId)} className="min-h-11 flex-none rounded-full border-2 border-orange bg-orange px-3.5 text-sm font-bold text-encre disabled:border-trait disabled:bg-transparent disabled:text-white">
-                  {wishTmdb.has(r.tmdbId) ? "Ajouté ✓" : "+ Wishlist"}
-                </button>
-              </div>
-            ))}
-          </div>
+      <section className="mx-5 mt-[18px] rounded-[28px] bg-orange p-[22px] pb-5 text-encre lg:mx-0 lg:mt-5 lg:flex lg:items-end lg:justify-between lg:gap-10 lg:px-9 lg:py-[30px]">
+        <div>
+          <div className="text-xs font-extrabold uppercase tracking-[.1em]">Cette semaine</div>
+          <div className="mt-1 flex items-baseline gap-2"><b className="font-display text-[84px] font-normal leading-none lg:text-[130px]">{pts(semaine.points)}</b><span className="text-[22px] font-extrabold uppercase lg:text-3xl">pts</span></div>
+        </div>
+        {bilan.length > 0 && (
+          <ul className="mt-3.5 flex flex-wrap gap-2 lg:mt-0 lg:justify-end">
+            {bilan.map((x) => <li key={x.t} className="rounded-full bg-encre px-[13px] py-[7px] text-sm font-semibold text-white lg:px-[18px] lg:py-2.5 lg:text-[17px]"><b className="font-extrabold">{x.n}</b> {x.t}</li>)}
+          </ul>
         )}
-      </div>
+      </section>
       {msg && <div role="status" className="mx-5 lg:mx-0 mt-2 text-sm text-doux">{msg}</div>}
 
-      <div className="mx-5 lg:mx-0 mt-4 flex flex-col gap-3.5">
-        {posts.map((p) => {
-          const l = p.accent === "L" ? { a: "#4d494f", fg: "#ffffff" } : { a: look(p.accent).a, fg: look(p.accent).fg };
-          const on = !!liked[p.id];
-          const film = p.film;
-          const canWish = !!film && !film.discId;
-          const wished = film ? wish.has(film.filmId) : false;
-          return (
-            <article key={p.id} className="flex flex-col gap-3 rounded-[22px] bg-carte p-4">
-              <div className="flex items-center gap-3">
-                <div aria-hidden className="flex size-11 flex-none items-center justify-center rounded-full font-display text-xl" style={{ background: l.a, color: l.fg }}>{p.letter}</div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><span className="text-base font-semibold">{p.name}</span><span className="rounded-full bg-white px-2 py-[3px] text-[11px] font-bold text-encre">{p.tag}</span></div>
-                  <div className="mt-0.5 text-[13px] text-doux">{p.time}</div>
-                </div>
-              </div>
-              <div className="text-base leading-normal">{p.text}</div>
-              {film && (
-              <div className="flex items-center gap-2.5 rounded-[14px] bg-fond p-2.5">
-                <Link href={film.discId ? `/film/${film.filmId}` : film.wishId ? `/wishlist/${film.wishId}` : "/feed"} className="flex min-w-0 flex-1 items-center gap-3">
-                  <Poster title={film.title} accent={film.accent} posterPath={film.posterPath} sizes="64px" className="w-16 flex-none rounded-lg" />
-                  <div className="min-w-0"><div className="text-base font-semibold">{film.title}</div><div className="mt-0.5 text-[13px] text-doux">{film.sub}</div></div>
-                </Link>
-                {film.discId && <span className="max-w-[70px] flex-none text-right text-xs font-semibold leading-tight text-doux">Dans ta collection</span>}
-                {canWish && (
-                  <button onClick={() => toggle(film.filmId)} aria-pressed={wished} className={`min-h-11 flex-none rounded-full px-3.5 text-sm font-bold ${wished ? "border-2 border-trait bg-transparent text-white" : "border-2 border-orange bg-orange text-encre"}`}>
-                    {wished ? "Ajouté ✓" : "+ Wishlist"}
-                  </button>
-                )}
-              </div>
-              )}
-              <div className="flex gap-2">
-                <button onClick={() => setLiked({ ...liked, [p.id]: !on })} aria-pressed={on} aria-label="J'aime" className="flex min-h-11 items-center gap-2 rounded-full border-2 border-trait bg-transparent px-4 text-[15px] font-semibold text-white">
-                  <IconHeart filled={on} />{on ? 1 : 0}
-                </button>
-              </div>
-            </article>
-          );
-        })}
+      {posts.length === 0 && <div className="mx-5 lg:mx-0 mt-6 rounded-[24px] bg-carte p-5 text-doux">Rien pour l&apos;instant. Dès que tu notes un film sur Letterboxd, il apparaît ici.</div>}
+
+      <div className="mx-5 mb-4 lg:mx-0 lg:mt-7 lg:grid lg:grid-cols-3 lg:gap-4">
+        {jours.map((j) => (
+          <section key={j.jour} className="mt-7 lg:mt-0 lg:contents">
+            <h2 className="text-[22px] font-bold lg:hidden">{j.label}</h2>
+            <div className="mt-3 flex flex-col gap-3.5 lg:mt-0 lg:contents">
+              {j.items.map((p) => <Carte key={p.id} p={p} wished={p.film ? wish.has(p.film.filmId) : false} onToggle={toggle} />)}
+            </div>
+          </section>
+        ))}
       </div>
       <Footer />
     </>

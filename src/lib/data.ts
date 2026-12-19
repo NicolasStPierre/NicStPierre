@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { toDisc, toFeedPost, toSerie, toSettings, toWish, type DiscRow, type SerieRow, type FeedRow, type WishRow } from "./mappers";
 import { estInvite, pourInvite, serieInvite } from "./profil";
@@ -14,7 +15,7 @@ const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
 // Un disque a un film principal (film_id) et, pour une compilation, d'autres films (disc_films) : on précise la relation à suivre.
 const DISC = `*, films!discs_film_id_fkey(*, letterboxd_entries(rating, watched_on, rewatch)), disc_films(position, films(*, letterboxd_entries(rating, watched_on, rewatch)))`;
 
-export async function getDiscs(): Promise<Disc[]> {
+export const getDiscs = cache(async (): Promise<Disc[]> => {
   if (await estInvite()) {
     // Profil invité : lecture avec la clé service role, mais seulement le catalogue, nettoyé de toute donnée personnelle.
     const { data, error } = await supabaseAdmin().from("discs").select(DISC).order("purchased_on", { ascending: false });
@@ -25,7 +26,7 @@ export async function getDiscs(): Promise<Disc[]> {
   const { data, error } = await sb.from("discs").select(DISC).order("purchased_on", { ascending: false });
   if (error) throw new Error(`discs: ${error.message}`);
   return (data as unknown as DiscRow[]).map(toDisc);
-}
+});
 
 export async function getDisc(id: string): Promise<Disc | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -116,15 +117,39 @@ export async function getSettings(): Promise<Settings> {
   return toSettings(data);
 }
 
-export async function getFeed(): Promise<{ posts: FeedPost[]; wishFilmIds: string[] }> {
+export async function getFeed(discsDeja?: Disc[]): Promise<{ posts: FeedPost[]; wishFilmIds: string[] }> {
   const sb = await supabaseServer();
   const [feed, discs, wish] = await Promise.all([
     sb.from("feed_posts").select(`*, ${FILM}`).eq("character", "Letterboxd").order("created_at", { ascending: false }).limit(50),
-    getDiscs(),
+    discsDeja ?? getDiscs(),
     getWishlist(),
   ]);
   if (feed.error) throw new Error(`feed: ${feed.error.message}`);
   const dm = new Map(parFilm(discs).map((d) => [d.filmId, d])); // un film d'un coffret ou d'un autre disque compte aussi
   const wm = new Map(wish.map((w) => [w.filmId, w]));
   return { posts: (feed.data as unknown as FeedRow[]).map((r) => toFeedPost(r, dm, wm)), wishFilmIds: wish.map((w) => w.filmId) };
+}
+
+/** Les points déjà donnés (table `points_figes`) : ils gardent leur valeur même si la promo, la collection ou tes goûts changent après coup. Vide si la table n'existe pas encore. */
+export async function getPointsFiges(): Promise<Map<string, { points: number; raisons: string[] }>> {
+  try {
+    const sb = await supabaseServer();
+    const { data, error } = await sb.from("points_figes").select("cle, points, raisons").limit(20000);
+    if (error) return new Map();
+    return new Map((data as { cle: string; points: number; raisons: string[] | null }[]).map((r) => [r.cle, { points: r.points, raisons: r.raisons ?? [] }]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Enregistre les gains qu'on voit pour la première fois. Sans effet (et sans erreur) si la table n'existe pas encore. */
+export async function figerPoints(l: { cle?: string; date: string; filmId: string; titre: string; points: number; raisons: string[]; salle?: boolean }[]): Promise<void> {
+  const rows = l.filter((x) => x.cle).map((x) => ({ cle: x.cle!, date: x.date, film_id: x.filmId || null, titre: x.titre, points: x.points, raisons: x.raisons, salle: !!x.salle }));
+  if (!rows.length) return;
+  try {
+    const sb = await supabaseServer();
+    await sb.from("points_figes").upsert(rows, { onConflict: "user_id,cle", ignoreDuplicates: true });
+  } catch {
+    /* pas grave : ce sera réessayé à la prochaine ouverture */
+  }
 }

@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { basculerSaisonVue } from "@/lib/actions";
 import { duree } from "@/lib/format";
+import { ptsSaison } from "@/lib/jeu";
 import type { Serie } from "@/lib/types";
 
 /** Panneau des saisons du coffret : pastilles, une ligne par saison, durée vue, et (pour Nicolas) « Marquer la saison comme vue ». */
@@ -32,7 +33,7 @@ export function SerieSaisons({ serie, invite }: { serie: Serie; invite: boolean 
         {dispo.map((x) => (
           <div key={x.n} className="flex justify-between gap-3 border-t border-encre/25 py-[9px] text-[15px] leading-snug">
             <span className="font-medium">Saison {x.n} · {x.episodes} épisodes · {duree(x.minutes)}</span>
-            {!invite && <b className="whitespace-nowrap font-extrabold">{vues.includes(x.n) ? "Vue ✓" : "À voir"}</b>}
+            {!invite && <b className="whitespace-nowrap font-extrabold">{vues.includes(x.n) ? `Vue ✓ · +${ptsSaison(x.minutes)} pts` : `+${ptsSaison(x.minutes)} pts`}</b>}
           </div>
         ))}
       </div>
@@ -52,7 +53,7 @@ export function SerieSaisons({ serie, invite }: { serie: Serie; invite: boolean 
           })}
           className={`mt-4 flex min-h-[52px] items-center justify-center rounded-full px-[18px] text-base font-bold disabled:opacity-60 ${vue ? "border-2 border-encre bg-transparent text-encre" : "bg-encre text-white"}`}
         >
-          {vue ? `Saison ${cur} vue · décocher` : `Marquer la saison ${cur} comme vue`}
+          {vue ? `Saison ${cur} vue · décocher` : `Marquer la saison ${cur} comme vue · +${ptsSaison(dispo.find((x) => x.n === cur)?.minutes ?? 0)} pts`}
         </button>
       )}
       {msg && <div role="alert" className="mt-2 text-sm font-semibold">{msg}</div>}
