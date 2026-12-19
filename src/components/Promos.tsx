@@ -249,7 +249,7 @@ function TuileSalle({ f, pts, sur }: { f: FilmAffiche; pts: number; sur: boolean
 function RangeeAffiche({ films, jeu, sur }: { films: FilmAffiche[]; jeu: Jeu; sur: boolean }) {
   const { points } = jeu.cinema;
   return (
-    <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-5 defile-large">
+    <div className="defile -mx-5 mt-1 lg:-mt-1 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-10 defile-large">
       {films.map((f) => <TuileSalle key={f.tmdbId} f={f} pts={points} sur={sur} />)}
     </div>
   );
@@ -362,7 +362,7 @@ function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu:
   if (p.disposition === "etagere" && f.length) {
     return (
       <div className="@container">
-        <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-5 defile-large">
+        <div className="defile -mx-5 mt-1 lg:-mt-1 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-10 defile-large">
           {f.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[112px] flex-none lg:w-[calc((100cqw-70px)/6)]" />)}
         </div>
       </div>
@@ -377,14 +377,14 @@ function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu:
     return (
       <div className="@container">
         {variante === 0 ? (
-          <div className="mt-4 flex flex-col pt-6 lg:flex-row lg:items-start lg:gap-3.5 lg:overflow-x-auto lg:overflow-y-hidden lg:pt-5 defile defile-large">
+          <div className="mt-4 lg:mt-0 flex flex-col pt-6 lg:flex-row lg:items-start lg:gap-3.5 lg:overflow-x-auto lg:overflow-y-hidden lg:pt-9 defile defile-large">
             {first("lg:w-[40cqw] lg:flex-none")}
-            {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-7 lg:contents">
+            {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 -mt-2 pt-9 lg:contents">
               {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className={`w-[122px] flex-none ${LG}`} />)}
             </div>}
           </div>
         ) : (
-          <div className="defile -mx-5 mt-4 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-5 defile-large">
+          <div className="defile -mx-5 mt-1 lg:-mt-1 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-10 defile-large">
             {first("w-[252px] flex-none lg:w-[40cqw]")}
             {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className={`w-[95px] flex-none ${LG}`} />)}
           </div>
@@ -420,7 +420,7 @@ function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; e
   const aVoir = etapes.filter((e) => !e.fait), reste = aVoir.length;
   const total = aVoir.reduce((t, e) => t + e.points, 0) + cagnotte;
   return (
-    <div className="defile -mx-5 mt-4 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
+    <div className="defile -mx-5 mt-1 lg:mt-4 flex items-start gap-2.5 overflow-x-auto overflow-y-hidden px-5 pb-1 pt-9 lg:mx-0 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
       {etapes.map((e, i) => (
         <Fragment key={e.tmdbId}>
           {i > 0 && <i aria-hidden className="mt-[52px] flex-none self-start font-display text-[30px] not-italic lg:mt-24 lg:text-[50px]">+</i>}
