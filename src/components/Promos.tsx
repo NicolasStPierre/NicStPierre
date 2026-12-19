@@ -66,13 +66,28 @@ export function Prix({ pts, avant, plus, ton, grand, etroit, affiche, dedans }: 
   );
 }
 
+/** Le logo du titre posé en bas à gauche d'une image horizontale, sur un dégradé sombre. Rien s'il n'y a pas de logo (le titre est écrit à côté). */
+function LogoSurImage({ path, titre, grand }: { path?: string | null; titre: string; grand?: boolean }) {
+  if (!path) return null;
+  return (
+    <>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-encre/85 to-transparent" />
+      <div className={`absolute inset-x-3 bottom-2.5 flex items-end ${grand ? "h-[22%] lg:inset-x-6 lg:bottom-5" : "h-[30%]"}`}>
+        <Image src={`${TMDB}/${path.endsWith(".svg") ? "original" : grand ? "w500" : "w300"}${path}`} alt="" width={grand ? 500 : 300} height={grand ? 167 : 100} sizes={grand ? "320px" : "140px"}
+          className={`max-h-full w-auto object-contain object-left-bottom drop-shadow-[0_1px_4px_rgba(0,0,0,.7)] ${grand ? "max-w-[50%]" : "max-w-[65%]"}`} />
+      </div>
+    </>
+  );
+}
+
 /* ——— Une image de film, jamais recadrée : affiche 2:3 ou image 16:9 ——— */
-function Vignette({ o, forme, remplir }: { o: Pick<Offre, "titre" | "posterPath" | "backdropPath" | "accent">; forme: "p" | "w"; remplir?: boolean | "lg" }) {
+function Vignette({ o, forme, remplir }: { o: Pick<Offre, "titre" | "posterPath" | "backdropPath" | "logoPath" | "accent">; forme: "p" | "w"; remplir?: boolean | "lg" }) {
   if (remplir) {
     const src = forme === "p" ? o.posterPath : o.backdropPath;
     return (
       <div className={`relative overflow-hidden rounded-[14px] bg-encre ${remplir === "lg" ? "aspect-video lg:aspect-auto lg:min-h-0 lg:flex-1" : "min-h-0 flex-1"}`}>
         {src && <Image src={`${TMDB}/${forme === "p" ? "w500" : "w780"}${src}`} alt="" fill sizes="(max-width: 1024px) 50vw, 400px" className="object-cover" />}
+        {forme === "w" && <LogoSurImage path={o.logoPath} titre={o.titre} grand />}
       </div>
     );
   }
@@ -82,7 +97,7 @@ function Vignette({ o, forme, remplir }: { o: Pick<Offre, "titre" | "posterPath"
       : <Poster title={o.titre} accent={o.accent} posterPath={null} className="rounded-[14px]" />;
   }
   return o.backdropPath
-    ? <div className="relative aspect-video overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w780${o.backdropPath}`} alt="" fill sizes="(max-width: 1024px) 90vw, 640px" className="object-cover" /></div>
+    ? <div className="relative aspect-video overflow-hidden rounded-[14px] bg-encre"><Image src={`${TMDB}/w780${o.backdropPath}`} alt="" fill sizes="(max-width: 1024px) 90vw, 640px" className="object-cover" /><LogoSurImage path={o.logoPath} titre={o.titre} /></div>
     : <Backdrop title={o.titre} accent={o.accent} backdropPath={null} className="rounded-[14px]" />;
 }
 
@@ -112,7 +127,7 @@ export function Tuile({ o, forme, ton, grand, remplir, format, etiquette, plus, 
 }
 
 /* ——— La vedette : le film de ce soir ——— */
-export interface VedetteDonnees { filmId: string; titre: string; posterPath: string | null; backdropPath: string | null; accent: Offre["accent"]; points?: number; avant?: number; kicker: string; texte: string; apres?: number }
+export interface VedetteDonnees { filmId: string; titre: string; posterPath: string | null; backdropPath: string | null; logoPath?: string | null; accent: Offre["accent"]; points?: number; avant?: number; kicker: string; texte: string; apres?: number }
 
 export function Vedette({ v }: { v: VedetteDonnees }) {
   const n = v.points !== undefined ? niveau(v.points, v.avant) : "aucune";
@@ -138,7 +153,7 @@ export function Vedette({ v }: { v: VedetteDonnees }) {
       <Link href={`/film/${v.filmId}`} aria-label={`${v.titre}, ${v.points} points`} className="mt-6 hidden overflow-hidden rounded-3xl bg-orange text-encre lg:grid lg:grid-cols-[1.95fr_1fr]">
         <div className="relative aspect-video bg-encre">
           {v.backdropPath
-            ? <Image src={`${TMDB}/w1280${v.backdropPath}`} alt="" fill sizes="780px" priority className="object-cover" />
+            ? <><Image src={`${TMDB}/w1280${v.backdropPath}`} alt="" fill sizes="780px" priority className="object-cover" /><LogoSurImage path={v.logoPath} titre={v.titre} grand /></>
             : <Backdrop title={v.titre} accent={v.accent} backdropPath={null} className="absolute inset-0 !aspect-auto h-full w-full" letterSize={160} />}
         </div>
         <div className="flex flex-col justify-center px-8 py-[30px]">

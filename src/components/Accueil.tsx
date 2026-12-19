@@ -35,20 +35,20 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
   // Les rangées de « Pour ce soir » ne répètent pas ce que la vedette, les affaires et les bandes montrent déjà.
   const montres = useMemo(() => new Set(jeu?.montres ?? []), [jeu]);
   const rowsLibres = useMemo(() => rows.map((r) => ({ ...r, films: r.films.filter((f) => !montres.has(f.filmId)) })).filter((r) => r.films.length >= 2), [rows, montres]);
-  const enOffre = (d: Disc): Offre => ({ filmId: d.filmId, titre: d.title, base: 0, points: 0, promos: [], posterPath: d.posterPath ?? null, backdropPath: d.backdropPath ?? null, accent: d.accent, formats: formatsDe(d), depuis: null });
+  const enOffre = (d: Disc): Offre => ({ filmId: d.filmId, titre: d.title, base: 0, points: 0, promos: [], posterPath: d.posterPath ?? null, backdropPath: d.backdropPath ?? null, logoPath: d.logoPath ?? null, accent: d.accent, formats: formatsDe(d), depuis: null });
   const vedette = useMemo<VedetteDonnees | null>(() => {
     const o = jeu?.vedette;
     if (o) {
       const depuis = o.depuis ?? 0, duree = depuis >= 365 ? `${Math.floor(depuis / 365)} an${depuis >= 730 ? "s" : ""}` : `${Math.max(1, Math.floor(depuis / 30))} mois`;
       return {
-        filmId: o.filmId, titre: o.titre, posterPath: o.posterPath, backdropPath: o.backdropPath, accent: o.accent, points: o.points, avant: o.base < o.points ? o.base : undefined,
+        filmId: o.filmId, titre: o.titre, posterPath: o.posterPath, backdropPath: o.backdropPath, logoPath: o.logoPath, accent: o.accent, points: o.points, avant: o.base < o.points ? o.base : undefined,
         kicker: `${o.promos[0] ?? "Ton film de ce soir"}${o.formats.includes("4K UHD") ? " · 4K" : ""}`,
         texte: o.depuis !== null && depuis >= 45 ? `Dans ta pile depuis ${duree}.` : "Pas encore vu sur disque.", apres: jeu.points + o.points,
       };
     }
     if (!h) return null;
     const v = jeu?.valeurs[h.disc.filmId];
-    return { filmId: h.disc.filmId, titre: h.disc.title, posterPath: h.disc.posterPath ?? null, backdropPath: h.disc.backdropPath ?? null, accent: h.disc.accent, points: v, kicker: `Pour toi ce soir · ${formatsDe(h.disc).join(" et ")}`, texte: h.line, apres: v !== undefined && jeu ? jeu.points + v : undefined };
+    return { filmId: h.disc.filmId, titre: h.disc.title, posterPath: h.disc.posterPath ?? null, backdropPath: h.disc.backdropPath ?? null, logoPath: h.disc.logoPath ?? null, accent: h.disc.accent, points: v, kicker: `Pour toi ce soir · ${formatsDe(h.disc).join(" et ")}`, texte: h.line, apres: v !== undefined && jeu ? jeu.points + v : undefined };
   }, [jeu, h]);
 
   // Catégories à parcourir : genres présents dans la collection (au moins 2 films) et formats.
