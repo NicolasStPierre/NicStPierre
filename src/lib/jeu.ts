@@ -145,10 +145,8 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
     const libres = touches.filter((x) => !deja.has(x.filmId));
     const seuil = s.effets.find((e) => e.t === "seuil");
     const nb = seuil && seuil.t === "seuil" ? Math.min(3, Math.max(2, seuil.films)) : NB[dispo];
-    const montres = libres.slice(0, nb);
-    if (dispo === "double" && montres.length < nb) continue; // un duo sans ses deux films n'a pas de sens
-    if (dispo === "selection" && !montres.length && !s.effets.some((e) => e.t === "grace")) continue;
-    if (dispo === "etagere" && !montres.length) continue;
+    // d'abord des films qui ne sont pas déjà montrés plus haut ; s'il n'y en a pas assez, on reprend ceux de la promo même s'ils y sont déjà : une promo en vigueur a toujours sa bande
+    const montres = [...libres, ...touches.filter((x) => deja.has(x.filmId))].slice(0, nb);
     montres.forEach((x) => deja.add(x.filmId));
     const teinte = teinteDe(s);
     const sg = s.effets.find((e) => e.t === "seuil" || e.t === "serie");
@@ -158,7 +156,7 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
     }) : undefined;
     if (jours?.some((j) => j.etat === "rate")) continue; // un jour manqué : la série ne peut plus être complétée, on ne la montre plus
     out.push({
-      special: s, accroche: accroche(s), films: montres, restant: ecart(s.fin, date), disposition: dispo === "selection" && !montres.length ? "info" : dispo, teinte,
+      special: s, accroche: accroche(s), films: montres, restant: ecart(s.fin, date), disposition: (dispo === "double" && montres.length < 2) || (dispo !== "serie" && !montres.length) ? "info" : dispo, teinte,
       pourquoi: pourquoi(s, dispo === "double" ? montres.length : touches.length), bonus: sg && (sg.t === "seuil" || sg.t === "serie") ? sg.bonus : undefined, jours,
     });
   }
