@@ -21,7 +21,7 @@ export interface Disc {
   seen: boolean; // au moins une entrée Letterboxd (la date peut être inconnue)
   watched: string | null; // dernier visionnement daté, ISO, vient de Letterboxd
   rating: number | null; // 0,5 à 5, vient de Letterboxd
-  compilation: { filmId: string; title: string; year: number; runtime: number; director: string; genres: string[]; posterPath: string | null; backdropPath: string | null; logoPath: string | null; synopsis: string | null; rating: number | null; views: number; dates: string[]; seen: boolean; watched: string | null }[]; // autres films du disque (compilation)
+  compilation: { filmId: string; title: string; year: number; runtime: number; director: string; genres: string[]; posterPath: string | null; backdropPath: string | null; logoPath: string | null; synopsis: string | null; rating: number | null; views: number; dates: string[]; seen: boolean; watched: string | null; pays?: string[]; quebec?: boolean }[]; // autres films du disque (compilation)
   boxTitle: string | null; // nom du coffret, s'il diffère du titre du film principal
   mainIsBox: boolean; // le « film principal » n'est que le coffret lui-même (pas un film à part)
   serieId?: string; // tuile d'une série : id du coffret
@@ -39,6 +39,8 @@ export interface Disc {
   posterPath?: string | null; // TMDB
   backdropPath?: string | null; // TMDB
   logoPath?: string | null; // TMDB (logo du titre)
+  pays?: string[]; // pays de production (codes ISO)
+  quebec?: boolean; // film québécois
 }
 
 export interface WishItem {

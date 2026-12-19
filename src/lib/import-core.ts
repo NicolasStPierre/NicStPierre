@@ -12,6 +12,23 @@ import type { Format } from "./types";
 /** Les fonctions ci-dessous prennent un client Supabase : celui de l'utilisateur (RLS) ou le client service role (tâche planifiée). */
 type Sb = SupabaseClient;
 
+/** Colonnes d'origine d'un film (pays de production, québécois ou non), pour les fêtes du Québec et du Canada. `origine_at` : quand on l'a vérifié. */
+export const origine = (f: { countries?: string[]; quebec?: boolean }) => ({ countries: f.countries ?? [], quebec: f.quebec ?? false, origine_at: new Date().toISOString() });
+
+/** Remplit l'origine des films qui n'en ont pas encore (ajoutés avant cette fonction) : quelques-uns par passage, jusqu'à ce que tout soit fait. */
+export async function completerOrigines(sb: Sb, userId: string, max = 12): Promise<number> {
+  const { data } = await sb.from("films").select("id, tmdb_id").eq("user_id", userId).is("origine_at", null).limit(max);
+  let n = 0;
+  for (const f of data ?? []) {
+    try {
+      const d = await movieDetails(f.tmdb_id);
+      const { error } = await sb.from("films").update(origine(d)).eq("id", f.id);
+      if (!error) n++;
+    } catch { /* TMDB ne répond pas : on réessaie au prochain passage */ }
+  }
+  return n;
+}
+
 /** Retrouve la ligne film, ou la crée avec les détails TMDB (réalisateur, genres, synopsis, affiche). */
 export async function ensureFilm(sb: Sb, userId: string, tmdbId: number): Promise<{ id: string; title: string; created: boolean } | null> {
   const { data: ex } = await sb.from("films").select("id, title").eq("user_id", userId).eq("tmdb_id", tmdbId).maybeSingle();
@@ -21,7 +38,7 @@ export async function ensureFilm(sb: Sb, userId: string, tmdbId: number): Promis
   const { data, error } = await sb
     .from("films")
     .upsert(
-      { user_id: userId, tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath },
+      { user_id: userId, tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath, ...origine(f) },
       { onConflict: "user_id,tmdb_id" },
     )
     .select("id, title")

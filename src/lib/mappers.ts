@@ -5,7 +5,7 @@ import { scoreFr, verdict } from "./scoring";
 export interface EntryRow { rating: number | string | null; watched_on: string | null; rewatch: boolean }
 export interface FilmRow {
   id: string; tmdb_id: number; title: string; year: number | null; runtime: number | null; director: string | null;
-  genres: string[]; overview: string | null; poster_path: string | null; backdrop_path: string | null; logo_path: string | null;
+  genres: string[]; overview: string | null; poster_path: string | null; backdrop_path: string | null; logo_path: string | null; countries?: string[] | null; quebec?: boolean | null;
   letterboxd_entries?: EntryRow[];
 }
 export interface DiscRow {
@@ -59,11 +59,12 @@ export function toDisc(r: DiscRow): Disc {
       const c = x.films;
       if (!c) return [];
       const v = lastSeen(c.letterboxd_entries);
-      return [{ filmId: c.id, title: c.title, year: c.year ?? 0, runtime: c.runtime ?? 0, director: c.director ?? "", genres: c.genres ?? [], posterPath: c.poster_path, backdropPath: c.backdrop_path, logoPath: c.logo_path, synopsis: c.overview, rating: v.rating, views: c.letterboxd_entries?.length ?? 0, dates: v.dates, seen: (c.letterboxd_entries?.length ?? 0) > 0, watched: v.watched }];
+      return [{ filmId: c.id, title: c.title, year: c.year ?? 0, runtime: c.runtime ?? 0, director: c.director ?? "", genres: c.genres ?? [], posterPath: c.poster_path, backdropPath: c.backdrop_path, logoPath: c.logo_path, synopsis: c.overview, rating: v.rating, views: c.letterboxd_entries?.length ?? 0, dates: v.dates, seen: (c.letterboxd_entries?.length ?? 0) > 0, watched: v.watched, pays: c.countries ?? [], quebec: c.quebec ?? false }];
     }),
     boxTitle: r.box_title ?? null, mainIsBox: r.main_is_box ?? false,
     ratio: r.aspect_ratio ?? "", hdr: r.hdr ?? "", sound: r.sound ?? "", subs: r.subtitles ?? "", region: r.region ?? "", bonus: r.extras ?? "",
     synopsis: f?.overview ?? undefined, posterPath: f?.poster_path, backdropPath: f?.backdrop_path, logoPath: f?.logo_path,
+    pays: f?.countries ?? [], quebec: f?.quebec ?? false,
   };
 }
 

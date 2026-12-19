@@ -25,7 +25,7 @@ interface RawMovie {
   id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
   images?: { logos: { file_path: string; iso_639_1: string | null; vote_average: number; width: number }[] };
   overview?: string; runtime?: number | null; genres?: { name: string }[]; popularity?: number; adult?: boolean; vote_average?: number; vote_count?: number; release_dates?: DatesTmdb["release_dates"];
-  credits?: { crew: { job: string; name: string }[] };
+  credits?: { crew: { job: string; name: string; id?: number }[] }; production_countries?: { iso_3166_1: string }[];
 }
 
 const year = (d?: string | null) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
@@ -58,14 +58,26 @@ export async function searchMovies(query: string, anneeFiltre?: number | null): 
   return data.results.slice(0, 8).map(hit);
 }
 
+/** Un réalisateur né au Québec rend son film québécois (Villeneuve, Dolan, Vallée…), même produit ailleurs. */
+async function neAuQuebec(ids: number[]): Promise<boolean> {
+  const l = await Promise.all(ids.slice(0, 2).map((id) => get<{ place_of_birth?: string | null }>(`/person/${id}`, { language: "en-US" }, 60 * 60 * 24 * 30).then((p) => /qu[ée]bec/i.test(p.place_of_birth ?? "")).catch(() => false)));
+  return l.some(Boolean);
+}
+
+/** Québécois : coproduit au Canada et en français, ou réalisé par quelqu'un né au Québec. */
+export const filmQuebecois = (pays: string[], langue: string | undefined, realisateurQuebecois: boolean) => (pays.includes("CA") && langue === "fr") || realisateurQuebecois;
+
 export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
   const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits,images", include_image_language: "fr,en,null" });
   let overview = m.overview?.trim() || null;
   if (!overview) overview = (await get<RawMovie>(`/movie/${tmdbId}`, { language: "en-US" })).overview?.trim() || null; // synopsis de repli
-  const directors = (m.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name);
+  const realisateurs = (m.credits?.crew ?? []).filter((c) => c.job === "Director");
+  const directors = realisateurs.map((c) => c.name);
+  const countries = (m.production_countries ?? []).map((c) => c.iso_3166_1);
+  const quebec = filmQuebecois(countries, m.original_language, await neAuQuebec(realisateurs.flatMap((c) => (c.id ? [c.id] : []))));
   return {
     ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
-    genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m),
+    genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m), countries, quebec,
   };
 }
 

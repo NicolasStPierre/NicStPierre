@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "./supabase/server";
 import { parsePrix } from "./format";
-import { importerDeadMedia, importExportBatch, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
+import { completerOrigines, importerDeadMedia, importExportBatch, origine, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
 import type { DeadRow } from "./deadmedia";
 import type { LbEntry } from "./letterboxd";
 import { movieDetails, tvDetails } from "./tmdb";
@@ -43,7 +43,7 @@ async function upsertFilm(sb: Awaited<ReturnType<typeof supabaseServer>>, tmdbId
   const { data, error } = await sb
     .from("films")
     .upsert(
-      { tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath },
+      { tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath, ...origine(f) },
       { onConflict: "user_id,tmdb_id" },
     )
     .select("id")
@@ -224,7 +224,8 @@ export async function syncAuto(): Promise<{ ajoutees: number }> {
   if (!data?.letterboxd_rss_url) return { ajoutees: 0 };
   try {
     const r = await syncRss(u.sb, u.userId, data.letterboxd_rss_url);
-    if (r.ajoutees > 0) { await recalculer(); revalidatePath("/", "layout"); }
+    const origines = await completerOrigines(u.sb, u.userId).catch(() => 0);
+    if (r.ajoutees > 0 || origines > 0) { await recalculer(); revalidatePath("/", "layout"); }
     return { ajoutees: r.ajoutees };
   } catch {
     return { ajoutees: 0 };

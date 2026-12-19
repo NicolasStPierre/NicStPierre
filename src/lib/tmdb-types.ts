@@ -15,6 +15,8 @@ export interface TmdbFilm extends TmdbHit {
   genres: string[];
   overview: string | null;
   logoPath: string | null;
+  countries?: string[]; // pays de production (codes ISO : CA, US, FR…)
+  quebec?: boolean; // film québécois : production canadienne en français, ou réalisateur né au Québec
 }
 
 export interface SaisonTmdb { n: number; episodes: number; year: number | null; minutes: number }

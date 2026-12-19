@@ -24,6 +24,7 @@ export type Effet =
   | { t: "seuil"; films: number; bonus: number } // au moins N films dans la journée : bonus
   | { t: "serie"; jours: number; bonus: number } // un film sur disque chaque jour de la promo : bonus le dernier jour
   | { t: "grace" } // aucun point perdu pour un film vu ailleurs
+  | { t: "pays"; zone: "quebec" | "canada"; x: number } // les films québécois (ou canadiens, québécois compris) valent x fois plus
   | { t: "cinema"; pts: number }; // un film vu au cinéma vaut `pts` au lieu de PTS_CINEMA
 
 export type Portee = "jour" | "3j" | "2s" | "mois" | "evenement";
@@ -134,8 +135,8 @@ const EVENEMENTS: Evenement[] = [
   { cle: "saint-valentin", titre: "Saint-Valentin", court: "Saint-Valentin +4", desc: "+4 pts sur les films romantiques.", effets: [filtre("genre", 4, "Romance")], plage: fixe("02-10", "02-14") },
   { cle: "vendredi-13", titre: "Vendredi 13", court: "Vendredi 13 +5", desc: "+5 pts sur l'horreur, +3 sur les thrillers.", effets: [filtre("genre", 5, "Horreur"), filtre("genre", 3, "Thriller")], plage: vendredi13 },
   { cle: "quatre-mai", titre: "4 mai : science-fiction", court: "4 mai +4", desc: "+4 pts sur la science-fiction, pour une journée seulement.", effets: [filtre("genre", 4, "Science-Fiction")], plage: fixe("05-04", "05-04") },
-  { cle: "saint-jean", titre: "Congé de la Saint-Jean", court: "Congé ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }], plage: fixe("06-23", "06-24") },
-  { cle: "canada", titre: "Congé du 1er juillet", court: "Congé ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }], plage: fixe("06-30", "07-01") },
+  { cle: "saint-jean", titre: "Congé de la Saint-Jean", court: "Québécois ×1,5", desc: "Les films québécois valent une fois et demie plus de points.", effets: [{ t: "pays", zone: "quebec", x: 1.5 }], plage: fixe("06-23", "06-24") },
+  { cle: "canada", titre: "Congé du 1er juillet", court: "Canadiens ×1,5", desc: "Les films canadiens, québécois compris, valent une fois et demie plus de points.", effets: [{ t: "pays", zone: "canada", x: 1.5 }], plage: fixe("06-30", "07-01") },
   { cle: "rentree", titre: "La rentrée", court: "Rentrée +3", desc: "+3 pts sur un film que tu vois pour la première fois.", effets: [filtre("decouverte", 3)], plage: fixe("09-01", "09-07") },
   { cle: "halloween", titre: "Halloween", court: "Halloween +4", desc: "+4 pts sur l'horreur, +2 sur les thrillers et le fantastique.", effets: [filtre("genre", 4, "Horreur"), filtre("genre", 2, "Thriller"), filtre("genre", 2, "Fantastique")], plage: fixe("10-24", "10-31") },
   { cle: "black-friday", titre: "Black Friday", court: "Black Friday ×2", desc: "Tout ce que tu regardes vaut le double, du vendredi au lundi.", effets: [{ t: "mult", x: 2 }], plage: blackFriday },
@@ -147,7 +148,7 @@ const EVENEMENTS: Evenement[] = [
 // ——— Assemblage ———
 const ECHELLE: Record<Portee, number> = { jour: 1, "3j": 0.67, "2s": 0.4, mois: 0.25, evenement: 1 };
 const EXCLUSIFS = new Set<Effet["t"]>(["mult", "seuil", "serie", "grace", "cinema"]); // un seul de ces types à la fois, sinon ça devient trop gros
-const sig = (e: Effet) => (e.t === "filtre" ? `f:${e.c}:${e.v ?? ""}` : e.t === "film" ? `m:${e.filmId}` : e.t);
+const sig = (e: Effet) => (e.t === "filtre" ? `f:${e.c}:${e.v ?? ""}` : e.t === "pays" ? `p:${e.zone}` : e.t === "film" ? `m:${e.filmId}` : e.t);
 
 /** Les blocs de temps dans lesquels une promo peut tomber : le jour, 3 jours, 2 semaines (du lundi au dimanche), le mois. */
 function blocs(date: string): { portee: Portee; debut: string; fin: string; proba: number }[] {
@@ -216,6 +217,9 @@ export function speciauxDuJour(date: string, films: Disc[], val: Map<string, num
   return choisis.sort((a, b) => ordre[a.portee] - ordre[b.portee]);
 }
 
+/** Québécois : « quebec ». Canadien : production canadienne, québécois compris. */
+const dePays = (d: Disc, zone: "quebec" | "canada") => !!d.quebec || (zone === "canada" && (d.pays ?? []).includes("CA"));
+
 const correspond = (e: Extract<Effet, { t: "filtre" }>, d: Disc, date: string, premier: boolean): boolean => {
   switch (e.c) {
     case "genre": return d.genres.includes(String(e.v));
@@ -246,6 +250,7 @@ export function appliquer(d: Disc, o: Options, speciaux: Special[]): { points: n
       else if (e.t === "revoyure" && !o.premier) { base *= e.x; touche = true; }
       else if (e.t === "filtre" && correspond(e, d, o.date, o.premier)) { plus += e.plus; touche = true; }
       else if (e.t === "frais" && o.bonusFrais > 0) { plus += o.bonusFrais * (e.x - 1); touche = true; }
+      else if (e.t === "pays" && dePays(d, e.zone)) { base *= e.x; touche = true; }
       else if (e.t === "mult") { mult *= e.x; touche = true; }
     }
     if (touche) raisons.push(s.court);
@@ -292,6 +297,8 @@ export const aGrace = (speciaux: Special[]) => speciaux.some((s) => s.effets.som
 export function accroche(s: Special): string {
   const e = s.effets, m = e.find((x) => x.t === "mult");
   if (m && m.t === "mult") return `×${fr(m.x)} points`;
+  const pa = e.find((x) => x.t === "pays");
+  if (pa && pa.t === "pays") return `×${fr(pa.x)} points`;
   const se = e.find((x) => x.t === "serie");
   if (se && se.t === "serie") return `+${se.bonus} pts`;
   const sg = e.find((x) => x.t === "seuil");
@@ -323,6 +330,8 @@ export function pourquoi(s: Special, n: number): string {
     };
     return `${films} de ta collection : ${crit[f.c]}.`;
   }
+  const pa = s.effets.find((e) => e.t === "pays");
+  if (pa && pa.t === "pays") return `${films} de ta collection : ${pa.zone === "quebec" ? "des films québécois" : "des films canadiens, québécois compris"}.`;
   if (s.effets.some((e) => e.t === "cinema")) return "Les films à l'affiche au Canada : les plus populaires sont ici, mais tout film vu en salle compte.";
   if (s.effets.some((e) => e.t === "mult")) return `Toute ta collection est touchée, pas seulement ces films. Voici ${n > 1 ? `les ${n}` : "celui"} qui rapporte${n > 1 ? "nt" : ""} le plus.`;
   if (s.effets.some((e) => e.t === "seuil")) return `${films} choisis dans ta pile : regarde-les ce soir pour décrocher le bonus.`;
