@@ -37,6 +37,16 @@ function AncienPrix({ avant, court, taille = "text-[10px] lg:text-[11px]", class
   );
 }
 
+/** Sur le panneau orange de la vedette : l'ancien prix, et pour une grosse promo le gain en jaune (pastilles sombres, jamais de plaque de couleur). */
+function GainPromo({ pts, avant, grosse, taille, className = "" }: { pts: number; avant: number; grosse: boolean; taille: string; className?: string }) {
+  return (
+    <span className={`flex items-center gap-1.5 ${className}`}>
+      <AncienPrix avant={avant} taille={taille} />
+      {grosse && <span aria-hidden className={`rounded-md bg-encre px-1.5 py-1 font-extrabold leading-none text-jaune ${taille}`}>▲ +{pts - avant}</span>}
+    </span>
+  );
+}
+
 export function Prix({ pts, avant, plus, ton, grand, etroit, affiche, dedans }: { pts: number; avant?: number; plus?: boolean; ton: Ton; grand?: boolean; etroit?: boolean; affiche?: boolean; dedans?: boolean }) {
   const place = dedans ? "right-1.5 top-1.5" : `right-[-10px] lg:right-[-12px] ${affiche ? "top-[-16px] lg:top-[-18px]" : "top-[-10px] lg:top-[-12px]"}`;
   const n = niveau(pts, avant);
@@ -107,7 +117,7 @@ export interface VedetteDonnees { filmId: string; titre: string; posterPath: str
 export function Vedette({ v }: { v: VedetteDonnees }) {
   const n = v.points !== undefined ? niveau(v.points, v.avant) : "aucune";
   const promo = n !== "aucune";
-  const grosse = n === "grosse"; // sur le panneau orange, seule une grosse promo change de couleur (plaque jaune)
+  const grosse = n === "grosse";
   return (
     <>
       <Link href={`/film/${v.filmId}`} aria-label={`${v.titre}, ${v.points} points`} className="mx-5 mt-4 block lg:hidden">
@@ -115,11 +125,11 @@ export function Vedette({ v }: { v: VedetteDonnees }) {
         <div className="flex items-center gap-3.5 rounded-b-[20px] bg-orange px-4 py-3 text-encre">
           {v.points !== undefined && (
             <div className="flex flex-none flex-col items-start gap-1.5">
-              <span className={`flex items-baseline gap-1.5 ${grosse ? `rounded-2xl bg-jaune px-3 pb-1.5 pt-2 ${HALO}` : ""}`}>
+              <span className="flex items-baseline gap-1.5">
                 <span className="font-display text-[56px] leading-[.9]">{v.points}</span>
                 <span className="text-lg font-extrabold uppercase">pts</span>
               </span>
-              {promo && <AncienPrix avant={v.avant!} taille="text-xs" />}
+              {promo && <GainPromo pts={v.points} avant={v.avant!} grosse={grosse} taille="text-xs" />}
             </div>
           )}
           <div className="min-w-0 text-[15px] font-medium leading-snug"><b className="block text-xs font-extrabold uppercase tracking-[.08em]">{v.kicker}</b>{v.texte}</div>
@@ -135,12 +145,10 @@ export function Vedette({ v }: { v: VedetteDonnees }) {
           <span className="text-[13px] font-extrabold uppercase tracking-[.1em]">{v.kicker}</span>
           <h1 className="m-0 mt-2 font-display text-[60px] font-normal uppercase leading-[.95]">{v.titre}</h1>
           {v.points !== undefined && (
-            <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
-              <span className={`flex items-baseline gap-2 ${grosse ? `rounded-[22px] bg-jaune px-5 pb-2.5 pt-3.5 ${HALO}` : ""}`}>
-                <span className="font-display text-[110px] leading-[.85]">{v.points}</span>
-                <span className="text-[26px] font-extrabold uppercase">pts</span>
-              </span>
-              {promo && <AncienPrix avant={v.avant!} taille="text-[15px]" className="mb-1.5" />}
+            <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-2">
+              <span className="font-display text-[110px] leading-[.95]">{v.points}</span>
+              <span className="text-[26px] font-extrabold uppercase">pts</span>
+              {promo && <GainPromo pts={v.points} avant={v.avant!} grosse={grosse} taille="text-[15px]" className="basis-full" />}
             </div>
           )}
           <p className="m-0 mt-1.5 text-base font-medium leading-snug">{v.texte}</p>
