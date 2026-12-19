@@ -18,7 +18,7 @@ export default async function Page() {
   // Le bilan des 7 derniers jours
   const depuis = jourLocal(new Date(now.getTime() - 7 * 864e5));
   const sem = jeu.journal.filter((x) => x.date > depuis);
-  const semaine = { points: jeu.semaine, disque: sem.filter((x) => x.points > 0 && !x.salle).length, cinema: sem.filter((x) => x.salle).length, ailleurs: sem.filter((x) => x.points < 0).length };
+  const semaine = { points: jeu.semaine, disque: sem.filter((x) => x.points > 0 && !x.salle && !x.serie).length, saisons: sem.filter((x) => x.serie).length, cinema: sem.filter((x) => x.salle).length, ailleurs: sem.filter((x) => x.points < 0).length };
 
   return <Feed posts={avecPoints} wishFilmIds={wishFilmIds} semaine={semaine} />;
 }

@@ -10,7 +10,7 @@ import { toggleWish } from "@/lib/actions";
 import type { FeedPost } from "@/lib/types";
 
 const TMDB = "https://image.tmdb.org/t/p";
-export type Semaine = { points: number; disque: number; cinema: number; ailleurs: number };
+export type Semaine = { points: number; disque: number; saisons: number; cinema: number; ailleurs: number };
 
 const FILL = new Set(["au cinéma", "premier visionnement", "revoyure", "disque neuf", "disque oublié", "pas dans ta collection", "vu avant l'achat du disque"]);
 const LIBELLE: Record<string, string> = { "au cinéma": "Au cinéma", "premier visionnement": "Premier visionnement", revoyure: "Revoyure", "disque neuf": "Disque neuf", "disque oublié": "Disque oublié", "pas dans ta collection": "Pas sur disque", "vu avant l'achat du disque": "Vu avant l'achat" };
@@ -99,6 +99,7 @@ export function Feed({ posts, wishFilmIds, semaine }: { posts: FeedPost[]; wishF
   }
   const bilan = [
     { n: semaine.disque, t: semaine.disque > 1 ? "films sur disque" : "film sur disque" },
+    { n: semaine.saisons, t: semaine.saisons > 1 ? "saisons de série" : "saison de série" },
     { n: semaine.cinema, t: "au cinéma" },
     { n: semaine.ailleurs, t: "ailleurs" },
   ].filter((x) => x.n > 0);

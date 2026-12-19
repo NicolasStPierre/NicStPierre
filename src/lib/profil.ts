@@ -9,7 +9,7 @@ export async function estInvite(): Promise<boolean> {
   return (await cookies()).get(COOKIE_PROFIL)?.value === "invite";
 }
 
-export const serieInvite = (s: Serie): Serie => ({ ...s, price: 0, priceKnown: false, purchased: "", seen: [] });
+export const serieInvite = (s: Serie): Serie => ({ ...s, price: 0, priceKnown: false, purchased: "", seen: [], seenDates: {} });
 
 /** Retire tout ce qui est personnel : prix, date d'achat, notes et visionnements Letterboxd. */
 export function pourInvite(d: Disc): Disc {

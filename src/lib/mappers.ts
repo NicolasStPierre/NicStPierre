@@ -70,7 +70,7 @@ export function toDisc(r: DiscRow): Disc {
 
 export interface SerieRow {
   id: string; tmdb_id: number; title: string; creator: string | null; first_year: number | null; last_year: number | null; overview: string | null; genres: string[];
-  poster_path: string | null; backdrop_path: string | null; logo_path: string | null; seasons: Serie["seasons"]; owned_seasons: number[]; seen_seasons: number[];
+  poster_path: string | null; backdrop_path: string | null; logo_path: string | null; seasons: Serie["seasons"]; owned_seasons: number[]; seen_seasons: number[]; seen_dates?: Record<string, string> | null;
   format: Format; discs_count: number; price: number | string | null; purchased_on: string; aspect_ratio: string | null;
 }
 
@@ -85,7 +85,7 @@ const genresSerie = (g: string[]) => [...new Set((g ?? []).flatMap((x) => GENRES
 export const toSerie = (r: SerieRow): Serie => ({
   id: r.id, tmdbId: r.tmdb_id, title: r.title, creator: r.creator ?? "", firstYear: r.first_year, lastYear: r.last_year, overview: r.overview ?? "",
   genres: genresSerie(r.genres), posterPath: r.poster_path, backdropPath: r.backdrop_path, logoPath: r.logo_path, accent: accentOf(r.tmdb_id),
-  seasons: [...(r.seasons ?? [])].sort((a, b) => a.n - b.n), owned: [...(r.owned_seasons ?? [])].sort((a, b) => a - b), seen: r.seen_seasons ?? [],
+  seasons: [...(r.seasons ?? [])].sort((a, b) => a.n - b.n), owned: [...(r.owned_seasons ?? [])].sort((a, b) => a - b), seen: r.seen_seasons ?? [], seenDates: r.seen_dates ?? {},
   format: r.format, discsCount: r.discs_count, price: num(r.price) ?? 0, priceKnown: r.price !== null && r.price !== undefined, purchased: r.purchased_on, ratio: r.aspect_ratio ?? "",
 });
 

@@ -95,5 +95,6 @@ export interface Serie {
   seasons: { n: number; episodes: number; year: number | null; minutes: number }[]; // toutes les saisons de la série
   owned: number[]; // saisons contenues dans le coffret
   seen: number[]; // saisons vues
+  seenDates: Record<string, string>; // jour (Montréal) où chaque saison a été terminée : { "1": "2026-12-19" }
   format: Format; discsCount: number; price: number; priceKnown: boolean; purchased: string; ratio: string;
 }
