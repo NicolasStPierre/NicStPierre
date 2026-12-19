@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "./supabase/server";
 import { parsePrix } from "./format";
-import { completerOrigines, importerDeadMedia, importExportBatch, origine, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
+import { importerDeadMedia, importExportBatch, origine, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
 import type { DeadRow } from "./deadmedia";
 import type { LbEntry } from "./letterboxd";
 import { movieDetails, tvDetails } from "./tmdb";
@@ -224,8 +224,7 @@ export async function syncAuto(): Promise<{ ajoutees: number }> {
   if (!data?.letterboxd_rss_url) return { ajoutees: 0 };
   try {
     const r = await syncRss(u.sb, u.userId, data.letterboxd_rss_url);
-    const origines = await completerOrigines(u.sb, u.userId).catch(() => 0);
-    if (r.ajoutees > 0 || origines > 0) { await recalculer(); revalidatePath("/", "layout"); }
+    if (r.ajoutees > 0) { await recalculer(); revalidatePath("/", "layout"); }
     return { ajoutees: r.ajoutees };
   } catch {
     return { ajoutees: 0 };

@@ -17,16 +17,20 @@ export const origine = (f: { countries?: string[]; quebec?: boolean; saga?: { id
   sortie_le: f.sortie ?? null, countries: f.countries ?? [], quebec: f.quebec ?? false, collection_id: f.saga?.id ?? null, collection_nom: f.saga?.nom ?? null, origine_at: new Date().toISOString(),
 });
 
-/** Remplit l'origine des films qui n'en ont pas encore (ajoutés avant cette fonction) : quelques-uns par passage, jusqu'à ce que tout soit fait. */
-export async function completerOrigines(sb: Sb, userId: string, max = 12): Promise<number> {
+/** Remplit l'origine des films qui n'en ont pas encore (ajoutés avant cette fonction) : quelques-uns par passage, six à la fois, jusqu'à ce que tout soit fait.
+ *  Réservé à la synchronisation de fond (cron) : jamais sur le chemin d'une page, ce serait des secondes d'attente. */
+export async function completerOrigines(sb: Sb, userId: string, max = 36): Promise<number> {
   const { data } = await sb.from("films").select("id, tmdb_id").eq("user_id", userId).is("origine_at", null).limit(max);
+  const films = data ?? [];
   let n = 0;
-  for (const f of data ?? []) {
-    try {
-      const d = await movieDetails(f.tmdb_id);
-      const { error } = await sb.from("films").update(origine(d)).eq("id", f.id);
-      if (!error) n++;
-    } catch { /* TMDB ne répond pas : on réessaie au prochain passage */ }
+  for (let i = 0; i < films.length; i += 6) {
+    await Promise.all(films.slice(i, i + 6).map(async (f) => {
+      try {
+        const d = await movieDetails(f.tmdb_id);
+        const { error } = await sb.from("films").update(origine(d)).eq("id", f.id);
+        if (!error) n++;
+      } catch { /* TMDB ne répond pas : on réessaie au prochain passage */ }
+    }));
   }
   return n;
 }
