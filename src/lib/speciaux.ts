@@ -45,7 +45,8 @@ export interface Special {
 interface Ctx { date: string; pool: Disc[]; nonVus: Disc[]; val: Map<string, number>; rand: () => number }
 type Brouillon = Pick<Special, "titre" | "court" | "desc" | "effets">;
 /** `k` : échelle de la promo selon sa durée (1 pour un jour, moins pour une promo qui dure). */
-interface Def { cle: string; poids: number; portees: Portee[]; rare?: boolean; faire: (c: Ctx, k: number) => Brouillon | null }
+interface Def { cle: string; poids: number; portees: Portee[]; rare?: boolean; jusqu?: string; // dernier jour où ce tirage existe (les jours déjà vécus gardent leur promo)
+  faire: (c: Ctx, k: number) => Brouillon | null }
 
 // ——— Outils ———
 const graine = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -89,7 +90,7 @@ const DEFS: Def[] = [
   { cle: "decouverte", poids: 4, portees: TOUTES, faire: (c, k) => { const n = P(2, k); return c.nonVus.length ? { titre: "Découverte", court: `Découverte +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur un film que tu vois pour la première fois.`, effets: [filtre("decouverte", n)] } : null; } },
   { cle: "revoyure", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(3, k); return { titre: "Temps de revoyure", court: `Revoyure ×${fr(x)}`, desc: `Une revoyure vaut ${Math.round(5 * x)} pts au lieu de 5.`, effets: [{ t: "revoyure", x }] }; } },
   { cle: "frais", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(2, k); return { titre: "Sorti de l'emballage", court: `Disque neuf ×${fr(x)}`, desc: `Un disque neuf regardé dans sa première semaine rapporte +${Math.round(5 * x)} au lieu de +5.`, effets: [{ t: "frais", x }] }; } },
-  { cle: "anniversaire", poids: 3, portees: ["jour"], faire: () => null }, // l'ancien « Ils ont N ans » est remplacé par l'anniversaire exact (événement du calendrier) ; on garde sa place dans l'urne pour ne pas changer les promos déjà tirées
+  { cle: "anniversaire", poids: 3, portees: ["jour"], jusqu: "2026-12-18", faire: () => null }, // l'ancien « Ils ont N ans » est remplacé par l'anniversaire exact (événement du calendrier) ; sa place dans l'urne reste jusqu'au 18 décembre, pour que les promos déjà vécues ne changent pas
   // Un arrivage, le plus vieux de la pile, une série de jours
   { cle: "arrivages", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(3, k); return c.pool.some((d) => d.purchased && Date.parse(c.date) - Date.parse(d.purchased) <= JOURS_ARRIVAGE * JOUR) ? { titre: "Fraîchement arrivés", court: `Arrivages +${n}`, desc: `+${n} pts sur les disques achetés dans les ${JOURS_ARRIVAGE} derniers jours.`, effets: [filtre("recent", n)] } : null; } },
   { cle: "plus-ancien", poids: 3, portees: ["jour", "3j"], faire: (c) => { const f = plusAncien(c); if (!f) return null; const mois = Math.floor((Date.parse(c.date) - Date.parse(f.purchased)) / (30 * JOUR)); return { titre: "Le plus ancien de ta pile", court: "Le plus ancien ×2", desc: `${f.title} attend depuis ${mois > 0 ? `${mois} mois` : "longtemps"} : il double ses points.`, effets: [{ t: "film", filmId: f.filmId, x: 2 }] }; } },
@@ -196,7 +197,7 @@ export function speciauxDuJour(date: string, films: Disc[], val: Map<string, num
     const rand = rng(graine(`${b.portee}:${b.debut}`));
     const ctx: Ctx = { date: b.debut, pool, nonVus, val, rand };
     const tirer = (rare: boolean) => {
-      const urne = DEFS.filter((d) => d.portees.includes(b.portee) && (b.portee !== "jour" || !!d.rare === rare)).flatMap((d) => Array<Def>(d.poids).fill(d));
+      const urne = DEFS.filter((d) => (!d.jusqu || date <= d.jusqu) && d.portees.includes(b.portee) && (b.portee !== "jour" || !!d.rare === rare)).flatMap((d) => Array<Def>(d.poids).fill(d));
       for (const def of shuffle(urne, rand)) {
         const s = def.faire(ctx, ECHELLE[b.portee]);
         if (!s || tous.some((x) => x.id === `${b.portee}:${def.cle}`)) continue;
