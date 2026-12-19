@@ -102,7 +102,7 @@ export function Synopsis({ titre = "Synopsis", texte, carte, className }: { titr
 
 /* ─────────── Carte des points (orange) ─────────── */
 
-const restantTxt = (n: number) => (n <= 0 ? "aujourd'hui seulement" : `encore ${n} jour${n > 1 ? "s" : ""}`);
+const restantTxt = (n: number) => (n <= 0 ? "dernier jour" : `encore ${n} jour${n > 1 ? "s" : ""}`);
 
 /** Ce que rapporte le film (ou le coffret) ce soir : un grand nombre, le détail, puis où ça te mène dans les niveaux. */
 export function CartePoints({ kicker, total, lignes, actuel, note, explication }: { kicker: string; total: number; lignes: LignePoints[]; actuel: number; note: string; explication?: string }) {

@@ -362,7 +362,7 @@ export interface Jeu {
   montres: string[]; // tous les films déjà affichés (vedette, affaires, bandes) : « Pour ce soir » ne les répète pas
   offres: Record<string, Offre>; // films dont les points montent aujourd'hui, pour les étiquettes sur les cartes
   valeurs: Record<string, number>; // points du premier visionnement, par film
-  autres: Special[]; // les promos en vigueur qui n'ont pas de bande (un seul film, ou aucun à montrer) : elles sont quand même annoncées
+  autres: Special[]; // les promos en vigueur qui n'ont pas de bande (aucun film à montrer) : elles sont quand même annoncées
   speciaux: Special[]; // les promos en vigueur aujourd'hui, des événements au spécial du jour (toujours au moins une)
   demain: Special[]; // les promos qui commencent demain
   cinema: { points: number; base: number; raisons: string[]; special: Special | null }; // ce que vaut un film vu au cinéma aujourd'hui
@@ -438,7 +438,7 @@ export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date(), mar
   return {
     points, visionnements: g.filter((x) => x.filmId && !x.salle).length, cinema: { ...appliquerSalle(c.sp(auj)), base: PTS_CINEMA, special: cinemaDe(c.sp(auj)) ?? null }, perdu, semaine: tout.filter((x) => x.date > depuis).reduce((a, x) => a + x.points, 0),
     niveau: niveau(points), recents: tout.slice(0, 6), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
-    autres: c.sp(auj).filter((x) => !promos.some((p) => p.special.id === x.id) && !x.effets.some((e) => e.t === "serie")),
+    autres: c.sp(auj).filter((x) => !filmSeul(x) && !promos.some((p) => p.special.id === x.id) && !x.effets.some((e) => e.t === "serie")),
     speciaux: c.sp(auj), demain: c.sp(dem).filter((s) => s.debut === dem), // seulement ce qui commence demain
   };
 }

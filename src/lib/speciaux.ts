@@ -45,7 +45,9 @@ export interface Special {
 interface Ctx { date: string; pool: Disc[]; nonVus: Disc[]; val: Map<string, number>; rand: () => number }
 type Brouillon = Pick<Special, "titre" | "court" | "desc" | "effets">;
 /** `k` : échelle de la promo selon sa durée (1 pour un jour, moins pour une promo qui dure). */
-interface Def { cle: string; poids: number; portees: Portee[]; rare?: boolean; jusqu?: string; // dernier jour où ce tirage existe (les jours déjà vécus gardent leur promo)
+/** Les jours jusqu'à celui-ci gardent leur ancien tirage ; à partir du lendemain, les nouvelles règles s'appliquent (3 promos par jour, soirée cinéma de 3 jours). */
+const DERNIER_JOUR_ANCIEN = "2026-12-18", NOUVEAU_TIRAGE = "2026-12-19";
+interface Def { cle: string; poids: number; portees: Portee[]; rare?: boolean; jusqu?: string; depuis?: string; // premier et dernier jour où ce tirage existe : les jours déjà vécus gardent leur promo
   faire: (c: Ctx, k: number) => Brouillon | null }
 
 // ——— Outils ———
@@ -90,7 +92,7 @@ const DEFS: Def[] = [
   { cle: "decouverte", poids: 4, portees: TOUTES, faire: (c, k) => { const n = P(2, k); return c.nonVus.length ? { titre: "Découverte", court: `Découverte +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur un film que tu vois pour la première fois.`, effets: [filtre("decouverte", n)] } : null; } },
   { cle: "revoyure", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(3, k); return { titre: "Temps de revoyure", court: `Revoyure ×${fr(x)}`, desc: `Une revoyure vaut ${Math.round(5 * x)} pts au lieu de 5.`, effets: [{ t: "revoyure", x }] }; } },
   { cle: "frais", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(2, k); return { titre: "Sorti de l'emballage", court: `Disque neuf ×${fr(x)}`, desc: `Un disque neuf regardé dans sa première semaine rapporte +${Math.round(5 * x)} au lieu de +5.`, effets: [{ t: "frais", x }] }; } },
-  { cle: "anniversaire", poids: 3, portees: ["jour"], jusqu: "2026-12-18", faire: () => null }, // l'ancien « Ils ont N ans » est remplacé par l'anniversaire exact (événement du calendrier) ; sa place dans l'urne reste jusqu'au 18 décembre, pour que les promos déjà vécues ne changent pas
+  { cle: "anniversaire", poids: 3, portees: ["jour"], jusqu: DERNIER_JOUR_ANCIEN, faire: () => null }, // l'ancien « Ils ont N ans » est remplacé par l'anniversaire exact (événement du calendrier) ; sa place dans l'urne reste jusqu'au 18 décembre, pour que les promos déjà vécues ne changent pas
   // Un arrivage, le plus vieux de la pile, une série de jours
   { cle: "arrivages", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(3, k); return c.pool.some((d) => d.purchased && Date.parse(c.date) - Date.parse(d.purchased) <= JOURS_ARRIVAGE * JOUR) ? { titre: "Fraîchement arrivés", court: `Arrivages +${n}`, desc: `+${n} pts sur les disques achetés dans les ${JOURS_ARRIVAGE} derniers jours.`, effets: [filtre("recent", n)] } : null; } },
   { cle: "plus-ancien", poids: 3, portees: ["jour", "3j"], faire: (c) => { const f = plusAncien(c); if (!f) return null; const mois = Math.floor((Date.parse(c.date) - Date.parse(f.purchased)) / (30 * JOUR)); return { titre: "Le plus ancien de ta pile", court: "Le plus ancien ×2", desc: `${f.title} attend depuis ${mois > 0 ? `${mois} mois` : "longtemps"} : il double ses points.`, effets: [{ t: "film", filmId: f.filmId, x: 2 }] }; } },
@@ -105,7 +107,9 @@ const DEFS: Def[] = [
   { cle: "double", poids: 3, portees: ["jour"], rare: true, faire: () => ({ titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", effets: [{ t: "mult", x: 2 }] }) },
   // Le cinéma : un coup de pouce rare sur les sorties en salle. S'ajoute aux autres promos du moment.
   { cle: "cinema", poids: CINEMA_POIDS_LONG, portees: ["3j", "2s"], faire: () => ({ titre: "Sortie au cinéma", court: "Cinéma 25 pts", desc: `Un film vu en salle vaut 25 pts au lieu de ${PTS_CINEMA}. Prends ton billet.`, effets: [{ t: "cinema", pts: 25 }] }) },
-  { cle: "cinema-soir", poids: CINEMA_POIDS_SOIR, portees: ["jour"], rare: true, faire: () => ({ titre: "Soirée cinéma", court: "Cinéma 30 pts", desc: `Un film vu en salle aujourd'hui vaut 30 pts au lieu de ${PTS_CINEMA}.`, effets: [{ t: "cinema", pts: 30 }] }) },
+  { cle: "cinema-soir", poids: CINEMA_POIDS_SOIR, portees: ["jour"], rare: true, jusqu: DERNIER_JOUR_ANCIEN, faire: () => ({ titre: "Soirée cinéma", court: "Cinéma 30 pts", desc: `Un film vu en salle aujourd'hui vaut 30 pts au lieu de ${PTS_CINEMA}.`, effets: [{ t: "cinema", pts: 30 }] }) },
+  // la soirée cinéma dure 3 jours : le temps de se préparer
+  { cle: "cinema-soir", poids: CINEMA_POIDS_SOIR, portees: ["3j"], depuis: NOUVEAU_TIRAGE, faire: () => ({ titre: "Soirée cinéma", court: "Cinéma 30 pts", desc: `Un film vu en salle pendant ces 3 jours vaut 30 pts au lieu de ${PTS_CINEMA}. Prends ton billet.`, effets: [{ t: "cinema", pts: 30 }] }) },
   { cle: "weekend", poids: 12, portees: ["jour"], rare: true, faire: (c) => [0, 6].includes(jourSemaine(c.date)) ? { titre: "Week-end cinéma", court: "Week-end ×1,5", desc: "Tout vaut une fois et demie plus de points.", effets: [{ t: "mult", x: 1.5 }] } : null },
 ];
 
@@ -157,11 +161,12 @@ function blocs(date: string): { portee: Portee; debut: string; fin: string; prob
   const n = jourNum(date);
   const t3 = Math.floor(n / 3) * 3;
   const s2 = Math.floor((n + 3) / 14) * 14 - 3; // les blocs de 2 semaines commencent un lundi
+  const nouveau = date >= NOUVEAU_TIRAGE; // toujours une promo du mois, une de 2 semaines et une du jour : au moins 3 par jour
   const mois = date.slice(0, 8) + "01";
   const finMois = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0)).toISOString().slice(0, 10);
   return [
-    { portee: "mois", debut: mois, fin: finMois, proba: 0.5 },
-    { portee: "2s", debut: dateDe(s2), fin: dateDe(s2 + 13), proba: 0.4 },
+    { portee: "mois", debut: mois, fin: finMois, proba: nouveau ? 1 : 0.5 },
+    { portee: "2s", debut: dateDe(s2), fin: dateDe(s2 + 13), proba: nouveau ? 1 : 0.4 },
     { portee: "3j", debut: dateDe(t3), fin: dateDe(t3 + 2), proba: 0.3 },
     { portee: "jour", debut: date, fin: date, proba: 1 },
   ];
@@ -197,7 +202,7 @@ export function speciauxDuJour(date: string, films: Disc[], val: Map<string, num
     const rand = rng(graine(`${b.portee}:${b.debut}`));
     const ctx: Ctx = { date: b.debut, pool, nonVus, val, rand };
     const tirer = (rare: boolean) => {
-      const urne = DEFS.filter((d) => (!d.jusqu || date <= d.jusqu) && d.portees.includes(b.portee) && (b.portee !== "jour" || !!d.rare === rare)).flatMap((d) => Array<Def>(d.poids).fill(d));
+      const urne = DEFS.filter((d) => (!d.jusqu || b.debut <= d.jusqu) && (!d.depuis || b.debut >= d.depuis) && d.portees.includes(b.portee) && (b.portee !== "jour" || !!d.rare === rare)).flatMap((d) => Array<Def>(d.poids).fill(d));
       for (const def of shuffle(urne, rand)) {
         const s = def.faire(ctx, ECHELLE[b.portee]);
         if (!s || tous.some((x) => x.id === `${b.portee}:${def.cle}`)) continue;
@@ -211,14 +216,33 @@ export function speciauxDuJour(date: string, films: Disc[], val: Map<string, num
   }
 
   // Cohérence : pas deux multiplicateurs, deux seuils ou deux jours de grâce ; pas deux fois le même critère. Les événements passent d'abord.
-  const choisis: Special[] = [];
-  const vus = new Set<string>(), exclusifs = new Set<Effet["t"]>();
-  for (const s of tous) {
-    const ex = s.effets.map((e) => e.t).filter((t) => EXCLUSIFS.has(t));
-    if (ex.some((t) => exclusifs.has(t)) || s.effets.some((e) => vus.has(sig(e)))) continue;
-    ex.forEach((t) => exclusifs.add(t));
-    s.effets.forEach((e) => vus.add(sig(e)));
-    choisis.push(s);
+  const consolider = (): Special[] => {
+    const out: Special[] = [];
+    const vus = new Set<string>(), exclusifs = new Set<Effet["t"]>();
+    for (const s of tous) {
+      const ex = s.effets.map((e) => e.t).filter((t) => EXCLUSIFS.has(t));
+      if (ex.some((t) => exclusifs.has(t)) || s.effets.some((e) => vus.has(sig(e)))) continue;
+      ex.forEach((t) => exclusifs.add(t));
+      s.effets.forEach((e) => vus.add(sig(e)));
+      out.push(s);
+    }
+    return out;
+  };
+  let choisis = consolider();
+  // Au moins 3 promos par jour : si le tirage n'en a pas donné assez (promo impossible avec ta collection, règle exclusive), on tire d'autres promos du jour
+  for (let k = 1; date >= NOUVEAU_TIRAGE && choisis.length < 3 && k <= 6; k++) {
+    const pool = tuiles.filter((d) => !d.purchased || d.purchased <= date);
+    const nonVus = pool.filter((d) => !(d.dates ?? []).some((x) => x < date && (!d.purchased || x >= d.purchased)));
+    const rand = rng(graine(`sup${k}:${date}`));
+    const ctx: Ctx = { date, pool, nonVus, val, rand };
+    const urne = DEFS.filter((d) => (!d.jusqu || date <= d.jusqu) && (!d.depuis || date >= d.depuis) && d.portees.includes("jour") && !d.rare).flatMap((d) => Array<Def>(d.poids).fill(d));
+    for (const def of shuffle(urne, rand)) {
+      const sp = def.faire(ctx, ECHELLE.jour);
+      if (!sp || tous.some((x) => x.id === `jour:${def.cle}`)) continue;
+      tous.push({ ...sp, id: `jour:${def.cle}`, portee: "jour", debut: date, fin: date, rare: false });
+      break;
+    }
+    choisis = consolider();
   }
   if (!choisis.some((s) => s.portee === "jour") && choisis.length === 0) {
     choisis.push({ id: "jour:double", portee: "jour", titre: "Double points", court: "Points ×2", desc: "Tout ce que tu regardes aujourd'hui vaut le double.", debut: date, fin: date, rare: true, effets: [{ t: "mult", x: 2 }] });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
 import type { EtapeSaga, Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
+import { Decompte } from "@/components/Decompte";
 import { accroche, type Special } from "@/lib/speciaux";
 import type { FilmAffiche } from "@/lib/salle";
 
@@ -147,15 +148,12 @@ export function MeilleuresAffaires({ films }: { films: Offre[] }) {
 }
 
 /* ——— Une bande de promo : toute la section dans la couleur de la promo ——— */
-const GENRE = (p: Promo) => {
-  const s = p.special, n = nbJours(s.debut, s.fin);
-  if (p.saga) return `Marathon · ${dateCourte(s.fin)}`;
-  if (s.portee === "jour") return "Aujourd'hui seulement";
-  if (s.portee === "evenement") return n <= 1 ? "Événement · aujourd'hui seulement" : `Événement · ${n} jours`;
-  if (s.portee === "3j") return `3 jours · jusqu'à ${jourDe(s.fin)}`;
-  if (s.portee === "2s") return `2 semaines · jusqu'au ${dateCourte(s.fin)}`;
-  return `Le mois · jusqu'au ${dateCourte(s.fin)}`;
-};
+const TYPE: Record<Special["portee"], string> = { jour: "Promo du jour", evenement: "Événement", "3j": "3 jours", "2s": "2 semaines", mois: "Le mois" };
+/** L'étiquette en haut d'une bande : le genre de promo, puis le temps qu'il reste avant sa fin (décompte vivant). */
+function Etiquette({ p }: { p: Promo }) {
+  const s = p.special;
+  return <>{p.saga ? "Marathon" : TYPE[s.portee]} · <Decompte fin={s.fin} secours={`jusqu'au ${dateCourte(s.fin)}`} /></>;
+}
 const tailleTitre = (t: string) => (t.length <= 14 ? "text-[56px] lg:text-[112px]" : t.length <= 24 ? "text-[42px] lg:text-[80px]" : "text-[32px] lg:text-[56px]");
 
 function Pourquoi({ texte }: { texte: string }) {
@@ -238,7 +236,7 @@ export function Bande({ p, index, jeu, affiche = [] }: { p: Promo; index: number
       <div className="mx-auto max-w-[430px] px-5 pb-[30px] pt-7 lg:max-w-[1280px] lg:px-12 lg:pb-[52px] lg:pt-12">
         <div className="relative lg:grid lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
           <div className="min-w-0">
-            <span className="inline-block rounded-full bg-encre px-[11px] py-[5px] text-[11px] font-extrabold uppercase tracking-[.08em] text-white">{GENRE(p)}</span>
+            <span className="inline-block rounded-full bg-encre px-[11px] py-[5px] text-[11px] font-extrabold uppercase tracking-[.08em] text-white"><Etiquette p={p} /></span>
             <h2 className={`m-0 mt-3.5 font-display font-normal uppercase leading-none ${tailleTitre(s.titre)} ${gros ? "max-w-[62%] lg:max-w-none" : ""}`}>{s.titre}</h2>
             <p className="m-0 mt-2 text-[15px] font-semibold lg:text-[19px]">{s.desc}</p>
             {multi && (
