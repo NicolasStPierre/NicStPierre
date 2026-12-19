@@ -21,16 +21,21 @@ export type Ton = "fond" | "bande" | "neutre";
 const TON: Record<Ton, string> = { fond: "bg-orange text-encre", bande: "bg-encre text-white", neutre: "bg-neutre text-white" };
 
 export function Prix({ pts, avant, plus, ton, grand, etroit, affiche, dedans }: { pts: number; avant?: number; plus?: boolean; ton: Ton; grand?: boolean; etroit?: boolean; affiche?: boolean; dedans?: boolean }) {
-  const place = dedans ? "right-1.5 top-1.5" : `right-[-12px] lg:right-[-13px] ${affiche ? "top-[-20px] lg:top-[-22px]" : "top-[-12px] lg:top-[-13px]"}`;
+  const place = dedans ? "right-1.5 top-1.5" : `right-[-10px] lg:right-[-12px] ${affiche ? "top-[-16px] lg:top-[-18px]" : "top-[-10px] lg:top-[-12px]"}`;
+  const promo = avant !== undefined && avant < pts;
   return (
-    <span aria-label={`${plus ? "plus " : ""}${pts} points${avant ? ` au lieu de ${avant}` : ""}`}
-      className={`pointer-events-none absolute z-10 flex flex-col items-end rounded-[10px] px-2 pb-[5px] pt-1 leading-none shadow-[0_3px_10px_rgba(12,9,16,.5)] lg:rounded-xl lg:px-2.5 lg:pb-1.5 lg:pt-[5px] ${place} ${TON[ton]}`}>
-      <span aria-hidden className="flex items-baseline gap-[3px]">
-        <b className={`font-display font-normal leading-[.95] ${grand ? "text-[32px] lg:text-[46px]" : "text-[22px] lg:text-[30px]"}`}>{plus ? "+" : ""}{pts}</b>
-        <span className={`font-extrabold uppercase ${grand ? "text-xs lg:text-[15px]" : "text-[10px] lg:text-xs"}`}>pts</span>
+    <span aria-label={`${plus ? "plus " : ""}${pts} points${promo ? ` au lieu de ${avant}` : ""}`}
+      className={`pointer-events-none absolute z-10 flex flex-col items-end gap-[3px] ${place}`}>
+      {/* Le prix : un seul bloc compact, le chiffre en grand, « pts » posé sur sa ligne de base */}
+      <span aria-hidden className={`flex items-baseline gap-[3px] rounded-[10px] leading-none shadow-[0_3px_10px_rgba(12,9,16,.5)] lg:rounded-xl ${grand ? "px-2.5 pb-1.5 pt-1.5 lg:px-3.5 lg:pb-2 lg:pt-2" : "px-2 pb-[5px] pt-1.5 lg:px-2.5 lg:pb-1.5 lg:pt-2"} ${TON[ton]}`}>
+        <b className={`font-display font-normal leading-[.9] ${grand ? "text-[32px] lg:text-[46px]" : "text-[22px] lg:text-[30px]"}`}>{plus ? "+" : ""}{pts}</b>
+        <span className={`font-extrabold uppercase tracking-wide ${grand ? "text-xs lg:text-[15px]" : "text-[10px] lg:text-xs"}`}>pts</span>
       </span>
-      {avant !== undefined && avant < pts && (
-        <span aria-hidden className="mt-0.5 whitespace-nowrap text-[10px] font-semibold opacity-80 lg:text-[11px]">{etroit ? "avant" : "au lieu de"} <s>{avant}</s></span>
+      {/* L'ancien prix : une pastille à part, sombre, pour que la promo se lise d'un coup d'œil */}
+      {promo && (
+        <span aria-hidden className="flex items-center gap-1 whitespace-nowrap rounded-md bg-encre/90 px-1.5 py-[3px] text-[10px] font-semibold leading-none text-white/70 shadow-[0_2px_6px_rgba(12,9,16,.4)] backdrop-blur-sm lg:text-[11px]">
+          {etroit ? "avant" : "au lieu de"} <s className="font-bold text-white decoration-orange decoration-2">{avant}</s>
+        </span>
       )}
     </span>
   );
