@@ -12,6 +12,29 @@ import type { Format } from "./types";
 /** Les fonctions ci-dessous prennent un client Supabase : celui de l'utilisateur (RLS) ou le client service role (tâche planifiée). */
 type Sb = SupabaseClient;
 
+/** Colonnes d'origine d'un film (pays de production, québécois ou non, saga), pour les fêtes du Québec et du Canada et les marathons de saga. `origine_at` : quand on l'a vérifié. */
+export const origine = (f: { countries?: string[]; quebec?: boolean; saga?: { id: number; nom: string } | null; sortie?: string | null }) => ({
+  sortie_le: f.sortie ?? null, countries: f.countries ?? [], quebec: f.quebec ?? false, collection_id: f.saga?.id ?? null, collection_nom: f.saga?.nom ?? null, origine_at: new Date().toISOString(),
+});
+
+/** Remplit l'origine des films qui n'en ont pas encore (ajoutés avant cette fonction) : quelques-uns par passage, six à la fois, jusqu'à ce que tout soit fait.
+ *  Réservé à la synchronisation de fond (cron) : jamais sur le chemin d'une page, ce serait des secondes d'attente. */
+export async function completerOrigines(sb: Sb, userId: string, max = 36): Promise<number> {
+  const { data } = await sb.from("films").select("id, tmdb_id").eq("user_id", userId).is("origine_at", null).limit(max);
+  const films = data ?? [];
+  let n = 0;
+  for (let i = 0; i < films.length; i += 6) {
+    await Promise.all(films.slice(i, i + 6).map(async (f) => {
+      try {
+        const d = await movieDetails(f.tmdb_id);
+        const { error } = await sb.from("films").update(origine(d)).eq("id", f.id);
+        if (!error) n++;
+      } catch { /* TMDB ne répond pas : on réessaie au prochain passage */ }
+    }));
+  }
+  return n;
+}
+
 /** Retrouve la ligne film, ou la crée avec les détails TMDB (réalisateur, genres, synopsis, affiche). */
 export async function ensureFilm(sb: Sb, userId: string, tmdbId: number): Promise<{ id: string; title: string; created: boolean } | null> {
   const { data: ex } = await sb.from("films").select("id, title").eq("user_id", userId).eq("tmdb_id", tmdbId).maybeSingle();
@@ -21,7 +44,7 @@ export async function ensureFilm(sb: Sb, userId: string, tmdbId: number): Promis
   const { data, error } = await sb
     .from("films")
     .upsert(
-      { user_id: userId, tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath },
+      { user_id: userId, tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath, ...origine(f) },
       { onConflict: "user_id,tmdb_id" },
     )
     .select("id, title")
@@ -73,8 +96,9 @@ export async function syncRss(sb: Sb, userId: string, url: string, maxNouveauxFi
   const recentes = neuves.slice(0, 10);
   let publications = 0;
   if (recentes.length) {
-    const { data: discs } = await sb.from("discs").select("film_id").in("film_id", recentes.map((n) => n.filmId));
-    const possedes = new Set((discs ?? []).map((d) => d.film_id));
+    const ids = recentes.map((n) => n.filmId);
+    const [{ data: discs }, { data: dans }] = await Promise.all([sb.from("discs").select("film_id").in("film_id", ids), sb.from("disc_films").select("film_id").in("film_id", ids)]);
+    const possedes = new Set([...(discs ?? []), ...(dans ?? [])].map((d) => d.film_id));
     const annee = new Date().getFullYear();
     const rows = recentes.map(({ e, filmId, title }) => ({
       user_id: userId, character: "Letterboxd", film_id: filmId, created_at: e.publishedAt ?? new Date().toISOString(),

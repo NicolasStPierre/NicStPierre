@@ -3,13 +3,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { quitterInvite } from "@/lib/actions";
+import { Decompte } from "./Decompte";
 import { IconBarcode } from "./Icons";
+import type { ModePromo } from "@/lib/promo";
 import { TABS } from "./TabBar";
 
 /** Pages qui profitent de toute la largeur sur ordinateur ; les autres restent en colonne centrée. */
-const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p.startsWith("/wishlist") || p.startsWith("/disque") || p.startsWith("/film") || p.startsWith("/serie");
+const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p.startsWith("/wishlist") || p.startsWith("/disque") || p.startsWith("/film") || p.startsWith("/serie") || p.startsWith("/cinema") || p.startsWith("/feed");
 
-export function Shell({ children, invite = false }: { children: ReactNode; invite?: boolean }) {
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+export function Shell({ children, invite = false, promo = null }: { children: ReactNode; invite?: boolean; promo?: ModePromo | null }) {
   const path = usePathname();
   const connexion = path.startsWith("/connexion");
   return (
@@ -41,6 +45,12 @@ export function Shell({ children, invite = false }: { children: ReactNode; invit
             </Link>
           )}
         </header>
+      )}
+      {!connexion && promo && (
+        <Link href="/" aria-label={`Mode promo : tous les points ×${String(promo.x).replace(".", ",")}`} className="sticky top-0 z-30 flex min-h-11 items-center justify-center gap-x-3 gap-y-0 bg-orange px-5 py-1.5 text-encre lg:top-[76px]">
+          <b className="font-display text-xl font-normal uppercase leading-none lg:text-2xl">Tout ×{String(promo.x).replace(".", ",")}</b>
+          <span className="text-sm font-bold leading-tight lg:text-base">{promo.titre} · <Decompte fin={promo.fin} secours={`jusqu'au ${Number(promo.fin.slice(8))} ${MOIS[Number(promo.fin.slice(5, 7)) - 1]}`} /></span>
+        </Link>
       )}
       <div className={`relative z-[1] mx-auto flex min-h-dvh max-w-[430px] flex-col pb-[calc(72px+env(safe-area-inset-bottom))] lg:min-h-[calc(100dvh-76px)] lg:pb-0 ${connexion ? "" : "lg:w-full"} ${LARGE(path) ? "lg:max-w-[1280px] lg:px-12" : "lg:max-w-[760px]"}`}>
         {children}

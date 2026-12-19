@@ -189,7 +189,7 @@ export function parFilm(discs: Disc[]): Disc[] {
       ajouter({
         ...d, filmId: c.filmId, title: c.title, year: c.year, runtime: c.runtime, director: c.director, genres: c.genres,
         posterPath: c.posterPath, backdropPath: c.backdropPath, logoPath: c.logoPath, synopsis: c.synopsis ?? undefined,
-        rating: c.rating, views: c.views, seen: c.seen, watched: c.watched, compilation: [],
+        rating: c.rating, views: c.views, dates: c.dates, seen: c.seen, watched: c.watched, compilation: [], pays: c.pays ?? [], quebec: c.quebec ?? false, tmdbId: c.tmdbId, saga: c.saga ?? null, sortie: c.sortie ?? null,
       }, d);
     }
   }
@@ -205,7 +205,7 @@ export function serieEnTuile(s: Serie): Disc {
   return {
     id: s.id, filmId: s.id, serieId: s.id, saisons: s.owned.length, title: s.title, year: s.firstYear ?? 0, director: s.creator,
     runtime: 0, genres: s.genres, moods: moodsOf(s.genres), format: s.format, accent: s.accent, price: s.price, priceKnown: s.priceKnown,
-    purchased: s.purchased, seen: toutVu, watched: null, rating: null, views: 0, compilation: [], boxTitle: null, mainIsBox: false,
+    purchased: s.purchased, seen: toutVu, watched: null, rating: null, views: 0, dates: [], compilation: [], boxTitle: null, mainIsBox: false,
     ratio: s.ratio, hdr: "", sound: "", subs: "", region: "", bonus: "", synopsis: s.overview, posterPath: s.posterPath, backdropPath: s.backdropPath, logoPath: s.logoPath,
     copies: [{ discId: s.id, format: s.format, boxTitle: null, nbFilms: 1 }],
   };

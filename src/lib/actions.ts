@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "./supabase/server";
 import { parsePrix } from "./format";
-import { importerDeadMedia, importExportBatch, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
+import { importerDeadMedia, importExportBatch, origine, proposerDeadMedia, syncRss, type DisqueAImporter, type Proposition, type ResumeDead, type ResumeExport, type SyncResume } from "./import-core";
 import type { DeadRow } from "./deadmedia";
 import type { LbEntry } from "./letterboxd";
 import { movieDetails, tvDetails } from "./tmdb";
 import { recalculerWishlist } from "./wish-score";
+import { jourLocal } from "./jeu";
 import type { Format } from "./types";
 
 export async function signOut() {
@@ -43,7 +44,7 @@ async function upsertFilm(sb: Awaited<ReturnType<typeof supabaseServer>>, tmdbId
   const { data, error } = await sb
     .from("films")
     .upsert(
-      { tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath },
+      { tmdb_id: f.tmdbId, title: f.title, original_title: f.originalTitle, year: f.year, runtime: f.runtime, director: f.director, genres: f.genres, overview: f.overview, poster_path: f.posterPath, backdrop_path: f.backdropPath, logo_path: f.logoPath, ...origine(f) },
       { onConflict: "user_id,tmdb_id" },
     )
     .select("id")
@@ -118,11 +119,14 @@ export async function addSerie(i: { tmdbId: number; format: Format; prix: string
 export async function basculerSaisonVue(serieId: string, saison: number): Promise<{ seen?: number[]; error?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(serieId) || !Number.isInteger(saison)) return { error: "Saison invalide." };
   const sb = await supabaseServer();
-  const { data } = await sb.from("series").select("seen_seasons").eq("id", serieId).maybeSingle();
+  const { data } = await sb.from("series").select("seen_seasons, seen_dates").eq("id", serieId).maybeSingle();
   if (!data) return { error: "Série introuvable." };
   const cur: number[] = data.seen_seasons ?? [];
-  const seen = cur.includes(saison) ? cur.filter((n) => n !== saison) : [...cur, saison].sort((a, b) => a - b);
-  const { error } = await sb.from("series").update({ seen_seasons: seen }).eq("id", serieId);
+  const dates: Record<string, string> = { ...(data.seen_dates ?? {}) };
+  const vue = cur.includes(saison);
+  const seen = vue ? cur.filter((n) => n !== saison) : [...cur, saison].sort((a, b) => a - b);
+  if (vue) delete dates[String(saison)]; else dates[String(saison)] = jourLocal(new Date()); // c'est ce jour-là que les points tombent
+  const { error } = await sb.from("series").update({ seen_seasons: seen, seen_dates: dates }).eq("id", serieId);
   if (error) return { error: "Impossible d'enregistrer." };
   revalidatePath("/", "layout");
   return { seen };
@@ -213,6 +217,21 @@ export async function syncNow(): Promise<{ resume?: SyncResume; error?: string }
     return { resume };
   } catch (e) {
     return { error: e instanceof Error && e.message.startsWith("Letterboxd") ? "Letterboxd ne répond pas. Réessaie plus tard." : "La synchronisation a échoué." };
+  }
+}
+
+/** Synchronisation discrète à l'ouverture de l'app : ne recalcule et ne rafraîchit que s'il y a du nouveau. */
+export async function syncAuto(): Promise<{ ajoutees: number }> {
+  const u = await utilisateur();
+  if (!u) return { ajoutees: 0 };
+  const { data } = await u.sb.from("settings").select("letterboxd_rss_url").maybeSingle();
+  if (!data?.letterboxd_rss_url) return { ajoutees: 0 };
+  try {
+    const r = await syncRss(u.sb, u.userId, data.letterboxd_rss_url);
+    if (r.ajoutees > 0) { await recalculer(); revalidatePath("/", "layout"); }
+    return { ajoutees: r.ajoutees };
+  } catch {
+    return { ajoutees: 0 };
   }
 }
 
