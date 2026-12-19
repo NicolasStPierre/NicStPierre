@@ -24,6 +24,7 @@ export type Effet =
   | { t: "seuil"; films: number; bonus: number } // au moins N films dans la journée : bonus
   | { t: "serie"; jours: number; bonus: number } // un film sur disque chaque jour de la promo : bonus le dernier jour
   | { t: "grace" } // aucun point perdu pour un film vu ailleurs
+  | { t: "anniv"; jour: string; an: number; plus: number; jalon: number } // anniversaire de sortie (MM-JJ) : +plus, +jalon si l'âge est un multiple de 5
   | { t: "pays"; zone: "quebec" | "canada"; x: number } // les films québécois (ou canadiens, québécois compris) valent x fois plus
   | { t: "cinema"; pts: number }; // un film vu au cinéma vaut `pts` au lieu de PTS_CINEMA
 
@@ -88,14 +89,8 @@ const DEFS: Def[] = [
   { cle: "decouverte", poids: 4, portees: TOUTES, faire: (c, k) => { const n = P(2, k); return c.nonVus.length ? { titre: "Découverte", court: `Découverte +${n}`, desc: `+${n} pt${n > 1 ? "s" : ""} sur un film que tu vois pour la première fois.`, effets: [filtre("decouverte", n)] } : null; } },
   { cle: "revoyure", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(3, k); return { titre: "Temps de revoyure", court: `Revoyure ×${fr(x)}`, desc: `Une revoyure vaut ${Math.round(5 * x)} pts au lieu de 5.`, effets: [{ t: "revoyure", x }] }; } },
   { cle: "frais", poids: 3, portees: TOUTES, faire: (_c, k) => { const x = X(2, k); return { titre: "Sorti de l'emballage", court: `Disque neuf ×${fr(x)}`, desc: `Un disque neuf regardé dans sa première semaine rapporte +${Math.round(5 * x)} au lieu de +5.`, effets: [{ t: "frais", x }] }; } },
-  // Un anniversaire, un arrivage, le plus vieux de la pile, une série de jours
-  { cle: "anniversaire", poids: 3, portees: ["jour"], faire: (c) => {
-    const an = Number(c.date.slice(0, 4));
-    for (const k of shuffle([10, 20, 25, 30, 40, 50], c.rand)) {
-      if (c.pool.some((d) => d.year === an - k)) return { titre: `Ils ont ${k} ans`, court: `${k} ans +4`, desc: `+4 pts sur les films sortis en ${an - k}, il y a exactement ${k} ans.`, effets: [filtre("annee", 4, an - k)] };
-    }
-    return null;
-  } },
+  { cle: "anniversaire", poids: 6, portees: ["jour"], faire: () => null }, // l'anniversaire de sortie est maintenant un événement du calendrier ; garde la place dans l'urne pour ne pas changer les tirages passés
+  // Un arrivage, le plus vieux de la pile, une série de jours
   { cle: "arrivages", poids: 3, portees: TOUTES, faire: (c, k) => { const n = P(3, k); return c.pool.some((d) => d.purchased && Date.parse(c.date) - Date.parse(d.purchased) <= JOURS_ARRIVAGE * JOUR) ? { titre: "Fraîchement arrivés", court: `Arrivages +${n}`, desc: `+${n} pts sur les disques achetés dans les ${JOURS_ARRIVAGE} derniers jours.`, effets: [filtre("recent", n)] } : null; } },
   { cle: "plus-ancien", poids: 3, portees: ["jour", "3j"], faire: (c) => { const f = plusAncien(c); if (!f) return null; const mois = Math.floor((Date.parse(c.date) - Date.parse(f.purchased)) / (30 * JOUR)); return { titre: "Le plus ancien de ta pile", court: "Le plus ancien ×2", desc: `${f.title} attend depuis ${mois > 0 ? `${mois} mois` : "longtemps"} : il double ses points.`, effets: [{ t: "film", filmId: f.filmId, x: 2 }] }; } },
   { cle: "serie-3j", poids: 4, portees: ["3j"], faire: () => ({ titre: "3 jours de suite", court: "Série de 3 jours", desc: "Regarde un film sur disque chaque jour pendant 3 jours : +10 pts à la fin.", effets: [{ t: "serie", jours: 3, bonus: 10 }] }) },
@@ -148,7 +143,13 @@ const EVENEMENTS: Evenement[] = [
 // ——— Assemblage ———
 const ECHELLE: Record<Portee, number> = { jour: 1, "3j": 0.67, "2s": 0.4, mois: 0.25, evenement: 1 };
 const EXCLUSIFS = new Set<Effet["t"]>(["mult", "seuil", "serie", "grace", "cinema"]); // un seul de ces types à la fois, sinon ça devient trop gros
-const sig = (e: Effet) => (e.t === "filtre" ? `f:${e.c}:${e.v ?? ""}` : e.t === "pays" ? `p:${e.zone}` : e.t === "film" ? `m:${e.filmId}` : e.t);
+const sig = (e: Effet) => (e.t === "filtre" ? `f:${e.c}:${e.v ?? ""}` : e.t === "pays" ? `p:${e.zone}` : e.t === "anniv" ? `a:${e.jour}` : e.t === "film" ? `m:${e.filmId}` : e.t);
+
+/** Le bloc de 2 semaines (du lundi au dimanche suivant) qui contient cette date. */
+export function blocDeuxSemaines(date: string): { debut: string; fin: string } {
+  const s2 = Math.floor((jourNum(date) + 3) / 14) * 14 - 3;
+  return { debut: dateDe(s2), fin: dateDe(s2 + 13) };
+}
 
 /** Les blocs de temps dans lesquels une promo peut tomber : le jour, 3 jours, 2 semaines (du lundi au dimanche), le mois. */
 function blocs(date: string): { portee: Portee; debut: string; fin: string; proba: number }[] {
@@ -165,6 +166,16 @@ function blocs(date: string): { portee: Portee; debut: string; fin: string; prob
   ];
 }
 
+/** L'anniversaire de sortie d'un film de ta collection (5 ans et plus) : une promo du calendrier, jamais laissée au hasard. */
+function anniversaireDuJour(date: string, pool: Disc[]): Special | null {
+  const jour = date.slice(5), an = Number(date.slice(0, 4));
+  const age = (d: Disc) => an - Number(d.sortie!.slice(0, 4));
+  const l = pool.filter((d) => d.sortie && d.sortie.slice(5, 10) === jour && age(d) >= 5).sort((x, y) => age(y) - age(x));
+  if (!l.length) return null;
+  const noms = l.slice(0, 2).map((d) => `${d.title} (${age(d)} ans)`).join(" et ");
+  return { id: "evenement:anniversaire", portee: "evenement", titre: "Joyeux anniversaire", court: "Anniversaire +5", desc: `Aujourd'hui, ${noms}${l.length > 2 ? ` et ${l.length - 2} autre${l.length > 3 ? "s" : ""}` : ""} fête${l.length > 1 ? "nt" : ""} l'anniversaire de sa sortie : +5 pts, +10 pour un chiffre rond (5, 10, 15 ans…).`, debut: date, fin: date, rare: true, effets: [{ t: "anniv", jour, an, plus: 5, jalon: 10 }] };
+}
+
 /** Spéciaux en vigueur un jour donné (AAAA-MM-JJ), des événements du calendrier au spécial du jour. Toujours au moins un. */
 export function speciauxDuJour(date: string, films: Disc[], val: Map<string, number>): Special[] {
   const tuiles = films.filter((d) => !d.serieId);
@@ -174,6 +185,9 @@ export function speciauxDuJour(date: string, films: Disc[], val: Map<string, num
     const p = ev.plage(date);
     if (p) tous.push({ id: `evenement:${ev.cle}`, portee: "evenement", titre: ev.titre, court: ev.court, desc: ev.desc, debut: p[0], fin: p[1], rare: true, effets: ev.effets });
   }
+
+  const anniv = anniversaireDuJour(date, tuiles.filter((d) => !d.purchased || d.purchased <= date));
+  if (anniv) tous.push(anniv);
 
   for (const b of blocs(date)) {
     // la collection telle qu'elle était au début de la promo : le contenu de la promo reste le même pendant toute sa durée
@@ -250,6 +264,7 @@ export function appliquer(d: Disc, o: Options, speciaux: Special[]): { points: n
       else if (e.t === "revoyure" && !o.premier) { base *= e.x; touche = true; }
       else if (e.t === "filtre" && correspond(e, d, o.date, o.premier)) { plus += e.plus; touche = true; }
       else if (e.t === "frais" && o.bonusFrais > 0) { plus += o.bonusFrais * (e.x - 1); touche = true; }
+      else if (e.t === "anniv" && d.sortie && d.sortie.slice(5, 10) === e.jour && e.an - Number(d.sortie.slice(0, 4)) >= 5) { plus += (e.an - Number(d.sortie.slice(0, 4))) % 5 === 0 ? e.jalon : e.plus; touche = true; }
       else if (e.t === "pays" && dePays(d, e.zone)) { base *= e.x; touche = true; }
       else if (e.t === "mult") { mult *= e.x; touche = true; }
     }
@@ -299,6 +314,8 @@ export function accroche(s: Special): string {
   if (m && m.t === "mult") return `×${fr(m.x)} points`;
   const pa = e.find((x) => x.t === "pays");
   if (pa && pa.t === "pays") return `×${fr(pa.x)} points`;
+  const an = e.find((x) => x.t === "anniv");
+  if (an && an.t === "anniv") return `+${an.plus} pts`;
   const se = e.find((x) => x.t === "serie");
   if (se && se.t === "serie") return `+${se.bonus} pts`;
   const sg = e.find((x) => x.t === "seuil");
@@ -330,6 +347,7 @@ export function pourquoi(s: Special, n: number): string {
     };
     return `${films} de ta collection : ${crit[f.c]}.`;
   }
+  if (s.effets.some((e) => e.t === "anniv")) return `${films} de ta collection qui fêtent aujourd'hui l'anniversaire de leur sortie.`;
   const pa = s.effets.find((e) => e.t === "pays");
   if (pa && pa.t === "pays") return `${films} de ta collection : ${pa.zone === "quebec" ? "des films québécois" : "des films canadiens, québécois compris"}.`;
   if (s.effets.some((e) => e.t === "cinema")) return "Les films à l'affiche au Canada : les plus populaires sont ici, mais tout film vu en salle compte.";

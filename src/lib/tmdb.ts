@@ -78,6 +78,7 @@ export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
   return {
     ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
     genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m), countries, quebec,
+    sortie: m.release_date && /^\d{4}-\d{2}-\d{2}$/.test(m.release_date) ? m.release_date : null,
     saga: m.belongs_to_collection ? { id: m.belongs_to_collection.id, nom: m.belongs_to_collection.name } : null,
   };
 }

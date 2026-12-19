@@ -104,7 +104,7 @@ const disposition = (s: Special): Disposition => {
   if (s.effets.some((e) => e.t === "cinema")) return "affiche";
   if (s.effets.some((e) => e.t === "serie")) return "serie";
   if (s.effets.some((e) => e.t === "seuil")) return "double";
-  if (s.effets.some((e) => e.t === "filtre" && ["oublie", "decouverte", "recent", "annee"].includes(e.c))) return "etagere";
+  if (s.effets.some((e) => e.t === "anniv" || (e.t === "filtre" && ["oublie", "decouverte", "recent", "annee"].includes(e.c)))) return "etagere";
   return "selection";
 };
 const NB: Record<Disposition, number> = { selection: 4, etagere: 6, double: 2, serie: 0, info: 0, affiche: 0, saga: 0 };
@@ -173,12 +173,14 @@ function promosSaga(marathons: Marathon[], films: Disc[], entrees: Entree[], g: 
     const e = etatMarathon(m, films, entrees, g, c, date);
     if (!e || e.complet) continue;
     const special: Special = {
-      id: `marathon:${m.sagaId}`, portee: "evenement", titre: `Marathon ${m.nom}`, court: `Marathon ${m.nom}`, debut: m.debut, fin: m.fin, rare: true, effets: [],
-      desc: `Regarde les ${e.etapes.length} films : ${m.avant.length} sur disque, puis ${m.cinema.titre} au cinéma. La cagnotte tombe quand la saga est complète.`,
+      id: `marathon:${m.sagaId}:${m.debut}`, portee: "evenement", titre: `Marathon ${m.nom}`, court: `Marathon ${m.nom}`, debut: m.debut, fin: m.fin, rare: true, effets: [],
+      desc: m.cinema
+        ? `Regarde les ${e.etapes.length} films : ${m.avant.length} sur disque, puis ${m.cinema.titre} au cinéma. La cagnotte tombe quand la saga est complète.`
+        : `Regarde les ${e.etapes.length} films de la saga d'ici le ${m.fin.slice(8)}/${m.fin.slice(5, 7)}. La cagnotte tombe quand la saga est complète.`,
     };
     out.push({
       special, accroche: `+${e.cagnotte} pts`, films: [], restant: ecart(m.fin, date), disposition: "saga", teinte: "Y",
-      pourquoi: `Tu as déjà tous les films précédents. ${m.cinema.titre} est à l'affiche : ça vaut le coup de tout voir.`,
+      pourquoi: m.cinema ? `Tu as déjà tous les films précédents. ${m.cinema.titre} est à l'affiche : ça vaut le coup de tout voir.` : `Tu as les ${e.etapes.length} films de la saga sur tes tablettes : le bon moment pour tout revoir d'un coup.`,
       saga: { nom: m.nom, cagnotte: e.cagnotte, etapes: e.etapes },
     });
   }
@@ -262,13 +264,15 @@ export function pointsSalle(films: Disc[], now = new Date()): PointsDuJour {
  *  La suite d'un film que tu possèdes est au cinéma : regarde TOUS les films de la saga (les précédents sur disque, la suite en salle)
  *  pendant la fenêtre du marathon, et tu touches une cagnotte : le total des points de la saga, au moins 10 par film, au plus 60.
  *  Il faut posséder tous les films précédents : sinon il n'y a pas de marathon. */
-export const PTS_MARATHON_PAR_FILM = 10;
+export const PTS_MARATHON_PAR_FILM = 10; // marathon avec une sortie en salle
 export const PTS_MARATHON_MAX = 60;
+export const PTS_MARATHON_MAISON_PAR_FILM = 8; // marathon à la maison, sans cinéma : un peu moins
+export const PTS_MARATHON_MAISON_MAX = 50;
 export interface Marathon {
   sagaId: number; nom: string;
-  cinema: { tmdbId: number; titre: string; posterPath: string | null };
-  debut: string; fin: string; // fenêtre : 30 jours avant la sortie en salle jusqu'à la fin de l'affiche (AAAA-MM-JJ)
-  avant: { tmdbId: number; titre: string; posterPath: string | null }[]; // les films précédents, du plus ancien au plus récent
+  cinema?: { tmdbId: number; titre: string; posterPath: string | null }; // la suite au cinéma ; absent = marathon à la maison, tous les films sur disque
+  debut: string; fin: string; // fenêtre (AAAA-MM-JJ) : avec le cinéma, de 30 jours avant la sortie à la fin de l'affiche ; à la maison, 2 semaines
+  avant: { tmdbId: number; titre: string; posterPath: string | null }[]; // les films sur disque, du plus ancien au plus récent
 }
 export interface EtapeSaga { tmdbId: number; titre: string; posterPath: string | null; filmId: string | null; cinema: boolean; fait: boolean; date: string | null; points: number }
 export interface EtatMarathon { m: Marathon; etapes: EtapeSaga[]; complet: boolean; cagnotte: number; date: string | null }
@@ -285,11 +289,15 @@ export function etatMarathon(m: Marathon, films: Disc[], entrees: Entree[], g: G
     const pts = vu ? (g.find((x) => x.filmId === d.filmId && x.date === vu)?.points ?? 0) : valeurDuJour(d, date, pasVuSurDisque(d), c).points;
     etapes.push({ tmdbId: p.tmdbId, titre: d.title, posterPath: d.posterPath ?? p.posterPath, filmId: d.filmId, cinema: false, fait: !!vu, date: vu, points: pts });
   }
-  const e = entrees.filter((x) => x.salle && x.tmdbId === m.cinema.tmdbId && dansFenetre(x.date, m)).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const ptsCinema = e ? (g.find((x) => x.salle && x.filmId === e.filmId && x.date === e.date)?.points ?? PTS_CINEMA) : appliquerSalle(c.sp(date)).points;
-  etapes.push({ tmdbId: m.cinema.tmdbId, titre: m.cinema.titre, posterPath: m.cinema.posterPath, filmId: null, cinema: true, fait: !!e, date: e?.date ?? null, points: ptsCinema });
+  if (m.cinema) {
+    const ci = m.cinema;
+    const e = entrees.filter((x) => x.salle && x.tmdbId === ci.tmdbId && dansFenetre(x.date, m)).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const ptsCinema = e ? (g.find((x) => x.salle && x.filmId === e.filmId && x.date === e.date)?.points ?? PTS_CINEMA) : appliquerSalle(c.sp(date)).points;
+    etapes.push({ tmdbId: ci.tmdbId, titre: ci.titre, posterPath: ci.posterPath, filmId: null, cinema: true, fait: !!e, date: e?.date ?? null, points: ptsCinema });
+  }
   const complet = etapes.every((x) => x.fait);
-  const cagnotte = Math.min(PTS_MARATHON_MAX, Math.max(etapes.reduce((t, x) => t + x.points, 0), PTS_MARATHON_PAR_FILM * etapes.length));
+  const [parFilm, max] = m.cinema ? [PTS_MARATHON_PAR_FILM, PTS_MARATHON_MAX] : [PTS_MARATHON_MAISON_PAR_FILM, PTS_MARATHON_MAISON_MAX];
+  const cagnotte = Math.min(max, Math.max(etapes.reduce((t, x) => t + x.points, 0), parFilm * etapes.length));
   return { m, etapes, complet, cagnotte, date: complet ? etapes.map((x) => x.date!).sort().at(-1)! : null };
 }
 

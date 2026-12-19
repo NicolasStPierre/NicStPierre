@@ -13,8 +13,8 @@ import type { Format } from "./types";
 type Sb = SupabaseClient;
 
 /** Colonnes d'origine d'un film (pays de production, québécois ou non, saga), pour les fêtes du Québec et du Canada et les marathons de saga. `origine_at` : quand on l'a vérifié. */
-export const origine = (f: { countries?: string[]; quebec?: boolean; saga?: { id: number; nom: string } | null }) => ({
-  countries: f.countries ?? [], quebec: f.quebec ?? false, collection_id: f.saga?.id ?? null, collection_nom: f.saga?.nom ?? null, origine_at: new Date().toISOString(),
+export const origine = (f: { countries?: string[]; quebec?: boolean; saga?: { id: number; nom: string } | null; sortie?: string | null }) => ({
+  sortie_le: f.sortie ?? null, countries: f.countries ?? [], quebec: f.quebec ?? false, collection_id: f.saga?.id ?? null, collection_nom: f.saga?.nom ?? null, origine_at: new Date().toISOString(),
 });
 
 /** Remplit l'origine des films qui n'en ont pas encore (ajoutés avant cette fonction) : quelques-uns par passage, jusqu'à ce que tout soit fait. */
