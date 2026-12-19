@@ -13,6 +13,8 @@ const AVANCE = 30; // le marathon commence 30 jours avant la sortie en salle
 const DUREE_APRES_SORTIE = 21; // et se termine 3 semaines après (au plus tard à la fin de l'affiche) : l'affiche TMDB peut courir 100 jours, c'est beaucoup trop long pour une promo
 const ajouter = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * JOUR).toISOString().slice(0, 10);
 
+const PROBA_CINEMA = 50; // % de chances qu'un bloc de 2 semaines accueille le marathon d'un film à l'affiche : comme les autres promos, il n'entre pas parce qu'il est possible
+
 const hache = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const MAX_MAISON = 7; // une saga de plus de 7 films n'est pas un marathon réaliste
 
@@ -58,6 +60,15 @@ export async function getMarathons(tuiles: Disc[], entrees: Entree[], now = new 
 
   // à la maison : un bloc de 2 semaines à la fois, du début des spéciaux à aujourd'hui, une saga complète tirée au sort parmi celles que tu possèdes en entier
   const avecCinema = new Set(cinema.map((m) => m.sagaId));
+  // un marathon au cinéma est tiré au sort, bloc de 2 semaines par bloc, comme les promos du jour : il n'entre pas dans le flow juste parce qu'il est possible
+  const cinemaTires: Marathon[] = cinema.flatMap((m) => {
+    const blocs: Marathon[] = [];
+    for (let b = blocDeuxSemaines(m.debut); b.debut <= m.fin; b = blocDeuxSemaines(ajouter(b.fin, 1))) {
+      if (hache(`marathon:${m.sagaId}:${b.debut}`) % 100 >= PROBA_CINEMA) continue;
+      blocs.push({ ...m, debut: [m.debut, b.debut].sort().at(-1)!, fin: [m.fin, b.fin].sort()[0] });
+    }
+    return blocs;
+  });
   const maison: Marathon[] = [];
   const aujourdhui = jourLocal(now);
   let utilisees = new Set<number>();
@@ -76,7 +87,7 @@ export async function getMarathons(tuiles: Disc[], entrees: Entree[], now = new 
     const avant = parSaga.get(id)!.filter((p) => p.sortie && p.sortie <= b.fin);
     maison.push({ sagaId: id, nom: nomSaga(avant.map((x) => x.titre)), debut: b.debut < SPECIAUX_DEPUIS ? SPECIAUX_DEPUIS : b.debut, fin: b.fin, avant: avant.map((x) => ({ tmdbId: x.tmdbId, titre: x.titre, posterPath: x.posterPath })) });
   }
-  return [...cinema, ...maison];
+  return [...cinemaTires, ...maison];
 }
 
 /** Le jeu complet, comme le montrent les pages : points, cinéma et marathons compris. */

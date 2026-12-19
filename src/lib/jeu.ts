@@ -428,7 +428,7 @@ export function gains(films: Disc[], c: Contexte = contexte(films), entrees: Ent
   }
   for (const m of marathons) { // la cagnotte tombe le jour où le dernier film de la saga est vu
     const et = etatMarathon(m, films, entrees, out, c, m.fin);
-    if (et?.complet) out.push({ filmId: "", titre: `Marathon ${m.nom}`, date: et.date!, points: et.cagnotte, raisons: ["saga complète"], cle: `marathon:${m.nom}` });
+    if (et?.complet) out.push({ filmId: "", titre: `Marathon ${m.nom}`, date: et.date!, points: et.cagnotte, raisons: ["saga complète"], cle: `marathon:${m.nom}:${m.debut}` });
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
