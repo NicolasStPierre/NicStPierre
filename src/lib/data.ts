@@ -129,3 +129,27 @@ export async function getFeed(discsDeja?: Disc[]): Promise<{ posts: FeedPost[]; 
   const wm = new Map(wish.map((w) => [w.filmId, w]));
   return { posts: (feed.data as unknown as FeedRow[]).map((r) => toFeedPost(r, dm, wm)), wishFilmIds: wish.map((w) => w.filmId) };
 }
+
+/** Les points déjà donnés (table `points_figes`) : ils gardent leur valeur même si la promo, la collection ou tes goûts changent après coup. Vide si la table n'existe pas encore. */
+export async function getPointsFiges(): Promise<Map<string, { points: number; raisons: string[] }>> {
+  try {
+    const sb = await supabaseServer();
+    const { data, error } = await sb.from("points_figes").select("cle, points, raisons").limit(20000);
+    if (error) return new Map();
+    return new Map((data as { cle: string; points: number; raisons: string[] | null }[]).map((r) => [r.cle, { points: r.points, raisons: r.raisons ?? [] }]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Enregistre les gains qu'on voit pour la première fois. Sans effet (et sans erreur) si la table n'existe pas encore. */
+export async function figerPoints(l: { cle?: string; date: string; filmId: string; titre: string; points: number; raisons: string[]; salle?: boolean }[]): Promise<void> {
+  const rows = l.filter((x) => x.cle).map((x) => ({ cle: x.cle!, date: x.date, film_id: x.filmId || null, titre: x.titre, points: x.points, raisons: x.raisons, salle: !!x.salle }));
+  if (!rows.length) return;
+  try {
+    const sb = await supabaseServer();
+    await sb.from("points_figes").upsert(rows, { onConflict: "user_id,cle", ignoreDuplicates: true });
+  } catch {
+    /* pas grave : ce sera réessayé à la prochaine ouverture */
+  }
+}

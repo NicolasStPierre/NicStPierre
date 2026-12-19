@@ -4,7 +4,7 @@ import { blocDeuxSemaines } from "./speciaux";
 import { fenetreSalle } from "./salle";
 import { SPECIAUX_DEPUIS, jeu, jourLocal, type Entree, type Jeu, type Marathon } from "./jeu";
 import { parFilm } from "./suggest";
-import { getEntrees, getSeries } from "./data";
+import { figerPoints, getEntrees, getPointsFiges, getSeries } from "./data";
 import type { Disc } from "./types";
 
 const JOUR = 864e5;
@@ -81,5 +81,8 @@ export async function getMarathons(tuiles: Disc[], entrees: Entree[], now = new 
 /** Le jeu complet, comme le montrent les pages : points, cinéma et marathons compris. */
 export async function getJeu(discs: Disc[], now = new Date()): Promise<Jeu> {
   const tuiles = parFilm(discs), entrees = await getEntrees();
-  return jeu(tuiles, entrees, now, await getMarathons(tuiles, entrees, now), await getSeries());
+  const [marathons, series, fige] = await Promise.all([getMarathons(tuiles, entrees, now), getSeries(), getPointsFiges()]);
+  const j = jeu(tuiles, entrees, now, marathons, series, fige);
+  await figerPoints(j.aFiger); // les points donnés aujourd'hui ne bougeront plus
+  return { ...j, aFiger: [] };
 }
