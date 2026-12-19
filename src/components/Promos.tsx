@@ -91,7 +91,7 @@ function Vignette({ o, forme, remplir }: { o: Pick<Offre, "titre" | "posterPath"
     return (
       <div className={`relative overflow-hidden rounded-[14px] bg-encre ${remplir === "lg" ? "aspect-video lg:aspect-auto lg:min-h-0 lg:flex-1" : "min-h-0 flex-1"}`}>
         {src && <Image src={`${TMDB}/${forme === "p" ? "w500" : "w780"}${src}`} alt="" fill sizes="(max-width: 1024px) 50vw, 400px" className="object-cover" />}
-        {forme === "w" && <LogoSurImage path={o.logoPath} titre={o.titre} grand />}
+        {forme === "w" && src && <LogoSurImage path={o.logoPath} titre={o.titre} grand />}
       </div>
     );
   }
@@ -114,18 +114,20 @@ export function Tuile({ o, forme, ton, grand, remplir, format, etiquette, plus, 
   const sur = ton === "bande";
   const quatreK = format && o.formats.includes("4K UHD");
   const valeur = pts ?? o.points;
+  const logo = forme === "w" && !!o.logoPath && !!o.backdropPath; // le logo est sur l'image : pas de titre en texte en plus
+  const pastilles = !!etiquette || quatreK || !!o.note;
   return (
     <Link href={`/film/${o.filmId}`} aria-label={sansPrix ? o.titre : `${o.titre}, ${valeur} points`} className={`flex min-w-0 flex-col ${remplir ? "min-h-0" : ""} ${className}`}>
       <div className={`relative flex flex-col ${remplir === true ? "min-h-0 flex-1" : remplir === "lg" ? "lg:min-h-0 lg:flex-1" : ""}`}>
         <Vignette o={o} forme={forme} remplir={remplir} />
         {!sansPrix && <Prix pts={valeur} avant={plus ? undefined : (avant ?? o.base)} plus={plus} ton={ton} grand={grand} etroit={forme === "p"} affiche={forme === "p"} />}
       </div>
-      <span className={`mt-2 flex flex-wrap items-center gap-x-[7px] gap-y-1.5 font-display text-sm uppercase leading-[1.1] lg:mt-2.5 lg:text-[17px] ${sur ? "text-encre" : "text-white"}`}>
-        {o.titre}
+      {(!logo || pastilles) && <span className={`mt-2 flex flex-wrap items-center gap-x-[7px] gap-y-1.5 font-display text-sm uppercase leading-[1.1] lg:mt-2.5 lg:text-[17px] ${sur ? "text-encre" : "text-white"}`}>
+        {!logo && o.titre}
         {etiquette && <em className={`${PASTILLE} not-italic ${sur ? "bg-encre text-white" : "bg-orange text-encre"}`}>{etiquette}</em>}
         {quatreK && <em className={`${PASTILLE} not-italic ${sur ? "bg-encre text-white" : "bg-trait text-white"}`}>4K</em>}
         {o.note && <em className={`${PASTILLE} not-italic uppercase ${sur ? "bg-encre text-white" : "bg-trait text-white"}`}>{o.note}</em>}
-      </span>
+      </span>}
     </Link>
   );
 }
@@ -162,7 +164,7 @@ export function Vedette({ v }: { v: VedetteDonnees }) {
         </div>
         <div className="flex flex-col justify-center px-8 py-[30px]">
           <span className="text-[13px] font-extrabold uppercase tracking-[.1em]">{v.kicker}</span>
-          <h1 className="m-0 mt-2 font-display text-[60px] font-normal uppercase leading-[.95]">{v.titre}</h1>
+          <h1 className={v.backdropPath && v.logoPath ? "sr-only" : "m-0 mt-2 font-display text-[60px] font-normal uppercase leading-[.95]"}>{v.titre}</h1>
           {v.points !== undefined && (
             <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-2">
               <span className="font-display text-[110px] leading-[.95]">{v.points}</span>
