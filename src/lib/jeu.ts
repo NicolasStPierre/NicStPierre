@@ -69,7 +69,7 @@ function valeurDuJour(d: Disc, date: string, premier: boolean, c: Contexte) {
 
 export interface Offre {
   filmId: string; titre: string; base: number; points: number; promos: string[];
-  posterPath: string | null; backdropPath: string | null; accent: Disc["accent"]; formats: string[];
+  posterPath: string | null; backdropPath: string | null; logoPath?: string | null; accent: Disc["accent"]; formats: string[];
   depuis: number | null; // jours depuis l'achat du disque
   note?: string; // « Depuis 11 mois » : pourquoi ce film est dans la promo
   seul?: number; // ce que la promo de la bande rapporte à elle seule (sert à choisir les films, pas à l'affichage)
@@ -98,7 +98,7 @@ function fabriquer(d: Disc, base: number, points: number, promos: string[], date
   const depuis = d.purchased ? Math.max(0, ecart(date, d.purchased.slice(0, 10))) : null;
   const critere = s?.effets.find((e) => e.t === "filtre");
   const note = critere && critere.t === "filtre" && depuis !== null ? (critere.c === "oublie" ? `Depuis ${Math.max(1, Math.floor(depuis / MOIS))} mois` : critere.c === "recent" ? `Acheté il y a ${depuis} j` : undefined) : undefined;
-  return { filmId: d.filmId, titre: d.title, base, points, promos, posterPath: d.posterPath ?? null, backdropPath: d.backdropPath ?? null, accent: d.accent, formats: formatsOf(d), depuis, note };
+  return { filmId: d.filmId, titre: d.title, base, points, promos, posterPath: d.posterPath ?? null, backdropPath: d.backdropPath ?? null, logoPath: d.logoPath ?? null, accent: d.accent, formats: formatsOf(d), depuis, note };
 }
 
 const disposition = (s: Special): Disposition => {

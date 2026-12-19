@@ -267,7 +267,7 @@ export interface Affiche { filmId: string; title: string; sous: string; posterPa
 /** Les films du disque : défilement sur mobile, grille de 4 sur ordinateur. Chaque affiche mène à la fiche du film. */
 export function RailAffiches({ films, accent }: { films: Affiche[]; accent: Accent }) {
   return (
-    <div className="defile -mx-5 flex gap-3 overflow-x-auto px-5 pt-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-3">
+    <div className="defile -mx-5 flex gap-3 overflow-x-auto overflow-y-hidden px-5 pt-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-3">
       {films.map((f) => (
         <Link key={f.filmId} href={`/film/${f.filmId}`} className="block w-[132px] flex-none lg:w-auto">
           <div className="relative">

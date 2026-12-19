@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette — étiquette de points</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fond:#2e2c2f; --carte:#3a373b; --trait:#4d494f; --encre:#0c0910; --clair:#e8e5e9; --indice:#a9a5ab;
+    --orange:#ff7a33; --jaune:#f3b61f; --neutre:#625c68;
+    --w:168px; --n:30px; --s:11px; --pts:12px; --gap:22px;
+  }
+  body.mobile{ --w:112px; --n:22px; --s:10px; --pts:10px; --gap:14px; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fond);color:var(--clair);font-family:Outfit,sans-serif;padding:32px 40px 80px}
+  h1{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:34px;margin:0 0 4px}
+  .sub{color:var(--indice);margin:0 0 20px}
+  .bar{display:flex;gap:8px;margin-bottom:28px}
+  .bar button{font:600 14px Outfit,sans-serif;color:var(--clair);background:transparent;border:2px solid var(--trait);border-radius:999px;padding:8px 16px;cursor:pointer}
+  .bar button.on{background:var(--jaune);border-color:var(--jaune);color:var(--encre)}
+  section{margin-bottom:44px}
+  .tag{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+  .tag b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:13px;letter-spacing:.04em;background:var(--clair);color:var(--encre);padding:3px 9px;border-radius:6px}
+  .tag h2{margin:0;font-size:20px}
+  .tag.reco b{background:var(--orange)}
+  .pitch{color:var(--indice);font-size:14px;margin:0 0 22px;max-width:760px}
+  .row{display:flex;gap:var(--gap);flex-wrap:wrap;padding-top:18px}
+  .card{width:var(--w);display:flex;flex-direction:column}
+  .aff{position:relative;aspect-ratio:2/3;border-radius:14px}
+  .img{position:absolute;inset:0;border-radius:14px;overflow:hidden;display:flex;align-items:flex-end;padding:10px}
+  .img span{font-family:Anton,Impact,sans-serif;font-size:calc(var(--n)*.55);line-height:1;text-transform:uppercase;color:rgba(255,255,255,.75);text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  .nom{margin-top:8px;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:calc(var(--n)*.5);line-height:1.1;color:#fff}
+  b.num{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:.9;font-size:var(--n)}
+  .u{font-weight:800;text-transform:uppercase;font-size:var(--pts)}
+  .ph{position:absolute;z-index:2;right:-10px;top:-16px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
+  .shadow{box-shadow:0 3px 10px rgba(12,9,16,.5)}
+  .fond{background:var(--orange);color:var(--encre)} .bande{background:var(--encre);color:#fff}
+  .neutre{background:var(--neutre);color:#fff} .jaune{background:var(--jaune);color:var(--encre)}
+  .sombre{background:rgba(12,9,16,.88);color:#fff}
+
+  /* 0 — avant */
+  .v0 .ph{right:-12px;top:-20px;align-items:flex-end;gap:0}
+  .v0 .blk{display:flex;flex-direction:column;align-items:flex-end;border-radius:12px;padding:5px 10px 6px;line-height:1}
+  .v0 .blk .l{display:flex;align-items:baseline;gap:3px}
+  .v0 .old{margin-top:2px;white-space:nowrap;font-size:var(--s);font-weight:600;opacity:.8}
+
+  /* 1 — rangé (déjà commité) */
+  .v1 .p{display:flex;align-items:baseline;gap:3px;border-radius:12px;padding:8px 10px 6px;line-height:1}
+  .v1 .old{display:flex;gap:4px;align-items:center;white-space:nowrap;border-radius:6px;padding:3px 6px;font-size:var(--s);font-weight:600;line-height:1;color:rgba(255,255,255,.7);background:rgba(12,9,16,.9)}
+  .v1 .old s{color:#fff;font-weight:700;text-decoration-color:var(--orange);text-decoration-thickness:2px}
+
+  /* 2 — ticket */
+  .v2 .ph{gap:0;right:-10px}
+  .tk{--h:22px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;
+      -webkit-mask:radial-gradient(circle 4.5px at 0 calc(100% - var(--h)),#0000 96%,#000) , radial-gradient(circle 4.5px at 100% calc(100% - var(--h)),#0000 96%,#000);
+      -webkit-mask-composite:source-in;mask-composite:intersect;
+      filter:drop-shadow(0 3px 6px rgba(12,9,16,.55))}
+  .tk .top{display:flex;align-items:baseline;gap:3px;padding:8px 11px 6px;line-height:1}
+  .tk .stub{height:var(--h);display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;background:var(--encre);color:rgba(255,255,255,.7);font-size:var(--s);font-weight:600;padding:0 10px;
+            background-image:linear-gradient(90deg,rgba(255,255,255,.35) 50%,transparent 0);background-size:8px 1px;background-repeat:repeat-x;background-position:0 0}
+  .tk .stub s{color:#fff;font-weight:700;text-decoration-color:var(--orange);text-decoration-thickness:2px}
+  .tk .top.solo{padding-bottom:7px}
+
+  /* 3 — delta */
+  .v3 .p{display:flex;align-items:center;gap:6px;border-radius:12px;padding:7px 8px 6px 10px;line-height:1}
+  .v3 .p .l{display:flex;align-items:baseline;gap:3px}
+  .v3 .dl{display:flex;align-items:center;gap:2px;border-radius:999px;background:var(--encre);color:var(--jaune);font-weight:800;font-size:var(--s);padding:4px 7px 4px 5px;line-height:1}
+  .v3 .dl i{font-style:normal;font-size:.8em}
+
+  /* 4 — niveau de promo */
+  .v4 .p{display:flex;align-items:baseline;gap:3px;border-radius:12px;padding:8px 10px 6px;line-height:1}
+  .v4 .p.gros{box-shadow:0 0 0 2px var(--encre),0 0 18px 2px rgba(243,182,31,.6)}
+  .v4 .old{white-space:nowrap;border-radius:6px;padding:3px 6px;font-size:var(--s);font-weight:600;line-height:1;color:rgba(255,255,255,.7);background:rgba(12,9,16,.9)}
+  .v4 .old s{color:#fff;font-weight:700}
+  .v4 .flame{font-size:.9em}
+
+  /* 5 — dans l'affiche */
+  .v5 .bandeau{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:26px 9px 8px;
+               background:linear-gradient(to top,rgba(12,9,16,.92) 35%,transparent);border-radius:0 0 14px 14px}
+  .v5 .l{display:flex;align-items:baseline;gap:3px;line-height:1}
+  .v5 .l{background:none!important;color:#fff} .v5 .l .num{color:var(--orange)} .v5 .l.neutre .num{color:#fff}
+  .v5 .l.jaune{background:none} .v5 .l.jaune .num{color:var(--jaune)}
+  .v5 .old{font-size:var(--s);font-weight:600;color:rgba(255,255,255,.7);white-space:nowrap;line-height:1;padding-bottom:2px}
+  .v5 .old s{color:#fff;font-weight:700}
+  .v5 .img span{display:none}
+  .v5 .ttl{position:absolute;left:10px;top:10px;font-family:Anton,Impact,sans-serif;text-transform:uppercase;color:rgba(255,255,255,.75);font-size:calc(var(--n)*.55);line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.6);right:10px}
+</style>
+</head>
+<body>
+<h1>Étiquette de points — itérations</h1>
+<p class="sub">Même 5 cas partout : petite promo, grosse promo, sans promo, « + » de saga, double prix. Bascule en mobile pour tester sur affiche étroite.</p>
+<div class="bar">
+  <button id="bd" class="on">Bureau</button><button id="bm">Mobile</button>
+</div>
+<div id="out"></div>
+
+<script>
+const CAS = [
+  {t:"Trainspotting", pts:12, avant:8,  g:["#3b3a3a","#8a6b4a"]},
+  {t:"Le retour des aventuriers du timbre perdu", pts:18, avant:10, g:["#1b4f9c","#e9b44c"]},
+  {t:"The Office", pts:6, avant:6, g:["#2f5f8f","#c9d6e3"]},
+  {t:"Rocketman", pts:6, plus:true, g:["#1c5fa8","#0b2442"]},
+  {t:"Mr. Brooks", pts:17, avant:9, g:["#b01824","#2a0b0e"]},
+];
+const promo = c => !c.plus && c.avant !== undefined && c.avant < c.pts;
+const ratio = c => c.pts / c.avant;
+const val = c => (c.plus?"+":"") + c.pts;
+
+const base = c => `<div class="img" style="background:linear-gradient(160deg,${c.g[0]},${c.g[1]})"><span>${c.t}</span></div>`;
+const carte = (c, badge, extra="") => `<div class="card"><div class="aff">${base(c)}${extra}${badge}</div><div class="nom">${c.t}</div></div>`;
+const ton = c => c.plus ? "bande" : "fond";
+
+const V = {
+ v0: c => carte(c, `<div class="ph"><div class="blk shadow ${ton(c)}"><div class="l"><b class="num">${val(c)}</b><span class="u">pts</span></div>${promo(c)?`<div class="old">au lieu de <s>${c.avant}</s></div>`:""}</div></div>`),
+
+ v1: c => carte(c, `<div class="ph"><div class="p shadow ${ton(c)}"><b class="num">${val(c)}</b><span class="u">pts</span></div>${promo(c)?`<div class="old shadow">au lieu de <s>${c.avant}</s></div>`:""}</div>`),
+
+ v2: c => carte(c, `<div class="ph"><div class="tk"><div class="top ${promo(c)?"":"solo"} ${ton(c)}"><b class="num">${val(c)}</b><span class="u">pts</span></div>${promo(c)?`<div class="stub">au lieu de <s>${c.avant}</s></div>`:""}</div></div>`),
+
+ v3: c => carte(c, `<div class="ph"><div class="p shadow ${ton(c)}"><span class="l"><b class="num">${val(c)}</b><span class="u">pts</span></span>${promo(c)?`<span class="dl"><i>▲</i>+${c.pts-c.avant}</span>`:""}</div></div>`),
+
+ v4: c => {
+   const gros = promo(c) && ratio(c) >= 1.75;
+   const t = c.plus ? "bande" : promo(c) ? (gros ? "jaune" : "fond") : "sombre";
+   return carte(c, `<div class="ph"><div class="p shadow ${t} ${gros?"gros":""}"><b class="num">${val(c)}</b><span class="u">pts</span></div>${promo(c)?`<div class="old shadow">au lieu de <s>${c.avant}</s></div>`:""}</div>`);
+ },
+
+ v5: c => {
+   const gros = promo(c) && ratio(c) >= 1.75;
+   const t = c.plus || !promo(c) ? "neutre" : gros ? "jaune" : "fond";
+   return `<div class="card"><div class="aff">${base(c)}<div class="ttl">${c.t}</div><div class="bandeau"><span class="l ${t}"><b class="num">${val(c)}</b><span class="u">pts</span></span>${promo(c)?`<span class="old">au lieu de <s>${c.avant}</s></span>`:""}</div></div><div class="nom">${c.t}</div></div>`;
+ },
+
+ v6: c => {
+   const gros = promo(c) && ratio(c) >= 1.75;
+   const t = c.plus ? "bande" : promo(c) ? (gros ? "jaune" : "fond") : "sombre";
+   const glow = gros ? "filter:drop-shadow(0 0 10px rgba(243,182,31,.65)) drop-shadow(0 3px 6px rgba(12,9,16,.55))" : "";
+   return carte(c, `<div class="ph"><div class="tk" style="${glow}"><div class="top ${promo(c)?"":"solo"} ${t}"><b class="num">${val(c)}</b><span class="u">pts</span></div>${promo(c)?`<div class="stub">au lieu de <s>${c.avant}</s></div>`:""}</div></div>`);
+ },
+};
+
+const SECTIONS = [
+  ["v0","AVANT","Ce qu'il y a en prod (capture)","Un seul bloc orange, « au lieu de » minuscule et pâle en dessous, qui déborde loin sur la voisine."],
+  ["v1","1","Rangé (déjà commité)","Prix compact + pastille sombre séparée pour l'ancien prix. Sûr, mais c'est la même étiquette retouchée."],
+  ["v2","2","Le ticket","Le prix du jour en haut, l'ancien prix sur un talon détachable (pointillés + encoches). Univers vidéoclub."],
+  ["v3","3","Le delta","On n'affiche plus l'ancien prix mais le gain : ▲ +4. Plus court, idéal sur affiche étroite."],
+  ["v4","4","Niveau de promo","Pas de promo = pastille sombre discrète ; petite promo = orange ; grosse promo (×1,75+) = jaune avec halo."],
+  ["v5","5","Dans l'affiche","Plus rien ne déborde : bandeau en bas de l'affiche, prix à gauche, ancien prix à droite."],
+  ["v6","★","Recommandé : ticket + niveau de promo","Le ticket donne l'identité, la couleur donne la hiérarchie : les vraies bonnes affaires ressortent de la rangée."],
+];
+
+document.getElementById("out").innerHTML = SECTIONS.map(([k,n,titre,pitch]) =>
+  `<section class="${k}"><div class="tag ${n==="★"?"reco":""}"><b>${n}</b><h2>${titre}</h2></div><p class="pitch">${pitch}</p><div class="row">${CAS.map(V[k]).join("")}</div></section>`
+).join("");
+
+const bd = document.getElementById("bd"), bm = document.getElementById("bm");
+bd.onclick = () => { document.body.classList.remove("mobile"); bd.classList.add("on"); bm.classList.remove("on"); };
+bm.onclick = () => { document.body.classList.add("mobile"); bm.classList.add("on"); bd.classList.remove("on"); };
+if (location.hash === "#mobile") bm.click();
+</script>
+</body>
+</html>

@@ -35,20 +35,20 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
   // Les rangées de « Pour ce soir » ne répètent pas ce que la vedette, les affaires et les bandes montrent déjà.
   const montres = useMemo(() => new Set(jeu?.montres ?? []), [jeu]);
   const rowsLibres = useMemo(() => rows.map((r) => ({ ...r, films: r.films.filter((f) => !montres.has(f.filmId)) })).filter((r) => r.films.length >= 2), [rows, montres]);
-  const enOffre = (d: Disc): Offre => ({ filmId: d.filmId, titre: d.title, base: 0, points: 0, promos: [], posterPath: d.posterPath ?? null, backdropPath: d.backdropPath ?? null, accent: d.accent, formats: formatsDe(d), depuis: null });
+  const enOffre = (d: Disc): Offre => ({ filmId: d.filmId, titre: d.title, base: 0, points: 0, promos: [], posterPath: d.posterPath ?? null, backdropPath: d.backdropPath ?? null, logoPath: d.logoPath ?? null, accent: d.accent, formats: formatsDe(d), depuis: null });
   const vedette = useMemo<VedetteDonnees | null>(() => {
     const o = jeu?.vedette;
     if (o) {
       const depuis = o.depuis ?? 0, duree = depuis >= 365 ? `${Math.floor(depuis / 365)} an${depuis >= 730 ? "s" : ""}` : `${Math.max(1, Math.floor(depuis / 30))} mois`;
       return {
-        filmId: o.filmId, titre: o.titre, posterPath: o.posterPath, backdropPath: o.backdropPath, accent: o.accent, points: o.points, avant: o.base < o.points ? o.base : undefined,
+        filmId: o.filmId, titre: o.titre, posterPath: o.posterPath, backdropPath: o.backdropPath, logoPath: o.logoPath, accent: o.accent, points: o.points, avant: o.base < o.points ? o.base : undefined,
         kicker: `${o.promos[0] ?? "Ton film de ce soir"}${o.formats.includes("4K UHD") ? " · 4K" : ""}`,
         texte: o.depuis !== null && depuis >= 45 ? `Dans ta pile depuis ${duree}.` : "Pas encore vu sur disque.", apres: jeu.points + o.points,
       };
     }
     if (!h) return null;
     const v = jeu?.valeurs[h.disc.filmId];
-    return { filmId: h.disc.filmId, titre: h.disc.title, posterPath: h.disc.posterPath ?? null, backdropPath: h.disc.backdropPath ?? null, accent: h.disc.accent, points: v, kicker: `Pour toi ce soir · ${formatsDe(h.disc).join(" et ")}`, texte: h.line, apres: v !== undefined && jeu ? jeu.points + v : undefined };
+    return { filmId: h.disc.filmId, titre: h.disc.title, posterPath: h.disc.posterPath ?? null, backdropPath: h.disc.backdropPath ?? null, logoPath: h.disc.logoPath ?? null, accent: h.disc.accent, points: v, kicker: `Pour toi ce soir · ${formatsDe(h.disc).join(" et ")}`, texte: h.line, apres: v !== undefined && jeu ? jeu.points + v : undefined };
   }, [jeu, h]);
 
   // Catégories à parcourir : genres présents dans la collection (au moins 2 films) et formats.
@@ -131,7 +131,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
         </>
       ) : (
         <div className={`transition-opacity duration-300 ${h ? "opacity-100" : "opacity-0"}`}>
-          <div role="group" aria-label="Catégories" className="defile mt-3.5 flex gap-2 overflow-x-auto px-5 lg:px-0">
+          <div role="group" aria-label="Catégories" className="defile mt-3.5 flex gap-2 overflow-x-auto overflow-y-hidden px-5 lg:px-0">
             <button aria-pressed={cat === null} onClick={() => setCat(null)}
               className={`flex min-h-11 flex-none items-center gap-1.5 rounded-full border-2 px-4 text-[15px] font-semibold ${cat === null ? "border-jaune bg-jaune text-encre" : "border-trait bg-transparent text-white"}`}>
               <span aria-hidden>★</span>Aujourd'hui
@@ -184,7 +184,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
               <Fragment key={row.title}>
               <section className="flex flex-col">
                 <h3 className="mx-5 mb-0 mt-3 text-[17px] font-bold leading-tight lg:mx-0 lg:text-[22px]">{row.title}</h3>
-                <div className="defile flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:px-0 lg:pr-5">
+                <div className="defile defile-large flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 -mt-5 pb-1 pt-11 lg:-mt-6 lg:px-0 lg:pt-12">
                   {row.films.map((t) => {
                     const o = enOffre(t), promo = jeu?.offres[t.filmId];
                     return <Tuile key={t.filmId} o={o} forme="w" ton={promo ? "fond" : "neutre"} format sansPrix={!jeu} plus={!promo} pts={promo ? promo.points : jeu?.valeurs[t.filmId]} avant={promo?.base} className="w-[200px] flex-none lg:w-[232px]" />;

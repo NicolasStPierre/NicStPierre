@@ -89,6 +89,15 @@ html { overflow-x: clip; }
 .defile::-webkit-scrollbar {
   display: none;
 }
+/* Bureau : la rangée défile jusqu'au bord de l'écran, pas jusqu'au bord du contenu — sinon les étiquettes de points
+   (qui dépassent des affiches) sont tranchées net à la limite de la colonne. 1184px = largeur utile (1280 − 2×48). */
+@media (min-width: 1024px) {
+  .defile-large {
+    --bleed: max(48px, calc((100vw - 1184px) / 2));
+    margin-right: calc(-1 * var(--bleed));
+    padding-right: var(--bleed);
+  }
+}
 
 /* Les meilleures affaires : un grand format et des petits, toujours de même hauteur */
 .bento-4 { grid-template-columns: 159fr 181fr; grid-template-areas: "a b" "a c" "d d"; }
