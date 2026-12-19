@@ -7,7 +7,7 @@ import { IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { NiveauAtteint } from "@/components/NiveauAtteint";
-import { AutresPromos, Bande, BandeAffiche, MeilleuresAffaires, Prix, PucesPromos, Tuile, Vedette, type VedetteDonnees } from "@/components/Promos";
+import { AutresPromos, Bande, ModePromoAccueil, BandeAffiche, MeilleuresAffaires, Prix, PucesPromos, Tuile, Vedette, type VedetteDonnees } from "@/components/Promos";
 import type { Jeu, Offre } from "@/lib/jeu";
 import type { FilmAffiche } from "@/lib/salle";
 import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
@@ -162,6 +162,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
           ) : (
           <>
           {jeu && <NiveauAtteint niveau={jeu.niveau} />}
+          {jeu?.modePromo && <ModePromoAccueil s={jeu.modePromo} />}
           {vedette && <Vedette v={vedette} />}
           {jeu && <MeilleuresAffaires films={jeu.meilleures} />}
           {jeu?.promos.map((p, i) => <Bande key={p.special.id} p={p} index={i} jeu={jeu} affiche={affiche} />)}

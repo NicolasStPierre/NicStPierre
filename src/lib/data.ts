@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { toDisc, toFeedPost, toSerie, toSettings, toWish, type DiscRow, type SerieRow, type FeedRow, type WishRow } from "./mappers";
 import { estInvite, pourInvite, serieInvite } from "./profil";
@@ -14,7 +15,7 @@ const FILM = "films(*, letterboxd_entries(rating, watched_on, rewatch))";
 // Un disque a un film principal (film_id) et, pour une compilation, d'autres films (disc_films) : on précise la relation à suivre.
 const DISC = `*, films!discs_film_id_fkey(*, letterboxd_entries(rating, watched_on, rewatch)), disc_films(position, films(*, letterboxd_entries(rating, watched_on, rewatch)))`;
 
-export async function getDiscs(): Promise<Disc[]> {
+export const getDiscs = cache(async (): Promise<Disc[]> => {
   if (await estInvite()) {
     // Profil invité : lecture avec la clé service role, mais seulement le catalogue, nettoyé de toute donnée personnelle.
     const { data, error } = await supabaseAdmin().from("discs").select(DISC).order("purchased_on", { ascending: false });
@@ -25,7 +26,7 @@ export async function getDiscs(): Promise<Disc[]> {
   const { data, error } = await sb.from("discs").select(DISC).order("purchased_on", { ascending: false });
   if (error) throw new Error(`discs: ${error.message}`);
   return (data as unknown as DiscRow[]).map(toDisc);
-}
+});
 
 export async function getDisc(id: string): Promise<Disc | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
