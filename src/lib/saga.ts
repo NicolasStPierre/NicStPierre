@@ -87,7 +87,15 @@ export async function getMarathons(tuiles: Disc[], entrees: Entree[], now = new 
     const avant = parSaga.get(id)!.filter((p) => p.sortie && p.sortie <= b.fin);
     maison.push({ sagaId: id, nom: nomSaga(avant.map((x) => x.titre)), debut: b.debut < SPECIAUX_DEPUIS ? SPECIAUX_DEPUIS : b.debut, fin: b.fin, avant: avant.map((x) => ({ tmdbId: x.tmdbId, titre: x.titre, posterPath: x.posterPath })) });
   }
-  return [...cinemaTires, ...maison];
+  // une seule promo marathon à la fois : le marathon au cinéma passe d'abord, puis les autres ; un jour déjà pris ne l'est plus pour un autre
+  const pris: [string, string][] = [];
+  const unSeul: Marathon[] = [];
+  for (const m of [...cinemaTires, ...maison].sort((x, y) => Number(!!y.cinema) - Number(!!x.cinema) || x.debut.localeCompare(y.debut))) {
+    let restes: [string, string][] = [[m.debut, m.fin]];
+    for (const [pd, pf] of pris) restes = restes.flatMap(([d, f]): [string, string][] => (pf < d || pd > f ? [[d, f]] : [...(d < pd ? [[d, ajouter(pd, -1)] as [string, string]] : []), ...(f > pf ? [[ajouter(pf, 1), f] as [string, string]] : [])]));
+    for (const [d, f] of restes) { unSeul.push({ ...m, debut: d, fin: f }); pris.push([d, f]); }
+  }
+  return unSeul;
 }
 
 /** Le jeu complet, comme le montrent les pages : points, cinéma et marathons compris. */
