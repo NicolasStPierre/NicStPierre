@@ -19,15 +19,21 @@ const nbJours = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z
 /* ——— L'étiquette de points : par-dessus l'image, en haut à droite, sans la cacher ——— */
 export type Ton = "fond" | "bande" | "neutre";
 const TON: Record<Ton, string> = { fond: "bg-orange text-encre", bande: "bg-encre text-white", neutre: "bg-neutre text-white" };
+/** À partir de ce rapport (points / ancien prix), la promo est « grosse » : étiquette jaune avec halo. */
+const SEUIL_GROSSE_PROMO = 1.75;
 
 export function Prix({ pts, avant, plus, ton, grand, etroit, affiche, dedans }: { pts: number; avant?: number; plus?: boolean; ton: Ton; grand?: boolean; etroit?: boolean; affiche?: boolean; dedans?: boolean }) {
   const place = dedans ? "right-1.5 top-1.5" : `right-[-10px] lg:right-[-12px] ${affiche ? "top-[-16px] lg:top-[-18px]" : "top-[-10px] lg:top-[-12px]"}`;
   const promo = avant !== undefined && avant < pts;
+  const gros = promo && pts / avant >= SEUIL_GROSSE_PROMO;
+  /* Sur fond d'image (ton « fond ») la couleur dit l'intérêt de la promo : sombre sans promo, orange si petite, jaune + halo si grosse. */
+  const couleur = ton !== "fond" ? TON[ton] : gros ? "bg-jaune text-encre" : promo ? TON.fond : "bg-encre/90 text-white";
+  const halo = gros && ton === "fond" ? "shadow-[0_0_0_2px_#0c0910,0_0_18px_2px_rgba(243,182,31,.6)]" : "shadow-[0_3px_10px_rgba(12,9,16,.5)]";
   return (
     <span aria-label={`${plus ? "plus " : ""}${pts} points${promo ? ` au lieu de ${avant}` : ""}`}
       className={`pointer-events-none absolute z-10 flex flex-col items-end gap-[3px] ${place}`}>
       {/* Le prix : un seul bloc compact, le chiffre en grand, « pts » posé sur sa ligne de base */}
-      <span aria-hidden className={`flex items-baseline gap-[3px] rounded-[10px] leading-none shadow-[0_3px_10px_rgba(12,9,16,.5)] lg:rounded-xl ${grand ? "px-2.5 pb-1.5 pt-1.5 lg:px-3.5 lg:pb-2 lg:pt-2" : "px-2 pb-[5px] pt-1.5 lg:px-2.5 lg:pb-1.5 lg:pt-2"} ${TON[ton]}`}>
+      <span aria-hidden className={`flex items-baseline gap-[3px] rounded-[10px] leading-none lg:rounded-xl ${grand ? "px-2.5 pb-1.5 pt-1.5 lg:px-3.5 lg:pb-2 lg:pt-2" : "px-2 pb-[5px] pt-1.5 lg:px-2.5 lg:pb-1.5 lg:pt-2"} ${halo} ${couleur}`}>
         <b className={`font-display font-normal leading-[.9] ${grand ? "text-[32px] lg:text-[46px]" : "text-[22px] lg:text-[30px]"}`}>{plus ? "+" : ""}{pts}</b>
         <span className={`font-extrabold uppercase tracking-wide ${grand ? "text-xs lg:text-[15px]" : "text-[10px] lg:text-xs"}`}>pts</span>
       </span>
