@@ -107,7 +107,7 @@ const disposition = (s: Special): Disposition => {
   if (s.effets.some((e) => e.t === "anniv" || (e.t === "filtre" && ["oublie", "decouverte", "recent", "annee"].includes(e.c)))) return "etagere";
   return "selection";
 };
-const NB: Record<Disposition, number> = { selection: 4, etagere: 6, double: 2, serie: 0, info: 0, affiche: 0, saga: 0 };
+const NB: Record<Disposition, number> = { selection: 10, etagere: 14, double: 2, serie: 0, info: 0, affiche: 0, saga: 0 };
 /** Les promos d'un seul film (film du jour, jackpot…) n'ont pas de bande : ce film est mis en avant plus haut, avec l'étiquette de la promo. */
 const filmSeul = (s: Special) => s.effets.every((e) => e.t === "film");
 const PREFEREE: Record<Special["portee"], Teinte> = { evenement: "O", jour: "Y", "3j": "B", "2s": "B", mois: "O" };
@@ -156,10 +156,15 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
     for (const x of v.touches.filter(libre)) { if (v.montres.length >= v.min) break; prendre(v, x); }
     for (const x of v.touches.filter(empruntable)) { if (v.montres.length >= v.min) break; prendre(v, x); }
   }
-  // 3. Ensuite, chaque promo complète sa bande avec des films encore libres
-  for (const v of prevues.values()) {
-    if (v.montres.length < v.min) continue;
-    for (const x of v.touches.filter(libre)) { if (v.montres.length >= v.nb) break; prendre(v, x); }
+  // 3. Ensuite, chaque promo complète sa bande avec des films encore libres, un à la fois chacune pour que les premières ne vident pas tout
+  const actives = [...prevues.values()].filter((v) => v.montres.length >= v.min);
+  for (let encore = true; encore;) {
+    encore = false;
+    for (const v of actives) {
+      if (v.montres.length >= v.nb) continue;
+      const x = v.touches.find(libre);
+      if (x) { prendre(v, x); encore = true; }
+    }
   }
   // 4. Les bandes, dans l'ordre des promos
   for (const s of c.sp(date)) {
@@ -357,6 +362,7 @@ export interface Jeu {
   montres: string[]; // tous les films déjà affichés (vedette, affaires, bandes) : « Pour ce soir » ne les répète pas
   offres: Record<string, Offre>; // films dont les points montent aujourd'hui, pour les étiquettes sur les cartes
   valeurs: Record<string, number>; // points du premier visionnement, par film
+  autres: Special[]; // les promos en vigueur qui n'ont pas de bande (aucun film à montrer) : elles sont quand même annoncées
   speciaux: Special[]; // les promos en vigueur aujourd'hui, des événements au spécial du jour (toujours au moins une)
   demain: Special[]; // les promos qui commencent demain
   cinema: { points: number; base: number; raisons: string[]; special: Special | null }; // ce que vaut un film vu au cinéma aujourd'hui
@@ -432,6 +438,7 @@ export function jeu(films: Disc[], entrees: Entree[] = [], now = new Date(), mar
   return {
     points, visionnements: g.filter((x) => x.filmId && !x.salle).length, cinema: { ...appliquerSalle(c.sp(auj)), base: PTS_CINEMA, special: cinemaDe(c.sp(auj)) ?? null }, perdu, semaine: tout.filter((x) => x.date > depuis).reduce((a, x) => a + x.points, 0),
     niveau: niveau(points), recents: tout.slice(0, 6), aujourdhui: auj, vedette, meilleures: meilleures.filter((o) => !pris.has(o.filmId)), promos, montres: [...montres], offres, valeurs: Object.fromEntries(c.val),
+    autres: c.sp(auj).filter((x) => !filmSeul(x) && !promos.some((p) => p.special.id === x.id) && !x.effets.some((e) => e.t === "serie")),
     speciaux: c.sp(auj), demain: c.sp(dem).filter((s) => s.debut === dem), // seulement ce qui commence demain
   };
 }

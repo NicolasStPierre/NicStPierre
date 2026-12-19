@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Backdrop, Poster } from "@/components/Poster";
 import type { EtapeSaga, Jeu, Offre, Promo, Teinte } from "@/lib/jeu";
+import { accroche, type Special } from "@/lib/speciaux";
 import type { FilmAffiche } from "@/lib/salle";
 
 const TMDB = "https://image.tmdb.org/t/p";
 const FOND: Record<Teinte, string> = { O: "bg-orange", Y: "bg-jaune", B: "bg-bleu" };
+const PREFEREE_TEINTE: Record<Special["portee"], Teinte> = { evenement: "O", jour: "Y", "3j": "B", "2s": "B", mois: "O" };
 const mois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const jours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const dateCourte = (iso: string) => `${Number(iso.slice(8))} ${mois[Number(iso.slice(5, 7)) - 1]}`;
@@ -308,31 +310,34 @@ function Corps({ p, variante, jeu, affiche }: { p: Promo; variante: number; jeu:
   }
   if (p.disposition === "etagere" && f.length) {
     return (
-      <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
-        {f.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[112px] flex-none lg:w-auto" />)}
+      <div className="@container">
+        <div className="defile -mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-5">
+          {f.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[112px] flex-none lg:w-[calc((100cqw-70px)/6)]" />)}
+        </div>
       </div>
     );
   }
   if (p.disposition === "selection" && f.length) {
     const [grand, ...autres] = f;
     const n = autres.length;
-    const cols = n === 0 ? "1fr" : variante === 0 ? `2.667fr repeat(${n},1fr)` : `repeat(${n},1fr) 2.667fr`;
-    const style = { "--cols": cols } as CSSProperties;
     const first = (cls: string): ReactNode => <Tuile o={grand} forme="w" ton="bande" grand format etiquette="Le plus payant" className={cls} />;
-    if (variante === 0) {
-      return (
-        <div style={style} className="mt-4 flex flex-col pt-6 lg:grid lg:[grid-template-columns:var(--cols)] lg:items-stretch lg:gap-3.5 lg:pt-5">
-          {first(n === 0 ? "lg:max-w-[640px]" : "")}
-          {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-7 lg:contents">
-            {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[122px] flex-none lg:w-auto" />)}
-          </div>}
-        </div>
-      );
-    }
+    // grand format à gauche, puis les affiches qui défilent : le grand fait 40 % de la largeur, une affiche 15 % (même hauteur que le grand format)
+    const LG = "lg:w-[15cqw]";
     return (
-      <div style={style} className="defile -mx-5 mt-4 flex items-start gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:grid lg:[grid-template-columns:var(--cols)] lg:items-stretch lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pt-5">
-        {first(`w-[252px] flex-none lg:w-auto lg:order-last ${n === 0 ? "lg:max-w-[640px]" : ""}`)}
-        {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className="w-[95px] flex-none lg:w-auto" />)}
+      <div className="@container">
+        {variante === 0 ? (
+          <div className="mt-4 flex flex-col pt-6 lg:flex-row lg:items-start lg:gap-3.5 lg:overflow-x-auto lg:pt-5 defile">
+            {first("lg:w-[40cqw] lg:flex-none")}
+            {n > 0 && <div className="defile -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-7 lg:contents">
+              {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className={`w-[122px] flex-none ${LG}`} />)}
+            </div>}
+          </div>
+        ) : (
+          <div className="defile -mx-5 mt-4 flex items-start gap-2.5 overflow-x-auto px-5 pb-1 pt-6 lg:mx-0 lg:gap-3.5 lg:px-0 lg:pt-5">
+            {first("w-[252px] flex-none lg:w-[40cqw]")}
+            {autres.map((x) => <Tuile key={x.filmId} o={x} forme="p" ton="bande" format className={`w-[95px] flex-none ${LG}`} />)}
+          </div>
+        )}
       </div>
     );
   }
@@ -382,7 +387,7 @@ function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; e
 }
 
 /** Les puces de promo, en haut de l'accueil : chacune mène à sa bande. */
-export function PucesPromos({ promos }: { promos: Promo[] }) {
+export function PucesPromos({ promos, autres = [] }: { promos: Promo[]; autres?: Special[] }) {
   return (
     <>
       {promos.map((p, i) => (
@@ -391,6 +396,32 @@ export function PucesPromos({ promos }: { promos: Promo[] }) {
           <b className="rounded-full bg-encre px-[7px] py-px text-xs font-bold text-white">{p.accroche.replace(/ pts| points/, "").replace("Jusqu'à ", "")}</b>
         </a>
       ))}
+      {autres.length > 0 && (
+        <a href="#autres-promos" className="flex min-h-11 flex-none items-center gap-[7px] rounded-full border-2 border-trait px-4 text-[15px] font-semibold text-white">
+          {autres.length === 1 ? autres[0].court : `${autres.length} autres promos`}
+        </a>
+      )}
     </>
+  );
+}
+
+/** Les promos qui n'ont aucun film à montrer (un bonus sur tout, un jour de grâce…) : une carte chacune, pour qu'aucune ne passe inaperçue. */
+export function AutresPromos({ promos }: { promos: Special[] }) {
+  if (!promos.length) return null;
+  return (
+    <section id="autres-promos" aria-label="Autres promos du jour" className="mx-5 mt-[34px] scroll-mt-3 lg:mx-0 lg:mt-12">
+      <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">Aussi aujourd'hui</h2>
+      <ul className="m-0 mt-3 grid list-none gap-2.5 p-0 lg:grid-cols-2 lg:gap-3.5">
+        {promos.map((s) => (
+          <li key={s.id} className="flex items-center gap-3.5 rounded-[22px] bg-carte p-3.5 lg:gap-5 lg:p-5">
+            <span className={`flex min-h-14 min-w-[84px] flex-none items-center justify-center rounded-2xl px-3 text-center font-display text-[26px] uppercase leading-none text-encre lg:min-w-[120px] lg:text-[34px] ${FOND[PREFEREE_TEINTE[s.portee]]}`}>{accroche(s)}</span>
+            <div className="min-w-0">
+              <b className="block text-[17px] font-bold leading-tight lg:text-xl">{s.titre}</b>
+              <p className="m-0 mt-1 text-[15px] leading-snug text-doux">{s.desc}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

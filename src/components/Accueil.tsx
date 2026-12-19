@@ -7,7 +7,7 @@ import { IconSearch, IconShuffle } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Footer } from "@/components/Footer";
 import { NiveauAtteint } from "@/components/NiveauAtteint";
-import { Bande, BandeAffiche, MeilleuresAffaires, Prix, PucesPromos, Tuile, Vedette, type VedetteDonnees } from "@/components/Promos";
+import { AutresPromos, Bande, BandeAffiche, MeilleuresAffaires, Prix, PucesPromos, Tuile, Vedette, type VedetteDonnees } from "@/components/Promos";
 import type { Jeu, Offre } from "@/lib/jeu";
 import type { FilmAffiche } from "@/lib/salle";
 import { GENRES, buildRows, formatsDe, heroes, lien, parFilm, serieEnTuile } from "@/lib/suggest";
@@ -136,7 +136,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
               className={`flex min-h-11 flex-none items-center gap-1.5 rounded-full border-2 px-4 text-[15px] font-semibold ${cat === null ? "border-jaune bg-jaune text-encre" : "border-trait bg-transparent text-white"}`}>
               <span aria-hidden>★</span>Aujourd'hui
             </button>
-            {cat === null && jeu && <PucesPromos promos={jeu.promos} />}
+            {cat === null && jeu && <PucesPromos promos={jeu.promos} autres={jeu.autres} />}
             {categories.map((c) => {
               const on = cat === c;
               return (
@@ -166,6 +166,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
           {jeu && <MeilleuresAffaires films={jeu.meilleures} />}
           {jeu?.promos.map((p, i) => <Bande key={p.special.id} p={p} index={i} jeu={jeu} affiche={affiche} />)}
           {jeu && !jeu.promos.some((p) => p.disposition === "affiche") && <BandeAffiche films={affiche} jeu={jeu} />}
+          {jeu && <AutresPromos promos={jeu.autres} />}
 
           <div className="mx-5 mt-[34px] flex items-start justify-between gap-3 lg:mx-0 lg:mt-12">
             <div>
