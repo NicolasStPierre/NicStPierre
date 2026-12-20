@@ -65,8 +65,13 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
   }, [films, cat]);
 
   const term = norm(q.trim());
-  const resultsSeries = term ? series.filter((x) => norm(`${x.title} ${x.creator}`).includes(term)) : [];
-  const results = term ? films.filter((d) => !d.serieId).filter((d) => norm(`${d.title} ${d.director}`).includes(term)) : [];
+  // La recherche porte sur le titre, le réalisateur, le genre, l'année et le format ; chaque mot doit se retrouver quelque part (« action cruise », « 4k 1999 »).
+  const mots = term.split(/\s+/).filter(Boolean);
+  const touche = (champs: string, titre: string) => (mots.every((m) => norm(champs).includes(m)) ? (mots.every((m) => norm(titre).includes(m)) ? 2 : 1) : 0);
+  const genresDe = (g: string[]) => g.flatMap((x) => [x, GENRES[x] ?? x]).join(" ");
+  const classer = <T,>(l: [T, number][]) => l.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([x]) => x); // le titre d'abord, le reste ensuite (l'ordre d'origine est gardé)
+  const resultsSeries = term ? classer(series.map((x) => [x, touche(`${x.title} ${x.creator} ${genresDe(x.genres)} Série`, `${x.title} ${x.creator}`)] as [typeof x, number])) : [];
+  const results = term ? classer(films.filter((d) => !d.serieId).map((d) => [d, touche(`${d.title} ${d.director} ${genresDe(d.genres)} ${d.year || ""} ${formatsDe(d).join(" ")}`, `${d.title} ${d.director}`)] as [Disc, number])) : [];
 
   return (
     <>
@@ -84,7 +89,7 @@ export function Accueil({ discs, series = [], semaines, invite = false, jeu = nu
         <span className="absolute left-4 top-[14px]"><IconSearch /></span>
         <input
           type="text" value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Un titre, un réalisateur" aria-label="Chercher dans la collection"
+          placeholder="Un titre, un réalisateur, un genre" aria-label="Chercher dans la collection"
           className="h-[50px] w-full lg:max-w-[520px] rounded-2xl border-2 border-trait bg-carte pr-4 pl-12 text-[17px] text-white"
         />
       </div>

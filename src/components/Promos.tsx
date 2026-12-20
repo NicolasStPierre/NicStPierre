@@ -324,6 +324,9 @@ export function Bande({ p, index, jeu, affiche = [] }: { p: Promo; index: number
         </div>
         <Pourquoi texte={p.pourquoi} />
         <Corps p={p} variante={variante} jeu={jeu} affiche={affiche} />
+        {(p.total ?? 0) > p.films.length && (
+          <Link href={lienPromo(s.id)} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-[15px] font-bold text-white">Voir les {p.total} films de la promo</Link>
+        )}
       </div>
     </section>
   );
@@ -436,7 +439,7 @@ function EtapeAffiche({ e }: { e: EtapeSaga }) {
   );
 }
 
-function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; etapes: EtapeSaga[] }) {
+export function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; etapes: EtapeSaga[] }) {
   const aVoir = etapes.filter((e) => !e.fait), reste = aVoir.length;
   const total = aVoir.reduce((t, e) => t + e.points, 0) + cagnotte;
   return (
@@ -458,14 +461,16 @@ function CorpsSaga({ nom, cagnotte, etapes }: { nom: string; cagnotte: number; e
 }
 
 /** Les puces de promo, en haut de l'accueil : chacune mène à sa bande. */
+export const lienPromo = (id: string) => `/promo/${encodeURIComponent(id)}`;
+
 export function PucesPromos({ promos, autres = [] }: { promos: Promo[]; autres?: Special[] }) {
   return (
     <>
       {promos.map((p, i) => (
-        <a key={p.special.id} href={`#promo-${i}`} className={`flex min-h-11 flex-none items-center gap-[7px] rounded-full border-2 border-transparent px-4 text-[15px] font-semibold text-encre ${FOND[p.teinte]}`}>
+        <Link key={p.special.id} href={lienPromo(p.special.id)} className={`flex min-h-11 flex-none items-center gap-[7px] rounded-full border-2 border-transparent px-4 text-[15px] font-semibold text-encre ${FOND[p.teinte]}`}>
           {p.special.titre.length > 22 ? p.special.court : p.special.titre}
           <b className="rounded-full bg-encre px-[7px] py-px text-xs font-bold text-white">{p.accroche.replace(/ pts| points/, "").replace("Jusqu'à ", "")}</b>
-        </a>
+        </Link>
       ))}
       {autres.length > 0 && (
         <a href="#autres-promos" className="flex min-h-11 flex-none items-center gap-[7px] rounded-full border-2 border-trait px-4 text-[15px] font-semibold text-white">
@@ -484,13 +489,13 @@ export function AutresPromos({ promos }: { promos: Special[] }) {
       <h2 className="m-0 text-[22px] font-bold lg:font-display lg:text-[40px] lg:font-normal lg:uppercase">Aussi aujourd'hui</h2>
       <ul className="m-0 mt-3 grid list-none gap-2.5 p-0 lg:grid-cols-2 lg:gap-3.5">
         {promos.map((s) => (
-          <li key={s.id} className="flex items-center gap-3.5 rounded-[22px] bg-carte p-3.5 lg:gap-5 lg:p-5">
+          <li key={s.id}><Link href={lienPromo(s.id)} className="flex items-center gap-3.5 rounded-[22px] bg-carte p-3.5 lg:gap-5 lg:p-5">
             <span className={`flex min-h-14 min-w-[84px] flex-none items-center justify-center rounded-2xl px-3 text-center font-display text-[26px] uppercase leading-none text-encre lg:min-w-[120px] lg:text-[34px] ${FOND[PREFEREE_TEINTE[s.portee]]}`}>{accroche(s)}</span>
             <div className="min-w-0">
               <b className="block text-[17px] font-bold leading-tight lg:text-xl">{s.titre}</b>
               <p className="m-0 mt-1 text-[15px] leading-snug text-doux">{s.desc}</p>
             </div>
-          </li>
+          </Link></li>
         ))}
       </ul>
     </section>

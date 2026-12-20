@@ -79,7 +79,7 @@ export type Disposition = "selection" | "etagere" | "double" | "serie" | "info" 
 export type Teinte = "O" | "Y" | "B";
 export interface JourSerie { date: string; etat: "ok" | "aujourdhui" | "rate" | "attente" }
 export interface Promo {
-  special: Special; accroche: string; films: Offre[]; restant: number;
+  special: Special; accroche: string; films: Offre[]; total?: number; restant: number; // total : tous les films que touche la promo (films : ceux qu'on montre)
   disposition: Disposition; teinte: Teinte; pourquoi: string;
   bonus?: number; // double, série : bonus de la promo
   jours?: JourSerie[]; // série
@@ -117,17 +117,29 @@ export const multDe = (s: Special) => { const m = s.effets.find((e) => e.t === "
 const PREFEREE: Record<Special["portee"], Teinte> = { evenement: "O", jour: "Y", "3j": "B", "2s": "B", mois: "O" };
 const TEINTES: Teinte[] = ["O", "Y", "B"];
 
+/** Un film dans une promo. Le prix affiché est ce que le film vaut vraiment aujourd'hui, toutes les promos du jour cumulées (comme sur sa fiche) ;
+ *  `seul` : l'apport de cette promo seule, pour savoir si le film en fait partie. */
+function offreDePromo(d: Disc, premier: boolean, s: Special, c: Contexte, date: string): Offre {
+  const o = optionsDe(d, date, premier, c);
+  const sans = appliquer(d, o, []).points, seule = appliquer(d, o, [s]).points, tout = appliquer(d, o, c.sp(date));
+  return { ...fabriquer(d, sans, tout.points, tout.raisons, date, s), seul: seule };
+}
+
+/** Tous les films de ta collection que touche une promo, du plus payant au moins payant : la page de la promo (la bande de l'accueil n'en montre que quelques-uns). */
+export function filmsDePromo(films: Disc[], c: Contexte, date: string, s: Special): Offre[] {
+  const tuiles = films.filter((d) => !d.serieId && !vuRecemment(d, date));
+  const nouveaux = tuiles.filter(pasVuSurDisque), revus = tuiles.filter(surDisque);
+  const candidats = [...nouveaux.map((d) => offreDePromo(d, true, s, c, date)), ...(s.effets.some((e) => e.t === "revoyure") ? revus.map((d) => offreDePromo(d, false, s, c, date)) : [])];
+  const touches = candidats.filter((x) => (x.seul ?? x.points) > x.base).sort((a, b) => (b.seul ?? b.points) - (a.seul ?? a.points) || b.base - a.base);
+  // un bonus de journée (seuil, grâce…) ne vise pas un film en particulier : tous les films pas encore vus sont bons pour l'atteindre
+  return touches.length ? touches : disposition(s) === "double" ? nouveaux.map((d) => offreDePromo(d, true, s, c, date)).sort((a, b) => b.base - a.base) : [];
+}
+
 /** Les promos du jour, une bande par promo, sans film en double : la vedette et les meilleures affaires d'abord, puis chaque bande avec ce qui reste. */
 function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string>, jourVus: Set<string>, empruntables: Set<string> = new Set(), pris: Set<string> = new Set()): Promo[] {
   const tuiles = films.filter((d) => !d.serieId && !vuRecemment(d, date));
   const nouveaux = tuiles.filter(pasVuSurDisque), revus = tuiles.filter(surDisque);
-  const offre = (d: Disc, premier: boolean, s: Special): Offre => {
-    const o = optionsDe(d, date, premier, c);
-    // Le prix affiché est ce que le film vaut vraiment aujourd'hui, toutes les promos du jour cumulées (comme sur sa fiche) ;
-    // `seul` : l'apport de cette promo seule, pour savoir si le film en fait partie.
-    const sans = appliquer(d, o, []).points, seule = appliquer(d, o, [s]).points, tout = appliquer(d, o, c.sp(date));
-    return { ...fabriquer(d, sans, tout.points, tout.raisons, date, s), seul: seule };
-  };
+  const offre = (d: Disc, premier: boolean, s: Special) => offreDePromo(d, premier, s, c, date);
   const out: Promo[] = [];
   let precedente: Teinte | null = null;
   // la teinte suit la durée de la promo, sans jamais répéter celle de la bande d'avant
@@ -193,7 +205,7 @@ function promosDuJour(films: Disc[], c: Contexte, date: string, deja: Set<string
     }) : undefined;
     if (jours?.some((j) => j.etat === "rate")) continue; // un jour manqué : la série ne peut plus être complétée, on ne la montre plus
     out.push({
-      special: s, accroche: accroche(s), films: montres, restant: ecart(s.fin, date), disposition: dispo, teinte,
+      special: s, accroche: accroche(s), films: montres, total: v.touches.length, restant: ecart(s.fin, date), disposition: dispo, teinte,
       pourquoi: pourquoi(s, dispo === "double" ? montres.length : v.touches.length), bonus: sg && (sg.t === "seuil" || sg.t === "serie") ? sg.bonus : undefined, jours,
     });
   }

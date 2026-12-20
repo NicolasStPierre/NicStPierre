@@ -9,7 +9,7 @@ import type { ModePromo } from "@/lib/promo";
 import { TABS } from "./TabBar";
 
 /** Pages qui profitent de toute la largeur sur ordinateur ; les autres restent en colonne centrée. */
-const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p.startsWith("/wishlist") || p.startsWith("/disque") || p.startsWith("/film") || p.startsWith("/serie") || p.startsWith("/cinema") || p.startsWith("/feed");
+const LARGE = (p: string) => p === "/" || p.startsWith("/stats") || p.startsWith("/wishlist") || p.startsWith("/disque") || p.startsWith("/film") || p.startsWith("/serie") || p.startsWith("/cinema") || p.startsWith("/feed") || p.startsWith("/promo");
 
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
