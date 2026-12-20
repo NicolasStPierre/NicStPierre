@@ -26,7 +26,13 @@ export function fenetreSalle(m: DatesTmdb, pays = "CA"): FenetreSalle | null {
   const liste = (m.release_dates?.results ?? []).find((r) => r.iso_3166_1 === pays)?.release_dates ?? [];
   const jour = (x: { release_date: string }) => x.release_date.slice(0, 10);
   const salle = liste.filter((x) => x.type >= 1 && x.type <= 3).map(jour).sort();
-  const debut = salle[0] ?? (m.release_date && /^\d{4}-\d{2}-\d{2}/.test(m.release_date) ? m.release_date.slice(0, 10) : null);
+  // Sans date de salle au Canada, la date de sortie générale ne vaut « en salle » que si TMDB n'a rien de plus précis : un film qui sort
+  // seulement en ligne (spectacle d'humour sur une plateforme…) a une date de sortie, mais jamais d'affiche.
+  const tout = m.release_dates?.results ?? [];
+  const aucuneInfo = tout.length === 0;
+  const salleAilleurs = tout.some((r) => r.release_dates.some((x) => x.type >= 1 && x.type <= 3));
+  const sortie = liste.length === 0 && (aucuneInfo || salleAilleurs) ? m.release_date : null;
+  const debut = salle[0] ?? (sortie && /^\d{4}-\d{2}-\d{2}/.test(sortie) ? sortie.slice(0, 10) : null);
   if (!debut) return null;
   const apres = liste.filter((x) => x.type >= 4 && x.type <= 6).map(jour).filter((x) => x > debut).sort()[0];
   const plafond = ajouter(debut, JOURS_AFFICHE);
