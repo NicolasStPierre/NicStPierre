@@ -18,7 +18,7 @@ export function Progression({ jeu }: { jeu: Jeu }) {
         <div className="font-display text-[44px] uppercase leading-none">{niveau.nom}</div>
         <div className="flex items-baseline gap-2"><span className="font-display text-[64px] leading-none">{points}</span><span className="text-xl font-semibold">points</span></div>
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={barre(jeu)} className="h-3 overflow-hidden rounded-full bg-encre/25"><div className="h-full rounded-full bg-encre" style={{ width: `${barre(jeu)}%` }} /></div>
-        <div className="text-[15px] font-medium">{niveau.suivant === null ? "Niveau maximum." : `Encore ${niveau.suivant - points} pts pour devenir ${niveau.suivantNom}.`} {visionnements} visionnement{visionnements > 1 ? "s" : ""} sur disque.{jeu.perdu < 0 ? ` ${jeu.perdu} pts perdus ailleurs ce mois-ci.` : ""}</div>
+        <div className="text-[15px] font-medium">{niveau.suivant === null ? "Niveau maximum." : `Encore ${niveau.suivant - points} pts pour devenir ${niveau.suivantNom}.`} {visionnements} visionnement{visionnements > 1 ? "s" : ""} sur disque.{jeu.perdu < 0 ? ` ${jeu.perdu} pts perdus en revoyant ailleurs ce mois-ci.` : ""}</div>
       </div>
       <Link href="/niveaux" className="mx-5 lg:mx-0 mt-2.5 flex min-h-12 items-center justify-center rounded-full border-2 border-trait text-base font-semibold">Voir tous les niveaux</Link>
       <div className="mx-5 lg:mx-0 mt-2.5 rounded-3xl bg-carte p-5">
@@ -30,9 +30,11 @@ export function Progression({ jeu }: { jeu: Jeu }) {
           <li className="flex justify-between gap-3"><span>Un disque qui attendait depuis un an</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Un film vu au cinéma (rien à perdre)</span><b className="text-jaune">+5</b></li>
           <li className="flex justify-between gap-3"><span>Spéciaux du jour (promos, doubles, bonus)</span><b className="text-jaune">variable</b></li>
-          <li className="flex justify-between gap-3"><span>Un film regardé ailleurs que sur disque</span><b className="text-orange">−5</b></li>
+          <li className="flex justify-between gap-3"><span>Un film déjà vu, revu ailleurs que sur disque</span><b className="text-orange">−5</b></li>
+          <li className="flex justify-between gap-3"><span>Idem, si la dernière fois date de plus d'un an</span><b className="text-orange">−3</b></li>
+          <li className="flex justify-between gap-3"><span>Découvrir un film ailleurs (première écoute)</span><b className="text-jaune">0</b></li>
         </ul>
-        <div className="mt-2 text-[13px] leading-snug text-doux">Les films que tu as le plus intérêt à aimer, d'après tes notes Letterboxd, valent 10. Les autres descendent jusqu'à 3. Tout vient de ton journal Letterboxd. Une saison de série terminée vaut 1 point par heure. Un film vu avant l'achat du disque, ou pas dans ta collection, te coûte 5 pts, sauf au cinéma : une sortie en salle ne coûte jamais de points, et certains spéciaux la font monter à 25 ou 30. Seuls les 30 derniers jours comptent pour les pertes.</div>
+        <div className="mt-2 text-[13px] leading-snug text-doux">Les films que tu as le plus intérêt à aimer, d'après tes notes Letterboxd, valent 10. Les autres descendent jusqu'à 3. Tout vient de ton journal Letterboxd. Une saison de série terminée vaut 1 point par heure. Découvrir un film ne coûte jamais rien, où que tu le regardes. Revoir ailleurs que sur disque un film déjà vu te coûte 5 pts (3 si la dernière fois date de plus d'un an). Une sortie en salle ne coûte jamais de points, et certains spéciaux la font monter à 25 ou 30. Seuls les 30 derniers jours comptent pour les pertes.</div>
       </div>
       {recents.length > 0 && (
         <ul className="mx-5 lg:mx-0 m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">

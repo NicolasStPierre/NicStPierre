@@ -12,7 +12,9 @@ export const PTS_REVOYURE = 5; // une revoyure rapporte peu : on pousse d'abord 
 export const PTS_DISQUE_FRAIS = 5; // vu dans la semaine qui suit l'achat
 export const PTS_DISQUE_OUBLIE = 5; // un disque qui attendait depuis plus d'un an
 
-export const PTS_AILLEURS = -5; // un film regardé ailleurs que sur ton disque
+export const PTS_AILLEURS = -5; // un film déjà vu, revu ailleurs que sur ton disque (une première écoute ne coûte rien : découvrir est libre)
+export const PTS_AILLEURS_ANCIEN = -3; // même chose, mais la dernière fois remonte à plus d'un an
+export const JOURS_ANCIEN = 365;
 export const JOURS_PERTE = 30; // les pertes ne comptent que sur les 30 derniers jours : le passé ne te pénalise pas
 
 export { PTS_CINEMA };
@@ -445,12 +447,22 @@ export function gains(films: Disc[], c: Contexte = contexte(films), entrees: Ent
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Visionnements récents hors disque : film qu'on ne possède pas, ou vu avant l'achat du disque (streaming, cinéma, prêt…). Un jour de grâce les efface. */
+/** Revoyures récentes hors disque (streaming, prêt…) d'un film déjà vu : −5, ou −3 si la dernière fois remonte à plus d'un an.
+ *  Une première écoute ne coûte rien, où qu'elle ait lieu : on doit pouvoir découvrir des films. Le cinéma ne coûte jamais rien. Un jour de grâce efface les pertes. */
 export function pertes(films: Disc[], entrees: Entree[], now = new Date(), c: Contexte = contexte(films)): Gain[] {
   const depuis = new Date(now.getTime() - JOURS_PERTE * JOUR).toISOString().slice(0, 10);
-  return horsDisque(films, entrees)
-    .filter(({ e }) => e.date > depuis && !e.salle && !aGrace(c.sp(e.date))) // le cinéma ne coûte jamais de points
-    .map(({ e, possede }) => ({ filmId: e.filmId, titre: e.titre, date: e.date, points: PTS_AILLEURS, raisons: [possede ? "vu avant l'achat du disque" : "pas dans ta collection"], cle: `perte:${e.filmId}:${e.date}` }));
+  const dates = new Map<string, string[]>(); // toutes les fois où chaque film a été vu, où que ce soit
+  for (const e of entrees) dates.set(e.filmId, [...(dates.get(e.filmId) ?? []), e.date]);
+  const out: Gain[] = [];
+  for (const { e } of horsDisque(films, entrees)) {
+    if (e.date <= depuis || e.salle || aGrace(c.sp(e.date))) continue;
+    const avant = (dates.get(e.filmId) ?? []).filter((d) => d < e.date).sort().pop();
+    if (!avant) continue; // première écoute : 0
+    const jours = Math.round((Date.parse(e.date) - Date.parse(avant)) / JOUR);
+    const ancien = jours > JOURS_ANCIEN;
+    out.push({ filmId: e.filmId, titre: e.titre, date: e.date, points: ancien ? PTS_AILLEURS_ANCIEN : PTS_AILLEURS, raisons: [ancien ? "revu, plus d'un an après" : "déjà vu"], cle: `ailleurs:${e.filmId}:${e.date}` });
+  }
+  return out;
 }
 
 /** Points déjà donnés, gardés tels quels : { points, raisons } par `cle`. */
