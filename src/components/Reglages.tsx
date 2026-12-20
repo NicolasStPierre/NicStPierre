@@ -65,7 +65,7 @@ function Compte({ settings }: { settings: Settings }) {
       <button disabled={pending} className={btn} onClick={() => start(async () => { const r = await saveSettings({ rssUrl: rss, gaston: settings.gastonMonthly, netflix: num(netflix), resalePct: num(revente), viewsFactor: num(vues), playerPrice: num(lecteur), playerMonths: Math.round(num(dureeLecteur)) }); setMsg(r.error ?? "Enregistré."); })}>Enregistrer</button>
       {msg && <div role="status" className="text-sm text-clair">{msg}</div>}
       <hr className="w-full border-trait" />
-      <div className="text-sm leading-snug text-doux">La synchronisation tourne toute seule toutes les heures. Tu peux aussi la lancer maintenant.</div>
+      <div className="text-sm leading-snug text-doux">La synchronisation tourne toute seule toutes les heures, et à chaque ouverture de l'app (au plus une fois toutes les 10 minutes). Tu peux aussi la lancer maintenant.</div>
       <button disabled={pending} className={btnGris} onClick={() => start(async () => {
         setSync("Synchronisation…");
         const r = await syncNow();

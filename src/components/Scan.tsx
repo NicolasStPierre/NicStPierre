@@ -217,7 +217,7 @@ export function Scan() {
           {serie.data && (
             <>
               <div className="mx-5 lg:mx-0 mt-[18px] text-lg font-semibold">Saisons dans ce coffret</div>
-              <div role="group" aria-label="Saisons" className="mt-3 flex gap-2.5 overflow-x-auto px-5 lg:flex-wrap lg:px-0 [scrollbar-width:none]">
+              <div role="group" aria-label="Saisons" className="mt-3 flex gap-2.5 overflow-x-auto overflow-y-hidden px-5 lg:flex-wrap lg:px-0 [scrollbar-width:none]">
                 {(() => { const tout = serie.data.seasons.every((x) => saisons.includes(x.n)); return (
                   <button aria-pressed={tout} onClick={() => setSaisons(tout ? [] : serie.data!.seasons.map((x) => x.n))} className={`min-h-12 flex-none rounded-full border-2 px-[18px] text-base font-bold ${tout ? "border-jaune bg-jaune text-encre" : "border-trait bg-transparent text-white"}`}>Intégrale</button>
                 ); })()}

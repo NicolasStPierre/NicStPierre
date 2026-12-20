@@ -80,3 +80,29 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .balayage { animation: none; top: 150px; }
 }
+
+/* Accueil : les bandes de promo vont d'un bord à l'autre de l'écran */
+html { overflow-x: clip; }
+.defile {
+  scrollbar-width: none;
+}
+.defile::-webkit-scrollbar {
+  display: none;
+}
+/* Bureau : la rangée défile jusqu'au bord de l'écran, pas jusqu'au bord du contenu — sinon les étiquettes de points
+   (qui dépassent des affiches) sont tranchées net à la limite de la colonne. 1184px = largeur utile (1280 − 2×48). */
+@media (min-width: 1024px) {
+  .defile-large {
+    --bleed: max(48px, calc((100vw - 1184px) / 2));
+    margin-right: calc(-1 * var(--bleed));
+    padding-right: var(--bleed);
+  }
+}
+
+/* Les meilleures affaires : un grand format et des petits, toujours de même hauteur */
+.bento-4 { grid-template-columns: 159fr 181fr; grid-template-areas: "a b" "a c" "d d"; }
+.bento-3 { grid-template-columns: 159fr 181fr; grid-template-areas: "a b" "a c"; }
+@media (min-width: 1024px) {
+  .bento-4 { grid-template-columns: 239fr 281fr 636fr; grid-template-areas: "a b d" "a c d"; }
+  .bento-3 { grid-template-columns: 239fr 281fr; max-width: 760px; }
+}
