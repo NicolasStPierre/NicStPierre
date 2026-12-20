@@ -13,7 +13,7 @@ const PTS_OUBLIE_JOURS = 180;
 /** Un film vu au cinéma : peu, parce que le but est de dépenser le moins possible. Les spéciaux « cinéma » le boostent. */
 export const PTS_CINEMA = 5;
 
-export type Critere = "genre" | "format" | "decennie" | "realisateur" | "court" | "long" | "oublie" | "coffret" | "classique" | "decouverte" | "annee" | "recent";
+export type Critere = "genre" | "format" | "decennie" | "realisateur" | "court" | "long" | "oublie" | "coffret" | "classique" | "decouverte" | "annee" | "recent" | "noel";
 
 export type Effet =
   | { t: "film"; filmId: string; x?: number; plus?: number; fixe?: number } // un film précis
@@ -140,7 +140,7 @@ const EVENEMENTS: Evenement[] = [
   { cle: "rentree", titre: "La rentrée", court: "Rentrée +3", desc: "+3 pts sur un film que tu vois pour la première fois.", effets: [filtre("decouverte", 3)], plage: fixe("09-01", "09-07") },
   { cle: "halloween", titre: "Halloween", court: "Halloween +4", desc: "+4 pts sur l'horreur, +2 sur les thrillers et le fantastique.", effets: [filtre("genre", 4, "Horreur"), filtre("genre", 2, "Thriller"), filtre("genre", 2, "Fantastique")], plage: fixe("10-24", "10-31") },
   { cle: "black-friday", titre: "Black Friday", court: "Black Friday ×2", desc: "Tout ce que tu regardes vaut le double, du vendredi au lundi.", effets: [{ t: "mult", x: 2 }], plage: blackFriday },
-  { cle: "noel", titre: "Temps des fêtes", court: "Noël +3", desc: "+3 pts sur les films pour la famille et l'animation, +2 sur le fantastique.", effets: [filtre("genre", 3, "Familial"), filtre("genre", 3, "Animation"), filtre("genre", 2, "Fantastique")], plage: fixe("12-20", "12-26") },
+  { cle: "noel", titre: "Temps des fêtes", court: "Noël +5", desc: "+5 pts sur les films de Noël, +3 sur la famille et l'animation, +2 sur le fantastique.", effets: [filtre("noel", 5), filtre("genre", 3, "Familial"), filtre("genre", 3, "Animation"), filtre("genre", 2, "Fantastique")], plage: fixe("12-20", "12-26") },
   { cle: "grand-revoir", titre: "Le grand revoir", court: "Grand revoir", desc: "Les revoyures valent le triple, et 3 films dans la journée rapportent +20 pts.", effets: [{ t: "revoyure", x: 3 }, { t: "seuil", films: 3, bonus: 20 }], plage: fixe("12-27", "12-31") },
   { cle: "anniversaire-cinema", titre: "Anniversaire du cinéma", court: "Anniversaire +5", desc: "Le 28 décembre 1895, les frères Lumière projetaient leurs premiers films. +5 pts sur les films d'avant 1980.", effets: [filtre("classique", 5)], plage: fixe("12-28", "12-28") },
 ];
@@ -269,6 +269,7 @@ const correspond = (e: Extract<Effet, { t: "filtre" }>, d: Disc, date: string, p
     case "long": return d.runtime >= 150;
     case "classique": return d.year > 0 && d.year < 1980;
     case "coffret": return (d.copies ?? []).some((c) => c.nbFilms > 1);
+    case "noel": return d.noel === true;
     case "decouverte": return premier;
     case "annee": return d.year === e.v;
     case "recent": return premier && !!d.purchased && Date.parse(date) - Date.parse(d.purchased) <= JOURS_ARRIVAGE * JOUR;
@@ -368,7 +369,7 @@ export function pourquoi(s: Special, n: number): string {
       genre: `les films de genre ${v.toLowerCase()}`, format: `ceux que tu as en ${v}`, decennie: `sortis entre ${v} et ${Number(v) + 9}`, realisateur: `réalisés par ${v}`,
       court: "de moins de 1 h 40", long: "de plus de 2 h 30", classique: "sortis avant 1980", coffret: "qui viennent d'un coffret ou d'une compilation",
       oublie: "disques achetés il y a plus de 6 mois et jamais regardés", decouverte: "que tu n'as encore jamais vus sur disque",
-      annee: `sortis en ${v}`, recent: `disques achetés dans les ${JOURS_ARRIVAGE} derniers jours`,
+      annee: `sortis en ${v}`, noel: "qui se passent à Noël", recent: `disques achetés dans les ${JOURS_ARRIVAGE} derniers jours`,
     };
     return `${films} de ta collection : ${crit[f.c]}.`;
   }

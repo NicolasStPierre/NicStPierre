@@ -25,6 +25,7 @@ interface RawMovie {
   id: number; title: string; original_title: string; release_date?: string | null; poster_path: string | null; backdrop_path: string | null; original_language?: string;
   images?: { logos: { file_path: string; iso_639_1: string | null; vote_average: number; width: number }[] };
   overview?: string; runtime?: number | null; genres?: { name: string }[]; popularity?: number; adult?: boolean; vote_average?: number; vote_count?: number; release_dates?: DatesTmdb["release_dates"];
+  keywords?: { keywords: { id: number; name: string }[] };
   credits?: { crew: { job: string; name: string; id?: number }[] }; production_countries?: { iso_3166_1: string }[]; belongs_to_collection?: { id: number; name: string } | null;
 }
 
@@ -67,8 +68,11 @@ async function neAuQuebec(ids: number[]): Promise<boolean> {
 /** Québécois : coproduit au Canada et en français, ou réalisé par quelqu'un né au Québec. */
 export const filmQuebecois = (pays: string[], langue: string | undefined, realisateurQuebecois: boolean) => (pays.includes("CA") && langue === "fr") || realisateurQuebecois;
 
+/** Le mot-clé TMDB « christmas » : un film de Noël, quel que soit son genre (Love Actually est une comédie romantique). */
+const MOT_CLE_NOEL = 207317;
+
 export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
-  const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits,images", include_image_language: "fr,en,null" });
+  const m = await get<RawMovie>(`/movie/${tmdbId}`, { language: LANG, append_to_response: "credits,images,keywords", include_image_language: "fr,en,null" });
   let overview = m.overview?.trim() || null;
   if (!overview) overview = (await get<RawMovie>(`/movie/${tmdbId}`, { language: "en-US" })).overview?.trim() || null; // synopsis de repli
   const realisateurs = (m.credits?.crew ?? []).filter((c) => c.job === "Director");
@@ -77,7 +81,7 @@ export async function movieDetails(tmdbId: number): Promise<TmdbFilm> {
   const quebec = filmQuebecois(countries, m.original_language, await neAuQuebec(realisateurs.flatMap((c) => (c.id ? [c.id] : []))));
   return {
     ...hit(m), runtime: m.runtime || null, director: directors.join(", ") || null,
-    genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m), countries, quebec,
+    genres: (m.genres ?? []).map((g) => g.name), overview, logoPath: choisirLogo(m), countries, quebec, noel: (m.keywords?.keywords ?? []).some((k) => k.id === MOT_CLE_NOEL),
     sortie: m.release_date && /^\d{4}-\d{2}-\d{2}$/.test(m.release_date) ? m.release_date : null,
     saga: m.belongs_to_collection ? { id: m.belongs_to_collection.id, nom: m.belongs_to_collection.name } : null,
   };

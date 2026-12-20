@@ -16,6 +16,7 @@ export interface TmdbFilm extends TmdbHit {
   overview: string | null;
   logoPath: string | null;
   countries?: string[]; // pays de production (codes ISO : CA, US, FR…)
+  noel?: boolean; // film de Noël (mot-clé TMDB « christmas »)
   quebec?: boolean; // film québécois : production canadienne en français, ou réalisateur né au Québec
   sortie?: string | null; // date de sortie (AAAA-MM-JJ)
   saga?: { id: number; nom: string } | null; // collection TMDB (Dune, Alien…) à laquelle le film appartient
